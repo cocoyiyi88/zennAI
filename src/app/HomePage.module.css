@@ -1,0 +1,129 @@
+.homePage {
+  width: min(100%, 1368px) !important;
+  max-width: 1368px !important;
+}
+
+.homePage :global(.section) {
+  width: 100%;
+  overflow: visible !important;
+  padding: 0 !important;
+}
+
+.homePage :global(.section-head) {
+  margin-bottom: 12px;
+}
+
+.homePage :global(.desc) {
+  font-size: 12.5px !important;
+}
+
+.homePage :global(.row).storyGrid {
+  display: grid !important;
+  grid-auto-flow: row !important;
+  grid-auto-columns: auto !important;
+  grid-template-columns: repeat(12, 136px) !important;
+  gap: 8px;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+}
+
+.homePage :global(.section.feature-section .row) {
+  grid-template-columns: repeat(6, 200px) !important;
+}
+
+.homePage :global(.loading-next) {
+  display: block !important;
+}
+
+.homePage :global(.loading-skeletons) {
+  grid-template-columns: repeat(12, 136px) !important;
+}
+
+.mobileNav {
+  display: none;
+}
+
+@media (min-width: 768px) and (max-width: 1279px) {
+  .homePage {
+    padding: 24px 32px 64px !important;
+  }
+
+  .homePage :global(.row).storyGrid {
+    grid-template-columns: repeat(8, 136px) !important;
+  }
+
+  .homePage :global(.section.feature-section .row) {
+    grid-template-columns: repeat(6, 200px) !important;
+  }
+
+  .homePage :global(.mobile-extra) {
+    display: contents !important;
+  }
+
+  .homePage :global(.loading-skeletons) {
+    grid-template-columns: repeat(8, 136px) !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .homePage {
+    width: 100% !important;
+    padding: 24px 0 128px !important;
+    font-size: 16px !important;
+  }
+
+  .homePage :global(.row).storyGrid {
+    grid-template-columns: repeat(12, 136px) !important;
+    gap: 6px;
+  }
+
+  .homePage :global(.section:nth-of-type(3) .row) {
+    grid-template-columns: repeat(8, 136px) !important;
+  }
+
+  .homePage :global(.section.feature-section .row) {
+    grid-template-columns: repeat(6, 200px) !important;
+    gap: 12px;
+  }
+
+  .homePage :global(.desc) {
+    font-size: 16px !important;
+  }
+
+  .mobileNav {
+    display: block;
+  }
+
+  .mobileNav :global(.mobile-head) {
+    position: static;
+  }
+
+  .mobileNav :global(.topbar) {
+    position: relative;
+  }
+
+  .homePage :global(.hero-actions) {
+    display: none;
+  }
+
+  .homePage :global(.hero-copy) {
+    width: 100%;
+  }
+
+  .homePage :global(.hero-copy p) {
+    font-size: 16px !important;
+  }
+
+  .homePage :global(.hero-tags) {
+    color: #ffffffb8;
+    font-size: 12px;
+  }
+
+  .homePage :global(.mobile-extra) {
+    display: contents !important;
+  }
+
+  .homePage :global(.loading-skeletons) {
+    grid-template-columns: repeat(12, 136px) !important;
+  }
+}

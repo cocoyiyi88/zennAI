@@ -1,0 +1,193 @@
+﻿'use client';
+
+import { useEffect, useState } from 'react';
+import styles from './ProfilePage.module.css';
+import { DEFAULT_AI_SETTINGS, loadAiSettings, saveAiSettings, type AiSettings } from '../lib/storyEngine';
+
+type SettingItem = [string, string, string];
+const groups: { title: string; items: SettingItem[] }[] = [
+  { title: 'Chat', items: [['♙', 'Chat profiles', 'Persona & Bio'], ['♡', 'Story preference', 'All'], ['☷', 'Chat display', 'AI Engine & Images']] },
+  { title: 'App', items: [['◎', 'Language', 'System default'], ['◉', 'Display theme', 'Dark']] },
+  { title: 'Support', items: [['⚑', 'Notice', ''], ['?', 'FAQ', ''], ['♧', 'Contact Us', ''], ['▤', 'Terms & Policies', '']] },
+];
+
+export default function ProfilePage() {
+  const [settings, setSettings] = useState<AiSettings>(DEFAULT_AI_SETTINGS);
+  const [activeTab, setActiveTab] = useState<'persona' | 'ai'>('ai');
+
+  useEffect(() => {
+    setSettings(loadAiSettings());
+  }, []);
+
+  const notify = (label: string) =>
+    window.dispatchEvent(new CustomEvent('site-notice', { detail: label }));
+
+  const updateAndSave = (patch: Partial<AiSettings>, toast?: string) => {
+    const next = { ...settings, ...patch };
+    setSettings(next);
+    saveAiSettings(next);
+    if (toast) notify(toast);
+  };
+
+  return <div className={`width profile-page ${styles.profilePage}`}>
+    <h1 className="title">Profile</h1>
+    <nav className={`profile-nav ${styles.profileNav}`} aria-label="Profile sections">{groups.map((group, index) => <a key={group.title} href={`#profile-${group.title.toLowerCase()}`} aria-current={index === 0 ? 'page' : undefined}>{group.title}</a>)}</nav>
+    <main className={`profile-grid ${styles.profileGrid}`}>
+      <section className="profile-panel">
+        <div className="signin"><img className="signin-avatar" src="https://bagelchat.ai/icons/logo-app.png" alt="zennAI" width="36" height="36"/><span>Player: <strong>{settings.personaName}</strong></span><a className="primary" href="/story-sessions" style={{ padding: '8px 14px', borderRadius: 10, textDecoration: 'none', fontSize: 13 }}>Open Chats</a></div>
+        {groups.map((group) => <section className={`group group-${group.title.toLowerCase()}`} id={`profile-${group.title.toLowerCase()}`} key={group.title}>
+          <h2>{group.title}</h2>
+          <ul className={`setting-list ${group.title === 'Chat' ? 'chat-settings' : ''}`}>
+            {group.items.map(([icon, label, value]) => <li key={label}><button className="setting" onClick={() => {
+              if (label === 'Story preference') window.dispatchEvent(new Event('open-preferences'));
+              else if (label === 'Chat profiles') setActiveTab('persona');
+              else if (label === 'Chat display') setActiveTab('ai');
+              else notify(`${label}: zennAI dark edition active.`);
+            }}>
+              <span className="setting-icon" aria-hidden="true">{icon}</span><span className="setting-copy">{label}{value && <small>{value}</small>}</span><span className="end">›</span>
+            </button></li>)}
+            {group.title === 'Chat' && <li><button className="setting" onClick={() => updateAndSave({ safeMode: !settings.safeMode }, !settings.safeMode ? 'Safe Mode ON' : 'Safe Mode OFF (21+)')}><span className="setting-icon" aria-hidden="true">♧</span><span className="setting-copy">Safe Mode</span><span className="toggle" role="switch" aria-checked={settings.safeMode} aria-label="Safe Mode"/></button></li>}
+          </ul>
+        </section>)}
+      </section>
+      <aside className="profile-right" role="complementary" style={{ color: '#fff', display: 'block' }}>
+        <div style={{ background: '#202024', border: '1px solid #ffffff1a', borderRadius: 16, padding: 20 }}>
+          <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+            <button
+              type="button"
+              onClick={() => setActiveTab('ai')}
+              style={{
+                padding: '8px 14px',
+                borderRadius: 10,
+                border: '1px solid #ffffff1a',
+                background: activeTab === 'ai' ? '#4f46e5' : '#ffffff0f',
+                color: '#fff',
+                fontSize: 13,
+                cursor: 'pointer',
+              }}
+            >
+              AI Engine &amp; Images
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('persona')}
+              style={{
+                padding: '8px 14px',
+                borderRadius: 10,
+                border: '1px solid #ffffff1a',
+                background: activeTab === 'persona' ? '#4f46e5' : '#ffffff0f',
+                color: '#fff',
+                fontSize: 13,
+                cursor: 'pointer',
+              }}
+            >
+              Player Persona
+            </button>
+          </div>
+
+          {activeTab === 'ai' ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                saveAiSettings(settings);
+                notify('AI settings saved!');
+              }}
+              style={{ display: 'grid', gap: 12 }}
+            >
+              <h2 style={{ margin: 0, fontSize: 16 }}>AI Story &amp; Image Backend</h2>
+              <p style={{ margin: 0, fontSize: 12, color: '#ffffff9e' }}>
+                Kosongkan Endpoint &amp; API Key untuk langsung memakai proxy server Vercel (/api/ai OpenRouter). Untuk lokal, isi misal http://localhost:20128/v1.
+              </p>
+
+              <label style={{ display: 'grid', gap: 6, fontSize: 12 }}>
+                <span>Model ID</span>
+                <input
+                  value={settings.model}
+                  onChange={(e) => setSettings({ ...settings, model: e.target.value })}
+                  placeholder="openrouter/free"
+                  style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid #ffffff1a', background: '#0b0b0c', color: '#fff', fontSize: 13 }}
+                />
+              </label>
+
+              <label style={{ display: 'grid', gap: 6, fontSize: 12 }}>
+                <span>Custom Endpoint (opsional)</span>
+                <input
+                  value={settings.endpoint}
+                  onChange={(e) => setSettings({ ...settings, endpoint: e.target.value })}
+                  placeholder="Kosong = Vercel /api/ai (atau http://localhost:20128/v1)"
+                  style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid #ffffff1a', background: '#0b0b0c', color: '#fff', fontSize: 13 }}
+                />
+              </label>
+
+              <label style={{ display: 'grid', gap: 6, fontSize: 12 }}>
+                <span>Custom API Key (opsional)</span>
+                <input
+                  type="password"
+                  value={settings.apiKey}
+                  onChange={(e) => setSettings({ ...settings, apiKey: e.target.value })}
+                  placeholder="Kosong = pakai key server Vercel"
+                  style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid #ffffff1a', background: '#0b0b0c', color: '#fff', fontSize: 13 }}
+                />
+              </label>
+
+              <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={settings.imageGen}
+                  onChange={(e) => updateAndSave({ imageGen: e.target.checked })}
+                />
+                <span>Generate scene illustrations with AI (Pollinations Flux)</span>
+              </label>
+
+              <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
+                <button type="submit" className="primary" style={{ padding: '10px 16px', borderRadius: 10, border: 0, cursor: 'pointer' }}>
+                  Save Settings
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updateAndSave(DEFAULT_AI_SETTINGS, 'Reset to default settings')}
+                  style={{ padding: '10px 14px', borderRadius: 10, border: '1px solid #ffffff1a', background: 'transparent', color: '#ffffff9e', cursor: 'pointer' }}
+                >
+                  Reset
+                </button>
+              </div>
+            </form>
+          ) : (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                saveAiSettings(settings);
+                notify('Persona saved!');
+              }}
+              style={{ display: 'grid', gap: 12 }}
+            >
+              <h2 style={{ margin: 0, fontSize: 16 }}>Player Persona</h2>
+              <label style={{ display: 'grid', gap: 6, fontSize: 12 }}>
+                <span>Your Name in Stories</span>
+                <input
+                  value={settings.personaName}
+                  onChange={(e) => setSettings({ ...settings, personaName: e.target.value })}
+                  style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid #ffffff1a', background: '#0b0b0c', color: '#fff', fontSize: 13 }}
+                />
+              </label>
+              <label style={{ display: 'grid', gap: 6, fontSize: 12 }}>
+                <span>Personality / Bio</span>
+                <textarea
+                  rows={3}
+                  value={settings.personaBio}
+                  onChange={(e) => setSettings({ ...settings, personaBio: e.target.value })}
+                  style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid #ffffff1a', background: '#0b0b0c', color: '#fff', fontSize: 13, resize: 'vertical' }}
+                />
+              </label>
+              <div>
+                <button type="submit" className="primary" style={{ padding: '10px 16px', borderRadius: 10, border: 0, cursor: 'pointer' }}>
+                  Save Persona
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      </aside>
+    </main>
+  </div>;
+}

@@ -1,0 +1,293 @@
+export type AiSettings = {
+  personaName: string;
+  personaBio: string;
+  endpoint: string;
+  apiKey: string;
+  model: string;
+  safeMode: boolean;
+  imageGen: boolean;
+};
+
+export type ChatMessage = {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  imageUrl?: string;
+  imagePrompt?: string;
+  suggestions?: string[];
+  modelUsed?: string;
+  isFallback?: boolean;
+  createdAt: number;
+};
+
+export type StorySession = {
+  id: string;
+  title: string;
+  description: string;
+  coverImage: string;
+  customPrompt?: string;
+  messages: ChatMessage[];
+  turns: number;
+  affection: number;
+  updatedAt: number;
+};
+
+const SETTINGS_KEY = 'zenn_ai_settings_v2';
+const SESSIONS_KEY = 'zenn_bagel_sessions_v2';
+export const SESSIONS_EVENT = 'zenn-sessions-updated';
+
+export const DEFAULT_AI_SETTINGS: AiSettings = {
+  personaName: 'Zenn',
+  personaBio: 'Cerdik, tenang, dan penuh rasa ingin tahu',
+  endpoint: '',
+  apiKey: '',
+  model: 'openrouter/free',
+  safeMode: true,
+  imageGen: true,
+};
+
+export function buildStoryChatHref(story: { title: string; description: string; image: string }): string {
+  const params = new URLSearchParams({
+    title: story.title,
+    desc: story.description,
+    image: story.image,
+  });
+  return `/story-sessions/?${params.toString()}`;
+}
+
+export function pollinationsImageUrl(prompt: string, width = 768, height = 512, seed?: number): string {
+  const s = seed ?? Math.floor(Math.random() * 900000) + 100000;
+  const cleanPrompt = (prompt || 'cinematic dark anime webtoon scene, moody lighting').trim().slice(0, 280);
+  return `https://image.pollinations.ai/prompt/${encodeURIComponent(cleanPrompt)}?width=${width}&height=${height}&seed=${s}&nologo=true&model=flux`;
+}
+
+export function loadAiSettings(): AiSettings {
+  if (typeof window === 'undefined') return DEFAULT_AI_SETTINGS;
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (!raw) return DEFAULT_AI_SETTINGS;
+    return { ...DEFAULT_AI_SETTINGS, ...(JSON.parse(raw) as Partial<AiSettings>) };
+  } catch {
+    return DEFAULT_AI_SETTINGS;
+  }
+}
+
+export function saveAiSettings(settings: AiSettings): void {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+}
+
+export function loadSessions(): StorySession[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(SESSIONS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as StorySession[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveSessions(sessions: StorySession[]): void {
+  if (typeof window === 'undefined') return;
+  const sorted = [...sessions].sort((a, b) => b.updatedAt - a.updatedAt);
+  localStorage.setItem(SESSIONS_KEY, JSON.stringify(sorted));
+  window.dispatchEvent(new CustomEvent(SESSIONS_EVENT));
+}
+
+export function upsertSession(session: StorySession): StorySession[] {
+  const list = loadSessions().filter((item) => item.id !== session.id);
+  const next = [session, ...list];
+  saveSessions(next);
+  return next;
+}
+
+export function deleteSession(id: string): StorySession[] {
+  const next = loadSessions().filter((item) => item.id !== id);
+  saveSessions(next);
+  return next;
+}
+
+export function makeSessionId(title: string): string {
+  const slug = title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 40);
+  return `story-${slug || 'custom'}`;
+}
+
+function extractJsonObject(raw: string): { reply?: string; suggestions?: unknown; image?: string } | null {
+  const trimmed = raw.trim();
+  const candidates = [trimmed];
+  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fenced?.[1]) candidates.unshift(fenced[1].trim());
+  const firstBrace = trimmed.indexOf('{');
+  const lastBrace = trimmed.lastIndexOf('}');
+  if (firstBrace >= 0 && lastBrace > firstBrace) {
+    candidates.push(trimmed.slice(firstBrace, lastBrace + 1));
+  }
+  for (const c of candidates) {
+    try {
+      const obj = JSON.parse(c);
+      if (obj && typeof obj === 'object') return obj as { reply?: string; suggestions?: unknown; image?: string };
+    } catch {
+      // try next candidate
+    }
+  }
+  return null;
+}
+
+function buildSystemPrompt(session: StorySession, settings: AiSettings): string {
+  const policy = settings.safeMode
+    ? 'SAFE MODE: jaga cerita aman untuk semua umur, hindari konten seksual eksplisit atau kekerasan ekstrem.'
+    : 'MODE 21+: narasi romantis/dewasa diperbolehkan secara elegan sesuai arah pemain.';
+
+  return [
+    `Kamu adalah penutur & karakter utama dalam cerita interaktif berjudul "${session.title}".`,
+    `Premis cerita: ${session.description}`,
+    session.customPrompt ? `Catatan dunia/karakter: ${session.customPrompt}` : '',
+    `Pemain berperan sebagai "${settings.personaName}" (${settings.personaBio}).`,
+    `Tulis narasi orang kedua ("kamu") yang hidup, singkat (2-4 kalimat) disertai dialog karakter yang jelas dalam bahasa Indonesia natural.`,
+    'Berikan tepat 3 opsi tindakan singkat berikutnya untuk pemain (array "suggestions").',
+    'Sertakan juga 1 prompt ilustrasi adegan singkat dalam bahasa Inggris untuk AI image generator (field "image").',
+    policy,
+    'WAJIB balas HANYA JSON valid tanpa teks tambahan: {"reply":"<narasi & dialog>","suggestions":["<opsi A>","<opsi B>","<opsi C>"],"image":"<english scene prompt>"}',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+function buildFallbackTurn(session: StorySession, userInput: string, reason?: string): {
+  reply: string;
+  suggestions: string[];
+  imagePrompt: string;
+  isFallback: boolean;
+} {
+  const isOpening = userInput.includes('Mulai adegan pembuka');
+  const reply = isOpening
+    ? `Lampu temaram menyorot sekeliling saat kisah "${session.title}" dimulai. "${session.description}" Seseorang menoleh ke arahmu dengan tatapan penuh arti, menunggu langkah pertamamu.`
+    : `Merespons tindakanmu ("${userInput.slice(0, 80)}"), suasana di sekitar "${session.title}" langsung berubah tegang. Karakter di hadapanmu mendekat setengah langkah lalu berkata pelan, "Pilihan yang menarik... lalu apa rencanamu setelah ini?"`;
+
+  return {
+    reply: reason ? `${reply}\n\n[Mode lokal aktif: ${reason}]` : reply,
+    suggestions: [
+      'Dekati dia dan tanyakan maksud ucapannya barusan',
+      'Amati keadaan sekitar dulu sebelum mengambil sikap',
+      'Balas dengan senyum tenang dan tantang balik',
+    ],
+    imagePrompt: `dramatic webtoon illustration for ${session.title}, ${session.description}, cinematic moody lighting, detailed character portrait`,
+    isFallback: true,
+  };
+}
+
+export async function generateStoryTurn(params: {
+  session: StorySession;
+  userInput: string;
+  settings: AiSettings;
+}): Promise<{
+  reply: string;
+  suggestions: string[];
+  imagePrompt: string;
+  imageUrl?: string;
+  modelUsed?: string;
+  isFallback: boolean;
+}> {
+  const { session, userInput, settings } = params;
+  const sysPrompt = buildSystemPrompt(session, settings);
+  const history = session.messages.slice(-10).map((m) => ({
+    role: m.role,
+    content: m.role === 'assistant' ? m.text : m.text,
+  }));
+  const messages = [
+    { role: 'system', content: sysPrompt },
+    ...history,
+    { role: 'user', content: userInput },
+  ];
+
+  let rawContent = '';
+  let modelUsed = settings.model;
+
+  try {
+    if (settings.endpoint.trim()) {
+      const base = settings.endpoint.trim().replace(/\/+$/, '');
+      const url = base.endsWith('/chat/completions') ? base : `${base}/chat/completions`;
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (settings.apiKey.trim()) {
+        headers.Authorization = `Bearer ${settings.apiKey.trim()}`;
+      }
+      const res = await fetch(url, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          model: settings.model || 'openrouter/free',
+          messages,
+          temperature: 0.85,
+          max_tokens: 1000,
+        }),
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`Endpoint ${res.status}: ${errText.slice(0, 100)}`);
+      }
+      const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }>; model?: string };
+      rawContent = data.choices?.[0]?.message?.content || '';
+      if (data.model) modelUsed = data.model;
+    } else {
+      const res = await fetch('/api/ai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages,
+          safe: settings.safeMode,
+          model: settings.model || 'openrouter/free',
+        }),
+      });
+      const data = (await res.json()) as { content?: string; model?: string; error?: string };
+      if (!res.ok || !data.content) {
+        throw new Error(data.error || `Server AI HTTP ${res.status}`);
+      }
+      rawContent = data.content;
+      if (data.model) modelUsed = data.model;
+    }
+
+    const parsed = extractJsonObject(rawContent);
+    const reply = (parsed?.reply && typeof parsed.reply === 'string' ? parsed.reply : rawContent).trim();
+    const rawSug = Array.isArray(parsed?.suggestions) ? parsed.suggestions : [];
+    const suggestions = rawSug
+      .map((item) => String(item).trim())
+      .filter(Boolean)
+      .slice(0, 3);
+    while (suggestions.length < 3) {
+      suggestions.push(
+        suggestions.length === 0
+          ? 'Lanjutkan percakapan lebih dalam'
+          : suggestions.length === 1
+            ? 'Ubah topik dan amati reaksinya'
+            : 'Ambil langkah berani sekarang',
+      );
+    }
+    const imagePrompt =
+      parsed?.image && typeof parsed.image === 'string' && parsed.image.trim()
+        ? parsed.image.trim()
+        : `webtoon scene illustration for ${session.title}, dramatic lighting`;
+
+    return {
+      reply,
+      suggestions,
+      imagePrompt,
+      imageUrl: settings.imageGen ? pollinationsImageUrl(imagePrompt) : undefined,
+      modelUsed,
+      isFallback: false,
+    };
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : 'koneksi AI gagal';
+    const fb = buildFallbackTurn(session, userInput, reason);
+    return {
+      ...fb,
+      imageUrl: settings.imageGen ? pollinationsImageUrl(fb.imagePrompt) : undefined,
+      modelUsed: 'offline-fallback',
+    };
+  }
+}

@@ -1,0 +1,61 @@
+.profileGrid {
+  grid-template-columns: minmax(280px, 320px) minmax(0, 1fr) !important;
+}
+
+.profileGrid :global(.setting-list) {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+.profileGrid :global(.chat-settings) {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+.profilePage {
+  width: min(100%, 1368px);
+  max-width: 1368px;
+}
+
+.profilePage .profileNav {
+  display: flex;
+  padding: 0 0 32px;
+}
+
+.profilePage :global(.group-chat) {
+  padding: 0 0 32px !important;
+}
+
+.profileGrid :global(.profile-right) {
+  padding: 0 0 40px !important;
+}
+
+.profilePage :global(.group-app .setting-list),
+.profilePage :global(.group-support .setting-list) {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+@media (min-width: 768px) and (max-width: 1279px) {
+  .profileGrid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+
+@media (max-width: 767px) {
+  .profilePage {
+    width: 100%;
+    max-width: 1368px;
+  }
+
+  .profilePage .profileNav {
+    display: none !important;
+  }
+
+  .profileGrid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .profileGrid :global(.setting-list) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .profileGrid :global(.chat-settings) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
