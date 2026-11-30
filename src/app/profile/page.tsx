@@ -104,7 +104,7 @@ export default function ProfilePage() {
                 <input
                   value={settings.model}
                   onChange={(e) => setSettings({ ...settings, model: e.target.value })}
-                  placeholder="openrouter/free"
+                  placeholder="gemini-3-flash-preview"
                   style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid #ffffff1a', background: '#0b0b0c', color: '#fff', fontSize: 13 }}
                 />
               </label>

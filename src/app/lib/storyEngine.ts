@@ -41,7 +41,7 @@ export const DEFAULT_AI_SETTINGS: AiSettings = {
   personaBio: 'Cerdik, tenang, dan penuh rasa ingin tahu',
   endpoint: '',
   apiKey: '',
-  model: 'openrouter/free',
+  model: 'gemini-3-flash-preview',
   safeMode: true,
   imageGen: true,
 };
