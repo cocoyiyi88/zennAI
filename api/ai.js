@@ -6,9 +6,9 @@ const DEFAULT_MODEL = "openrouter/free";
 
 const FALLBACK_MODELS = [
   "openrouter/free",
-  "meta-llama/llama-3.3-70b-instruct:free",
-  "google/gemini-2.0-flash-exp:free",
-  "deepseek/deepseek-chat-v3-0324:free",
+  "google/gemma-4-31b-it:free",
+  "google/gemma-4-26b-a4b-it:free",
+  "nvidia/nemotron-3.5-super-vl:free",
   "recursive/flint-v1.0:free",
 ];
 
