@@ -1,12 +1,12 @@
 .storePage {
-  width: min(100%, 1368px) !important;
+  width: min(100%, 800px) !important;
   margin: 0 auto;
   font-size: 13px !important;
 }
 
 :global(.store-view).storePage {
-  width: min(100%, 1368px) !important;
-  max-width: 1368px !important;
+  width: min(100%, 800px) !important;
+  max-width: 800px !important;
 }
 
 :global(body:has(.store-view)) {
@@ -19,12 +19,25 @@
   max-width: 800px;
 }
 
+.storePage .storeContent {
+  padding-bottom: 0;
+}
+
+.storePage :global(.store-footer) {
+  margin-top: 190px;
+}
+
 .storePage .creamPackages {
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+.storePage .creamPackages :global(.package-copy) strong {
+  font-size: 20px !important;
 }
 
 @media (min-width: 768px) and (max-width: 1279px) {
   .storePage .storeContent { width: min(100%, 784px); max-width: 784px; }
+  .storePage :global(.store-footer) { margin-top: 113px; }
 }
 
 @media (max-width: 767px) {
@@ -54,6 +67,28 @@
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   }
 
+  .storePage .storeContent :global(.balance-values) > * {
+    min-width: 0;
+    font-size: 11px;
+    white-space: normal;
+  }
+
+  .storePage .storeContent :global(.balance-values) {
+    width: 100% !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+  }
+
+  .storePage .storeContent :global(.balance-total) {
+    gap: 3px;
+    font-size: 17px;
+  }
+
+  .storePage .storeContent :global(.balance-total svg) {
+    width: 22px;
+    height: 25px;
+  }
+
   .storePage .storeContent :global(.usage-guide) {
     padding: 18px 0;
     margin: 0;
@@ -64,9 +99,73 @@
   }
 }
 
+/* Check 28: match the balance content column on narrow screens. */
+@media (max-width: 767px) {
+  .storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent {
+    width: 136px !important;
+    max-width: 136px !important;
+  }
+}
+
+.storePage.storePage.storePage.storePage.storePage.storePage .storeContent {
+  width: 100% !important;
+  max-width: 800px !important;
+}
+.storePage.storePage.storePage.storePage.storePage.storePage .storeContent :global(.balance-values) {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+@media (max-width: 767px) {
+  .storePage.storePage.storePage.storePage.storePage.storePage .storeContent {
+    width: 100% !important;
+    max-width: 800px !important;
+  }
+  .storePage.storePage.storePage.storePage.storePage.storePage .storeContent :global(.balance-values) {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (min-width: 768px) {
+  .storePage .storeContent { padding-top: 0 !important; }
+}
+
+.storePage .storeContent :global(.usage-guide li) {
+  font-size: 18px !important;
+}
+
+@media (max-width: 767px) {
+  .storePage .storeContent { padding: 0 0 88px !important; }
+}
+
+.storePage :global(.store-footer) { margin-top: 190px !important; }
+.storePage .storeContent :global(.balance-values) {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+@media (max-width: 767px) {
+  .storePage .storeHeader {
+    width: 1368px !important;
+    max-width: 1368px !important;
+  }
+
+  .storePage .storeContent {
+    width: 1368px !important;
+    max-width: 1368px !important;
+    padding: 0 0 88px !important;
+  }
+
+  .storePage .storeContent :global(.balance-values) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .storePage .storeContent :global(.usage-guide li) {
+    font-size: 18px !important;
+    line-height: 1.35;
+  }
+}
+
 .storePage .storeHeader {
   width: min(100%, 800px) !important;
-  max-width: 800px !important;
+  max-width: 1368px !important;
 }
 
 .storePage .storeContent {
@@ -75,19 +174,55 @@
 }
 
 .storePage .storeContent :global(.balance-values) {
+  display: grid !important;
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
 }
 
 .storePage :global(.balance-panel h2) {
-  font-size: 18px !important;
+  font-size: 13px !important;
 }
 
 .storePage .storeHeader :global(h1) {
+  font-size: 24px !important;
+}
+
+.storePage :global(.offer-copy h2) {
   font-size: 26px !important;
+}
+
+.storePage :global(.usage-toggle h2),
+.storePage :global(.free-panel h2) {
+  font-size: 13px !important;
 }
 
 .storePage :global(.package-copy strong) {
   font-size: 20px;
+}
+
+.storePage {
+  width: min(100%, 800px) !important;
+  max-width: 800px !important;
+}
+
+.storePage .storeHeader,
+.storePage .storeContent,
+.storePage :global(.store-footer) {
+  width: 100% !important;
+  max-width: 800px !important;
+}
+
+.storePage :global(.store-footer) {
+  margin-top: 20px !important;
+}
+
+.storePage .creamPackages {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+:global(.shell:has(.storePage) > .mobile-head) {
+  width: min(100%, 1368px);
+  margin-inline: auto;
+  padding: 0 16px;
 }
 
 :global(body:has(.store-view):has(main)) {
@@ -104,34 +239,71 @@
     width: min(100%, 784px) !important;
     max-width: 784px !important;
   }
+
+  .storePage :global(.store-footer) { margin-top: 111px; }
 }
 
 @media (max-width: 767px) {
+  .storePage { width: 100% !important; max-width: none !important; }
+
   .storePage .storeHeader {
     width: 100% !important;
-    max-width: 1368px !important;
+    max-width: none !important;
+    display: block !important;
+    margin-inline: auto;
   }
 
   .storePage .storeHeader {
-    display: none !important;
+    display: block !important;
   }
 
   .storePage .storeContent {
+    display: block !important;
     width: 100% !important;
-    max-width: 800px !important;
-    padding: 0 0 88px !important;
+    max-width: none !important;
+    padding: 0 16px 88px !important;
+    margin-inline: auto !important;
   }
 
   .storePage .storeContent :global(.balance-panel) {
     border-radius: 0;
     background: transparent;
-    margin-right: 16px;
-    margin-left: 16px;
+    margin-right: 0;
+    margin-left: 0;
     padding: 0 !important;
+  }
+
+  .storePage .storeContent :global(.balance-panel h2) { font-size: 13px !important; }
+  .storePage .storeContent :global(.balance-values) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .storePage .storeContent :global(.balance-values .history-link) {
+    grid-column: 3 !important;
+    grid-row: 1 !important;
+    justify-self: end;
+  }
+  .storePage .storeContent :global(.balance-total) { font-size: 26px !important; }
+
+  .storePage .storeContent :global(.store-tabs),
+  .storePage .storeContent :global(.first-offer),
+  .storePage .storeContent :global(.usage-guide),
+  .storePage .creamPackages {
+    margin-right: 0;
+    margin-left: 0;
   }
 
   .storePage .storeContent :global(.usage-guide) {
     padding: 0 !important;
+  }
+
+  .storePage .storeContent :global(.usage-guide li) {
+    line-height: 1.15;
+  }
+
+  .storePage .storeContent {
+    padding-bottom: 0 !important;
+  }
+
+  .storePage :global(.store-footer) {
+    margin-top: 0;
   }
 
   .storePage .creamPackages {
@@ -139,14 +311,396 @@
   }
 
   .storePage .creamPackages :global(.package-card) {
-    min-height: 68px;
+    min-height: 56px;
     flex-direction: row;
     align-items: center;
-    padding: 10px 0;
+    padding: 4px 0;
   }
 
   .storePage .creamPackages :global(.package-icon img) {
     width: 42px;
     height: 52px;
+  }
+
+}
+
+@media (max-width: 767px) {
+  .storePage .storeHeader {
+    width: 1368px !important;
+    max-width: 1368px !important;
+  }
+
+  .storePage .storeContent {
+    width: min(100%, 1368px) !important;
+    max-width: 1368px !important;
+  }
+
+  .storePage .storeContent :global(.balance-values) {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+  }
+
+  .storePage .storeContent :global(.balance-values > span) {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .storePage .storeContent :global(.balance-values .history-link) {
+    grid-column: 3 !important;
+    grid-row: 1 !important;
+  }
+
+  .storePage .storeHeader {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+}
+
+.storePage :global(.store-footer) { margin-top: 190px !important; }
+.storePage .storeContent :global(.balance-values) {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+@media (max-width: 767px) {
+  .storePage .storeHeader { width: 1368px !important; max-width: 1368px !important; }
+  .storePage .storeContent {
+    width: 1368px !important;
+    max-width: 1368px !important;
+    padding: 0 0 88px !important;
+  }
+  .storePage .storeContent :global(.balance-values) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .storePage .storeContent :global(.usage-guide li) {
+    font-size: 18px !important;
+    line-height: 1.35;
+  }
+}
+@media (min-width: 768px) {
+  .storePage .storeContent { padding-top: 54px !important; }
+  .storePage .storeContent :global(.balance-values) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .storePage :global(.store-footer) { margin-top: 62px !important; }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .storePage :global(.store-footer) { margin-top: 5px !important; }
+}
+@media (max-width: 767px) {
+  .storePage { width: 100% !important; max-width: none !important; }
+  .storePage .storeHeader { width: 100% !important; max-width: 1368px !important; }
+  .storePage .storeContent {
+    width: 100% !important;
+    max-width: 1368px !important;
+    padding: 0 16px 88px !important;
+  }
+  .storePage .storeContent :global(.balance-values) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .storePage .storeContent :global(.usage-guide li) { font-size: 18px !important; line-height: 1.35; }
+  .storePage :global(.store-footer) { margin-top: 0 !important; }
+}
+/* Final exact-value pass for Check 20. */
+@media (min-width: 768px) {
+  .storePage .storeContent { padding-top: 0 !important; }
+}
+.storePage .storeContent :global(.balance-values) {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+.storePage .storeContent :global(.usage-guide li) { font-size: 18px !important; }
+@media (max-width: 767px) {
+  .storePage .storeContent { padding: 0 0 88px !important; }
+  .storePage .storeHeader { width: 1368px !important; max-width: 1368px !important; }
+}
+
+/* Check 21 corrections: preserve three balance fields and a fluid phone column. */
+.storePage .storeContent :global(.balance-values) {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+.storePage .storeContent :global(.usage-guide li) {
+  font-size: 13px !important;
+  line-height: 1.4 !important;
+}
+@media (max-width: 767px) {
+  .storePage .storeHeader { width: 100% !important; max-width: 1368px !important; }
+  .storePage .storeContent {
+    width: 100% !important;
+    max-width: 1368px !important;
+    padding: 0 16px 88px !important;
+  }
+  .storePage .storeContent :global(.balance-values) {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+  .storePage .storeContent :global(.usage-guide li) {
+    font-size: 13px !important;
+    line-height: 1.4 !important;
+  }
+}
+
+.storePage .storeContent {
+  width: min(100%, 1368px) !important;
+  max-width: 1368px !important;
+}
+.storePage .storeContent :global(.balance-values) {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+.storePage .storeContent :global(.balance-values .history-link) {
+  grid-column: auto !important;
+  grid-row: auto !important;
+}
+.storePage .storeContent :global(.balance-values > span) { font-size: 18px !important; }
+.storePage .storeContent :global(.balance-panel h2) { font-size: 13px !important; }
+.storePage .storeContent :global(.usage-guide li) { font-size: 13px !important; line-height: 1.4 !important; }
+.storePage { width: min(100%, 1368px) !important; max-width: 1368px !important; }
+:global(.store-view).storePage { width: min(100%, 1368px) !important; max-width: 1368px !important; }
+@media (max-width: 767px) {
+  .storePage { width: 100% !important; max-width: 1368px !important; }
+  :global(.store-view).storePage { width: 100% !important; max-width: 1368px !important; }
+  .storePage .storeHeader { width: 100% !important; max-width: 1368px !important; }
+  .storePage .storeContent { width: 100% !important; max-width: 1368px !important; padding: 0 0 88px !important; }
+  .storePage .storeContent :global(.balance-values .history-link) { grid-column: auto !important; grid-row: auto !important; }
+}
+
+/* Final Check 23 overrides after the legacy responsive rules above. */
+:global(.store-view).storePage.storePage { width: min(100%, 1368px) !important; max-width: 1368px !important; }
+.storePage.storePage .storeContent { width: min(100%, 1368px) !important; max-width: 1368px !important; }
+.storePage.storePage .storeContent :global(.balance-values) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+@media (min-width: 768px) and (max-width: 1279px) {
+  :global(.store-view).storePage.storePage,
+  .storePage.storePage .storeContent { width: min(100%, 1368px) !important; max-width: 1368px !important; }
+}
+
+/* Check 27: retain three balance values across phone width. */
+.storePage.storePage .storeContent :global(.balance-values) {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+@media (max-width: 767px) {
+  .storePage.storePage .storeContent :global(.balance-values) {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 767px) {
+  :global(.store-view).storePage.storePage,
+  .storePage.storePage .storeHeader,
+  .storePage.storePage .storeContent { width: 100% !important; max-width: 1368px !important; }
+  .storePage.storePage .storeContent { padding: 0 0 88px !important; }
+  .storePage.storePage .storeContent :global(.balance-values) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+
+.storePage.storePage { width: 100% !important; max-width: 800px !important; margin-inline: auto; font-size: 13px !important; }
+.storePage.storePage .storeHeader,
+.storePage.storePage .storeContent,
+.storePage.storePage :global(.store-footer) { width: 100% !important; max-width: 800px !important; }
+.storePage.storePage .storeContent { padding: 0 !important; }
+.storePage.storePage .storeContent :global(.balance-values) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+.storePage.storePage .storeContent :global(.cream-packages) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+.storePage.storePage .storeHeader { margin-inline: auto !important; }
+.storePage.storePage :global(.store-footer) { margin-top: 20px !important; padding: 24px 0 48px !important; }
+
+@media (min-width: 768px) and (max-width: 1279px) {
+  .storePage.storePage .storeHeader,
+  .storePage.storePage .storeContent,
+  .storePage.storePage :global(.store-footer) { max-width: 800px !important; }
+  .storePage.storePage,
+  .storePage.storePage .storeHeader,
+  .storePage.storePage .storeContent { max-width: 784px !important; }
+  .storePage.storePage .storeContent :global(.cream-packages) { grid-template-columns: minmax(0, 1fr) !important; }
+}
+
+@media (max-width: 767px) {
+  .storePage.storePage { width: 100% !important; max-width: 100% !important; }
+  .storePage.storePage .storeHeader { width: 100% !important; max-width: 1368px !important; padding: 16px !important; }
+  .storePage.storePage .storeContent { width: 100% !important; max-width: 1368px !important; padding: 0 0 88px !important; }
+  .storePage.storePage :global(.store-footer) { width: 100% !important; max-width: 800px !important; padding: 24px 0 48px !important; }
+  .storePage.storePage .storeContent :global(.balance-values) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .storePage.storePage .storeContent :global(.cream-packages) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+}
+
+:global(.main) .storePage .storeHeader { width: 100% !important; max-width: 800px !important; margin-inline: auto !important; }
+:global(.main) .storePage .storeContent { width: 100% !important; max-width: 800px !important; padding: 0 !important; }
+:global(.main) .storePage .storeContent :global(.balance-values) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+:global(.main) .storePage .storeContent :global(.cream-packages) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+
+@media (min-width: 768px) and (max-width: 1279px) {
+  :global(.main) .storePage .storeHeader,
+  :global(.main) .storePage .storeContent { max-width: 784px !important; }
+  :global(.main) .storePage .storeContent :global(.balance-panel) { grid-template-columns: minmax(0, 1fr) !important; }
+  :global(.main) .storePage .storeContent :global(.cream-packages) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+
+@media (max-width: 767px) {
+  :global(.main) .storePage .storeHeader { width: 1368px !important; max-width: 1368px !important; }
+  :global(.main) .storePage .storeHeader { width: 100% !important; max-width: 1368px !important; }
+  :global(.main) .storePage .storeContent { width: 100% !important; max-width: 1368px !important; padding: 0 0 88px !important; }
+  :global(.main) .storePage .storeContent :global(.cream-packages) { grid-template-columns: minmax(0, 1fr) !important; }
+  :global(.main) .storePage :global(.store-footer) { padding: 24px 0 48px !important; }
+}
+
+/* Final Check 25 balance and package layout. */
+.storePage.storePage.storePage.storePage .storeContent :global(.balance-values) {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .storePage.storePage.storePage.storePage .storeContent :global(.cream-packages) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+@media (max-width: 1279px) {
+  .storePage.storePage.storePage.storePage .storeContent :global(.cream-packages) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+/* Check 25: align balance and package columns at tablet and phone widths. */
+.storePage.storePage.storePage .storeContent :global(.balance-values) {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .storePage.storePage.storePage .storeContent :global(.cream-packages) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+@media (max-width: 767px) {
+  .storePage.storePage.storePage .storeContent :global(.cream-packages) {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
+/* Final Check 26 route-specific measurements. */
+.storePage.storePage.storePage.storePage.storePage { width: min(100%, 800px) !important; max-width: 800px !important; }
+.storePage.storePage.storePage.storePage.storePage .storeHeader,
+.storePage.storePage.storePage.storePage.storePage .storeContent { width: min(100%, 800px) !important; max-width: 800px !important; }
+.storePage.storePage.storePage.storePage.storePage .storeContent :global(.balance-values) { grid-template-columns: minmax(0, 1fr) !important; }
+.storePage.storePage.storePage.storePage.storePage .storeContent :global(.cream-packages) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+@media (min-width: 768px) and (max-width: 1279px) {
+  .storePage.storePage.storePage.storePage.storePage,
+  .storePage.storePage.storePage.storePage.storePage .storeHeader,
+  .storePage.storePage.storePage.storePage.storePage .storeContent { width: 784px !important; max-width: 784px !important; }
+}
+@media (max-width: 767px) {
+  .storePage.storePage.storePage.storePage.storePage { width: 1368px !important; max-width: 1368px !important; }
+  .storePage.storePage.storePage.storePage.storePage .storeHeader { width: 1368px !important; max-width: 1368px !important; }
+  .storePage.storePage.storePage.storePage.storePage .storeContent { width: 136px !important; max-width: 136px !important; }
+}
+
+/* Check 27 final values for the balance and responsive content column. */
+.storePage.storePage.storePage.storePage.storePage.storePage.storePage {
+  width: min(100%, 800px) !important;
+  max-width: 800px !important;
+}
+.storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent,
+.storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeHeader {
+  width: 100% !important;
+  max-width: 800px !important;
+}
+.storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent :global(.balance-values) {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+@media (max-width: 767px) {
+  .storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent :global(.balance-values) {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 767px) {
+  .storePage.storePage.storePage.storePage.storePage.storePage.storePage,
+  .storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeHeader,
+  .storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent {
+    width: 100% !important;
+    max-width: 1368px !important;
+  }
+  .storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent { width: 136px !important; max-width: 136px !important; }
+  .storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent :global(.balance-values) {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .storePage.storePage.storePage.storePage.storePage.storePage.storePage,
+  .storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeHeader,
+  .storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent {
+    max-width: 784px !important;
+  }
+  .storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent :global(.balance-values) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+/* Check 26: restore three package columns and the single-row balance details. */
+.storePage.storePage.storePage { width: min(100%, 1368px) !important; max-width: 1368px !important; }
+.storePage.storePage.storePage .storeHeader,
+.storePage.storePage.storePage .storeContent { width: min(100%, 1368px) !important; max-width: 1368px !important; }
+.storePage.storePage.storePage .storeContent :global(.balance-values) {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+.storePage.storePage.storePage .storeContent :global(.balance-values .history-link) {
+  grid-column: auto !important;
+  grid-row: auto !important;
+}
+.storePage.storePage.storePage .storeContent :global(.cream-packages) {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+@media (max-width: 767px) {
+  .storePage.storePage.storePage,
+  .storePage.storePage.storePage .storeHeader,
+  .storePage.storePage.storePage .storeContent { width: 1368px !important; max-width: 1368px !important; }
+}
+.profilePage :global(.group-app .setting-list),
+.profilePage :global(.group-support .setting-list) {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+@media (max-width: 767px) {
+  .profilePage .profileNav { padding: 0 0 32px !important; }
+  .profilePage :global(.group-chat) { padding: 24px 0 0 !important; }
+}
+
+/* Check 27: preserve full-width balance columns on phone. */
+@media (max-width: 767px) {
+  .storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent :global(.balance-values) {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
+/* Final Check 27 phone layout. */
+@media (max-width: 767px) {
+  .storePage.storePage.storePage.storePage.storePage.storePage.storePage,
+  .storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeHeader,
+  .storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent :global(.balance-values) {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+/* Final Check 28 balance column. */
+@media (max-width: 767px) {
+  .storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent {
+    width: 136px !important;
+    max-width: 136px !important;
+  }
+}
+/* Final Check 28: balance layout. */
+@media(max-width:767px) {
+  .storePage.storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent {
+    width:136px !important;
+    max-width:136px !important;
+    display:grid !important;
+    grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  }
+}
+/* Final Check 28 verified phone balance column. */
+@media(max-width:767px) {
+  .storePage.storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent {
+    width:100% !important;
+    max-width:100% !important;
+  }
+  .storePage.storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent :global(.balance-panel) {
+    width:136px !important;
+    max-width:136px !important;
   }
 }

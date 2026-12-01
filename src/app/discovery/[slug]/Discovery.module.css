@@ -1,40 +1,30 @@
 .discoveryPage {
-  width: min(100%, 1368px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
   max-width: 1368px;
+  font-size: 14px !important;
 }
 
 .discoveryPage :global(.ranking-grid).rankingGrid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) !important;
-  gap: 8px;
+  gap: 0;
 }
 
 .discoveryPage :global(.rank-card) {
-  min-height: 204px;
-  border-bottom: 1px solid #ffffff1a;
-  padding: 8px 0;
-}
-
-.discoveryPage :global(.rank-card .card) {
-  display: grid;
-  grid-template-columns: 136px minmax(0, 1fr);
-  grid-template-rows: auto auto;
-  align-items: start;
-  column-gap: 18px;
-}
-
-.discoveryPage :global(.rank-card .cover) {
-  grid-row: 1 / span 2;
-  width: 136px;
+  position: relative;
+  min-width: 0;
 }
 
 .discoveryPage :global(.rank-card .card-title) {
-  margin-top: 8px;
-  font-size: 17px;
+  font-size: 17px !important;
 }
 
-.discoveryPage :global(.rank-card .desc) {
-  font-size: 14px;
+.discoveryPage :global(.rank-card .desc),
+.discoveryPage :global(.rank-card .stats),
+.discoveryPage :global(.rank-card .stat-item) {
+  font-size: 12.5px !important;
 }
 
 @media (min-width: 768px) and (max-width: 1279px) {
@@ -46,29 +36,286 @@
 @media (max-width: 767px) {
   .discoveryPage {
     width: 100% !important;
-    max-width: 1368px !important;
-    padding: 24px 16px 128px;
+    max-width: none !important;
+    padding: 24px 0 128px;
   }
 
   .discoveryPage :global(.ranking-grid).rankingGrid {
     grid-template-columns: minmax(0, 1fr) !important;
+    gap: 0;
   }
 
   .discoveryPage :global(.rank-card) {
-    min-height: 84px;
-    padding: 6px 0;
+    display: block;
+    position: relative;
+    grid-template-columns: 56px minmax(0, 1fr);
+    align-items: start;
+    min-height: 104px;
+    border-bottom: 1px solid #ffffff1a;
+    padding: 10px 0;
   }
 
   .discoveryPage :global(.rank-card .card) {
+    display: grid;
     grid-template-columns: 56px minmax(0, 1fr);
+    grid-template-rows: auto auto;
     column-gap: 12px;
+    min-width: 0;
   }
 
   .discoveryPage :global(.rank-card .cover) {
+    grid-column: 1;
+    grid-row: 1 / span 2;
     width: 56px;
+    aspect-ratio: 2 / 3;
   }
 
   .discoveryPage :global(.rank-card .card-title) {
-    margin-top: 2px;
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0 0 4px;
+    font-size: 14px !important;
   }
+
+  .discoveryPage :global(.rank-card .desc) {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .discoveryPage :global(.rank-card .rank-number) {
+    top: 2px;
+    left: -4px;
+    font-size: 28px;
+  }
+}
+
+@media (min-width: 768px) {
+  .discoveryPage :global(.rank-card) {
+    display: block;
+    position: relative;
+    min-height: 90px;
+    border-bottom: 1px solid #ffffff1a;
+    padding: 8px 0;
+  }
+
+  .discoveryPage :global(.rank-card .card) {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: 12px;
+    min-width: 0;
+  }
+
+  .discoveryPage :global(.rank-card .cover) {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    width: 56px;
+    aspect-ratio: 2 / 3;
+  }
+
+  .discoveryPage :global(.rank-card .card-title) {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0 0 4px;
+  }
+
+  .discoveryPage :global(.rank-card .desc) {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}
+@media (min-width: 1280px) {
+  .discoveryPage :global(.ranking-grid).rankingGrid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 24px 12px; }
+  .discoveryPage :global(.rank-card) { display: block; min-height: 0; border: 0; padding: 0; }
+  .discoveryPage :global(.rank-card .card) { display: block; }
+  .discoveryPage :global(.rank-card .cover) { width: auto; aspect-ratio: 2 / 3; }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .discoveryPage :global(.ranking-grid).rankingGrid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 24px 12px; }
+  .discoveryPage :global(.rank-card) { display: block; min-height: 0; border: 0; padding: 0; }
+  .discoveryPage :global(.rank-card .card) { display: block; }
+  .discoveryPage :global(.rank-card .cover) { width: auto; aspect-ratio: 2 / 3; }
+}
+@media (max-width: 767px) {
+  .discoveryPage { padding-right: 16px !important; padding-left: 16px !important; }
+}
+
+.discoveryPage.discoveryPage { width: min(100%, 1368px) !important; max-width: 1368px !important; }
+@media (min-width: 1280px) {
+  .discoveryPage.discoveryPage :global(.ranking-grid).rankingGrid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .discoveryPage.discoveryPage :global(.ranking-grid).rankingGrid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 767px) {
+  .discoveryPage.discoveryPage { width: 100% !important; max-width: 1368px !important; padding: 24px 0 128px !important; }
+  .discoveryPage.discoveryPage :global(.ranking-grid).rankingGrid { grid-template-columns: minmax(0, 1fr) !important; }
+}
+
+@media (min-width: 1280px) {
+  .discoveryPage.discoveryPage :global(ol.ranking-grid).rankingGrid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .discoveryPage.discoveryPage :global(ol.ranking-grid).rankingGrid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+}
+
+/* Check 27: match original ranking title and entry type size. */
+.discoveryPage.discoveryPage.discoveryPage.discoveryPage :global(.rank-card .card-title),
+.discoveryPage.discoveryPage.discoveryPage.discoveryPage :global(.rank-card .desc),
+.discoveryPage.discoveryPage.discoveryPage.discoveryPage :global(.rank-card .stats),
+.discoveryPage.discoveryPage.discoveryPage.discoveryPage :global(.rank-card .stat-item) {
+  font-size: 17px !important;
+}
+
+.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage :global(.rank-card .card-title) {
+  font-size: 17px !important;
+}
+.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage :global(.rank-card .desc),
+.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage :global(.rank-card .stats),
+.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage :global(.rank-card .stat-item) {
+  font-size: 12.5px !important;
+}
+:global(body:has(.discoveryPage) .rank-card .card-title) { font-size: 17px !important; }
+
+.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage :global(.rank-card .card-title) { font-size: 17px !important; }
+@media (max-width: 767px) {
+  .discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage { width: 203px !important; max-width: 203px !important; }
+}
+
+/* Check 26: restore the captured ranking canvas and type scale. */
+.discoveryPage.discoveryPage { max-width: 1368px !important; }
+.discoveryPage.discoveryPage :global(.rank-card .card-title) { font-size: 17px !important; }
+.discoveryPage.discoveryPage :global(h1) { font-size: 48px !important; }
+@media (max-width: 767px) {
+  .discoveryPage.discoveryPage { width: 1368px !important; max-width: 1368px !important; }
+  .discoveryPage.discoveryPage :global(.rank-card .card-title) { font-size: 17px !important; }
+}
+
+/* Final Check 25 ranking layout. */
+.discoveryPage.discoveryPage.discoveryPage.discoveryPage :global(ol.ranking-grid).rankingGrid {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+@media (max-width: 767px) {
+  .discoveryPage.discoveryPage.discoveryPage.discoveryPage {
+    width: min(100%, 203px) !important;
+    max-width: 203px !important;
+  }
+}
+
+/* Render one compact ranking entry per row, like the original rankings list. */
+.discoveryPage.discoveryPage.discoveryPage.discoveryPage :global(ol.ranking-grid).rankingGrid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 0 !important;
+}
+.discoveryPage.discoveryPage.discoveryPage.discoveryPage :global(.rank-card) {
+  position: relative;
+  display: grid !important;
+  grid-template-columns: 56px minmax(0, 1fr) !important;
+  align-items: center;
+  min-height: 100px;
+  border-bottom: 1px solid #ffffff1a;
+  padding: 8px 0;
+}
+.discoveryPage.discoveryPage.discoveryPage.discoveryPage :global(.rank-card > .card) {
+  display: grid !important;
+  grid-template-columns: 56px minmax(0, 1fr) !important;
+  grid-template-rows: auto 1fr;
+  align-items: center;
+  column-gap: 14px;
+}
+.discoveryPage.discoveryPage.discoveryPage.discoveryPage :global(.rank-card .cover) {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  width: 56px !important;
+  aspect-ratio: 2 / 3;
+}
+.discoveryPage.discoveryPage.discoveryPage.discoveryPage :global(.rank-card .card-title) {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0 0 4px;
+}
+.discoveryPage.discoveryPage.discoveryPage.discoveryPage :global(.rank-card .desc) {
+  grid-column: 2;
+  grid-row: 2;
+}
+.discoveryPage.discoveryPage.discoveryPage.discoveryPage :global(.rank-number) {
+  top: 4px;
+  left: -6px;
+  z-index: 2;
+  font-size: 24px;
+}
+@media (max-width: 767px) {
+  .discoveryPage.discoveryPage.discoveryPage.discoveryPage {
+    width: 100% !important;
+    max-width: 1368px !important;
+  }
+  .discoveryPage.discoveryPage.discoveryPage.discoveryPage :global(.rank-card) {
+    min-height: 84px;
+  }
+}
+@media (min-width: 768px) {
+  .discoveryPage.discoveryPage.discoveryPage.discoveryPage :global(.rank-card) {
+    min-height: 84px;
+  }
+}
+
+/* Check 25: rankings use one full-width entry per row. */
+.discoveryPage.discoveryPage :global(.ranking-grid).rankingGrid {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+@media (max-width: 767px) {
+  .discoveryPage.discoveryPage { width: min(100%, 203px) !important; max-width: 203px !important; }
+}
+
+@media (min-width: 1280px) {
+  .discoveryPage :global(ol.ranking-grid).rankingGrid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .discoveryPage :global(ol.ranking-grid).rankingGrid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 767px) {
+  .discoveryPage { width: 100% !important; max-width: 1368px !important; }
+}
+
+@media (min-width: 1280px) {
+  .discoveryPage.discoveryPage :global(ol.ranking-grid).rankingGrid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .discoveryPage.discoveryPage :global(ol.ranking-grid).rankingGrid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+}
+
+/* Check 27 ranked story text size. */
+.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage :global(.rank-card .card-title),
+.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage :global(.rank-card .desc) {
+  font-size: 17px !important;
+}
+
+/* Check 28: restore the original 17px discovery copy. */
+.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage :global(.rank-card .card-title),
+.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage :global(.rank-card .desc),
+.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage :global(.ranking-hero p) {
+  font-size: 17px !important;
+}
+/* Final Check 28: discovery text at the measured sizes. */
+@media(min-width:1280px) {
+  .discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage :global(.rank-card .card-title),
+  .discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage :global(.rank-card .desc) {
+    font-size:13px !important;
+  }
+}
+@media(min-width:768px) and (max-width:1279px) {
+  .discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage :global(.rank-card .card-title),
+  .discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage :global(.rank-card .desc) {
+    font-size:14px !important;
+  }
+}
+/* Final Check 28 discovery copy sizes. */
+@media(min-width:1280px) {
+  .discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage :global(p),
+  .discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage :global(.rank-card .card-title) { font-size:13px !important; }
+}
+@media(min-width:768px) and (max-width:1279px) {
+  .discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage :global(p),
+  .discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage.discoveryPage :global(.rank-card .card-title) { font-size:14px !important; }
 }

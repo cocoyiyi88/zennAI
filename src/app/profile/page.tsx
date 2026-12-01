@@ -11,6 +11,13 @@ const groups: { title: string; items: SettingItem[] }[] = [
   { title: 'Support', items: [['⚑', 'Notice', ''], ['?', 'FAQ', ''], ['♧', 'Contact Us', ''], ['▤', 'Terms & Policies', '']] },
 ];
 
+const MODEL_PRESETS = [
+  'gemini-3-flash-preview',
+  'gemini-3.1-flash-lite',
+  'openrouter/free',
+  'FAST-COMBO',
+];
+
 export default function ProfilePage() {
   const [settings, setSettings] = useState<AiSettings>(DEFAULT_AI_SETTINGS);
   const [activeTab, setActiveTab] = useState<'persona' | 'ai'>('ai');
@@ -34,7 +41,15 @@ export default function ProfilePage() {
     <nav className={`profile-nav ${styles.profileNav}`} aria-label="Profile sections">{groups.map((group, index) => <a key={group.title} href={`#profile-${group.title.toLowerCase()}`} aria-current={index === 0 ? 'page' : undefined}>{group.title}</a>)}</nav>
     <main className={`profile-grid ${styles.profileGrid}`}>
       <section className="profile-panel">
-        <div className="signin"><img className="signin-avatar" src="https://bagelchat.ai/icons/logo-app.png" alt="zennAI" width="36" height="36"/><span>Player: <strong>{settings.personaName}</strong></span><a className="primary" href="/story-sessions" style={{ padding: '8px 14px', borderRadius: 10, textDecoration: 'none', fontSize: 13 }}>Open Chats</a></div>
+        <div className="signin">
+          <div className={styles.signinRow}>
+            <div className={styles.signinMeta}>
+              <img className={styles.signinAvatar} src="https://bagelchat.ai/icons/logo-app.png" alt="zennAI" width="36" height="36" />
+              <span>Player: <strong>{settings.personaName}</strong></span>
+            </div>
+            <a className="primary" href="/story-sessions" style={{ padding: '8px 14px', borderRadius: 10, textDecoration: 'none', fontSize: 13, whiteSpace: 'nowrap' }}>Open Chats</a>
+          </div>
+        </div>
         {groups.map((group) => <section className={`group group-${group.title.toLowerCase()}`} id={`profile-${group.title.toLowerCase()}`} key={group.title}>
           <h2>{group.title}</h2>
           <ul className={`setting-list ${group.title === 'Chat' ? 'chat-settings' : ''}`}>
@@ -50,8 +65,8 @@ export default function ProfilePage() {
           </ul>
         </section>)}
       </section>
-      <aside className="profile-right" role="complementary" style={{ color: '#fff', display: 'block' }}>
-        <div style={{ background: '#202024', border: '1px solid #ffffff1a', borderRadius: 16, padding: 20 }}>
+      <aside className="profile-right" role="complementary" style={{ color: '#fff' }}>
+        <div style={{ background: '#202024', border: '1px solid #ffffff1a', borderRadius: 16, padding: 22 }}>
           <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
             <button
               type="button"
@@ -95,8 +110,8 @@ export default function ProfilePage() {
               style={{ display: 'grid', gap: 12 }}
             >
               <h2 style={{ margin: 0, fontSize: 16 }}>AI Story &amp; Image Backend</h2>
-              <p style={{ margin: 0, fontSize: 12, color: '#ffffff9e' }}>
-                Kosongkan Endpoint &amp; API Key untuk langsung memakai proxy server Vercel (/api/ai OpenRouter). Untuk lokal, isi misal http://localhost:20128/v1.
+              <p style={{ margin: 0, fontSize: 12, color: '#ffffff9e', lineHeight: 1.5 }}>
+                Kosongkan Endpoint &amp; API Key untuk langsung memakai proxy server Vercel (/api/ai — rotasi otomatis 11 key Gemini + fallback OpenRouter). Untuk lokal, isi misal http://localhost:20128/v1.
               </p>
 
               <label style={{ display: 'grid', gap: 6, fontSize: 12 }}>
@@ -107,6 +122,18 @@ export default function ProfilePage() {
                   placeholder="gemini-3-flash-preview"
                   style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid #ffffff1a', background: '#0b0b0c', color: '#fff', fontSize: 13 }}
                 />
+                <div className={styles.presetRow}>
+                  {MODEL_PRESETS.map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      className={`${styles.presetBtn} ${settings.model === preset ? styles.presetBtnActive : ''}`}
+                      onClick={() => updateAndSave({ model: preset }, `Model: ${preset}`)}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
               </label>
 
               <label style={{ display: 'grid', gap: 6, fontSize: 12 }}>

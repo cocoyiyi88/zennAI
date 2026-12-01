@@ -1,5 +1,4 @@
 import { homeCoverImages, rankingCoverImages } from './storyAssets';
-import { buildStoryChatHref } from '../lib/storyEngine';
 
 export type Story = { title: string; description: string; image: string; stats?: string; comments?: string };
 
@@ -92,7 +91,8 @@ export const dangerousStories: Story[] = dangerous.map(([title, description], in
 }));
 
 export function StoryCard({ story }: { story: Story }) {
-  return <a className="card" href={buildStoryChatHref(story)}>
+  const sessionHref = `/story-sessions/?title=${encodeURIComponent(story.title)}&desc=${encodeURIComponent(story.description)}&image=${encodeURIComponent(story.image)}`;
+  return <a className="card" href={sessionHref}>
     <div className="cover">
       <img src={story.image} alt={story.title} width="320" height="480" loading="lazy" />
       {story.stats && <span className="stats"><span className="stat-item"><span aria-hidden="true">▧</span>{story.stats}</span>{story.comments && <span className="stat-item"><span aria-hidden="true">◌</span>{story.comments}</span>}</span>}
@@ -118,7 +118,7 @@ export function StorySection({ title, stories, variant = 'stories', gridClass = 
     </div>
     <div className={`row ${variant === 'features' ? 'feature-row' : ''} ${gridClass}`}>
       {stories.map((story) => variant === 'features'
-        ? <a key={story.title} className="feature" href={buildStoryChatHref(story)}>
+        ? <a key={story.title} className="feature" href={`/story-sessions/?title=${encodeURIComponent(story.title)}&desc=${encodeURIComponent(story.description)}&image=${encodeURIComponent(story.image)}`}>
           <img src={story.image} alt={story.title} width="320" height="480" loading="lazy" />
           {story.stats && <span className="stats"><span className="stat-item"><span aria-hidden="true">▧</span>{story.stats}</span>{story.comments && <span className="stat-item"><span aria-hidden="true">◌</span>{story.comments}</span>}</span>}
           <div className="feature-caption"><strong>{story.title}</strong><div className="chips"><span className="chip hot">HOT</span><span className="chip">Romance</span></div></div>

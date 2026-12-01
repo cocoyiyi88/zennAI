@@ -17,7 +17,7 @@ const recommendations = [
 ];
 
 function Brand() {
-  return <a className="brand" href="/" aria-label="zennAI home"><img className="brand-logo" src="https://bagelchat.ai/icons/logo-wordmark-light.png" alt="zennAI" width="137" height="28" /></a>;
+  return <a className="brand" href="/" aria-label="zennAI home"><span className="brand-mark" aria-hidden="true" /><span className="brand-name" style={{ color: '#fff' }}>zennAI</span></a>;
 }
 function Links({ compact = false }: { compact?: boolean }) {
   const path = usePathname();
@@ -42,7 +42,6 @@ export default function SiteShell({ children }: { children: ReactNode }) {
   const [modal, setModal] = useState(false);
   const [notice, setNotice] = useState('');
   const [recentChats, setRecentChats] = useState<StorySession[]>([]);
-  useEffect(() => { if (path === '/' && !sessionStorage.getItem('story-shelf-preference-set')) setModal(true); }, [path]);
   useEffect(() => {
     const refresh = () => setRecentChats(loadSessions().slice(0, 4));
     refresh();

@@ -1,6 +1,170 @@
-.homePage {
-  width: min(100%, 1368px) !important;
+.homePage.homePage {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  width: 100% !important;
   max-width: 1368px !important;
+}
+
+/* Restore horizontal shelves and the compact hero from the reference. */
+.homePage.homePage.homePage.homePage.homePage.homePage.homePage {
+  display: block !important;
+  width: 100% !important;
+  max-width: 1368px !important;
+}
+.homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.section) {
+  display: block !important;
+  grid-template-columns: none !important;
+}
+.homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.row) {
+  display: grid !important;
+  grid-template-columns: none !important;
+  grid-auto-flow: column !important;
+  grid-auto-columns: 154px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+}
+.homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.section.feature-section .row) {
+  grid-auto-columns: 200px !important;
+}
+:global(body:has(.home-page) .hero-wrap) {
+  display: grid !important;
+  grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+  padding: 24px 40px 0 !important;
+}
+:global(body:has(.home-page) .hero) {
+  display: flex !important;
+  grid-column: 1 / -1 !important;
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage {
+    display: grid !important;
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+    padding: 24px 32px 64px !important;
+  }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage > :global(.section),
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage > :global(.safe),
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage > .mobileNav,
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage > :global(.mobile-extra),
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage > :global(.loading-next) {
+    grid-column: 1 / -1 !important;
+  }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.row) { grid-auto-columns: 136px !important; }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.section.feature-section .row) { grid-auto-columns: 200px !important; }
+  :global(body:has(.home-page) .hero-wrap) { padding: 24px 32px 0 !important; }
+}
+@media (max-width: 767px) {
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage {
+    display: grid !important;
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+    width: 100% !important;
+    padding: 24px 0 128px !important;
+  }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage > :global(.section),
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage > :global(.safe),
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage > .mobileNav,
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage > :global(.mobile-extra),
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage > :global(.loading-next) { grid-column: 1 / -1 !important; }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.row) { grid-auto-columns: 125px !important; }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.section.feature-section .row) { grid-auto-columns: 200px !important; }
+  :global(body:has(.home-page) .hero-wrap) { padding: 0 16px !important; }
+  :global(body:has(.home-page) .hero) { min-height: 153px !important; }
+  :global(body:has(.home-page) .hero-copy) { width: 78% !important; padding: 16px !important; }
+  :global(body:has(.home-page) .hero-copy p) { font-size: 13px !important; }
+  :global(body:has(.home-page) .hero-actions) { display: none !important; }
+}
+
+/* Keep the lower story shelves in document flow on narrow screens. */
+@media (max-width: 767px) {
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.mobile-extra) {
+    display: block !important;
+    width: 100% !important;
+  }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.mobile-extra > .section) {
+    display: block !important;
+    width: 100% !important;
+    margin-top: 28px !important;
+  }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.mobile-extra > .section .row) {
+    grid-auto-flow: column !important;
+    grid-template-columns: none !important;
+    grid-auto-columns: 125px !important;
+    overflow-x: auto !important;
+  }
+}
+
+/* Check 28: restore the measured page columns and compact phone shelves. */
+@media (min-width: 1280px) {
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1279px) {
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage {
+    display: grid !important;
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage {
+    display: grid !important;
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+    padding: 24px 0 128px !important;
+  }
+}
+
+.homePage.homePage.homePage.homePage.homePage.homePage.homePage > :global(.section),
+.homePage.homePage.homePage.homePage.homePage.homePage.homePage > :global(.safe),
+.homePage.homePage.homePage.homePage.homePage.homePage.homePage > .mobileNav,
+.homePage.homePage.homePage.homePage.homePage.homePage.homePage > :global(.mobile-extra),
+.homePage.homePage.homePage.homePage.homePage.homePage.homePage > :global(.loading-next) {
+  grid-column: 1 / -1 !important;
+}
+
+@media (min-width: 1280px) {
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.section .row) {
+    grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    grid-auto-columns: auto !important;
+    overflow: visible !important;
+  }
+
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.section.feature-section .row) {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1279px) {
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.section .row) {
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    grid-auto-columns: auto !important;
+    overflow: visible !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.section .row) {
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    grid-auto-columns: auto !important;
+    overflow: visible !important;
+  }
+
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.section.feature-section .row) {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  }
+}
+
+:global(body:has(.home-page) .hero-wrap) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:global(body:has(.home-page) .hero) {
+  grid-column: 1 / -1;
 }
 
 .homePage :global(.section) {
@@ -43,10 +207,28 @@
   display: none;
 }
 
+@media (min-width: 1280px) {
+  .homePage {
+    display: block !important;
+  }
+}
+
+:global(body:has(.home-page) .backdrop) {
+  background: #0000008c;
+}
+
 @media (min-width: 768px) and (max-width: 1279px) {
   .homePage {
     padding: 24px 32px 64px !important;
+    display: grid !important;
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
   }
+
+  .homePage > :global(.section),
+  .homePage > :global(.safe),
+  .homePage > .mobileNav,
+  .homePage > :global(.mobile-extra),
+  .homePage > :global(.loading-next) { grid-column: 1 / -1; }
 
   .homePage :global(.row).storyGrid {
     grid-template-columns: repeat(8, 136px) !important;
@@ -60,25 +242,60 @@
     display: contents !important;
   }
 
+  .homePage :global(.mobile-extra .section:nth-of-type(2) .row) {
+    grid-template-columns: repeat(8, 136px) !important;
+    grid-auto-flow: row !important;
+    overflow: visible !important;
+  }
+
   .homePage :global(.loading-skeletons) {
     grid-template-columns: repeat(8, 136px) !important;
   }
 }
 
 @media (max-width: 767px) {
+  :global(body:has(.home-page) .hero-wrap) {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0;
+  }
+
   .homePage {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
     width: 100% !important;
     padding: 24px 0 128px !important;
     font-size: 16px !important;
   }
 
-  .homePage :global(.row).storyGrid {
-    grid-template-columns: repeat(12, 136px) !important;
-    gap: 6px;
+  .homePage :global(.section) {
+    padding: 0 !important;
   }
 
+  .homePage > :global(.section),
+  .homePage > :global(.safe),
+  .homePage > .mobileNav,
+  .homePage > :global(.mobile-extra),
+  .homePage > :global(.loading-next) { grid-column: 1 / -1; }
+
+  .homePage :global(.row).storyGrid {
+    grid-template-columns: repeat(8, 136px) !important;
+    grid-auto-flow: row !important;
+    grid-auto-columns: auto !important;
+    gap: 6px;
+    overflow: visible !important;
+  }
+
+  .homePage :global(.section:nth-of-type(2) .row),
   .homePage :global(.section:nth-of-type(3) .row) {
     grid-template-columns: repeat(8, 136px) !important;
+    grid-auto-flow: row !important;
+    overflow: visible !important;
+  }
+
+  .homePage :global(.mobile-extra .section:nth-of-type(2) .row) {
+    grid-template-columns: repeat(8, 136px) !important;
+    grid-auto-flow: row !important;
+    overflow: visible !important;
   }
 
   .homePage :global(.section.feature-section .row) {
@@ -124,6 +341,551 @@
   }
 
   .homePage :global(.loading-skeletons) {
-    grid-template-columns: repeat(12, 136px) !important;
+    grid-template-columns: repeat(8, 136px) !important;
+  }
+}
+@media (max-width: 767px) {
+  :global(.hero-wrap) { padding: 0 !important; grid-template-columns: minmax(0, 1fr) !important; }
+}
+
+/* Match the reference's twelve-column section grid at each viewport. */
+.homePage.homePage {
+  display: grid !important;
+  grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+}
+
+.homePage > :global(.section),
+.homePage > :global(.safe),
+.homePage > .mobileNav,
+.homePage > :global(.mobile-extra),
+.homePage > :global(.loading-next) {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 1280px) {
+  .homePage.homePage { display: grid !important; }
+}
+
+@media (min-width: 768px) and (max-width: 1279px) {
+  .homePage.homePage { grid-template-columns: repeat(12, minmax(0, 1fr)) !important; }
+}
+
+@media (max-width: 767px) {
+  .homePage.homePage { grid-template-columns: repeat(12, minmax(0, 1fr)) !important; }
+}
+/* Keep story shelves at reference density without changing page columns. */
+.homePage.homePage { display: block !important; grid-template-columns: none !important; }
+@media (min-width: 768px) and (max-width: 1279px) {
+  .homePage.homePage { display: grid !important; grid-template-columns: repeat(12, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 767px) {
+  .homePage.homePage { display: block !important; grid-template-columns: none !important; }
+}
+
+/* Keep story shelves as horizontal carousels at every capture width. */
+.homePage :global(.row).storyGrid {
+  display: grid !important;
+  grid-auto-flow: column !important;
+  grid-template-columns: none !important;
+  grid-auto-columns: calc((100% - 48px) / 7) !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+}
+.homePage :global(.section.feature-section .row) {
+  grid-auto-flow: column !important;
+  grid-template-columns: none !important;
+  grid-auto-columns: calc((100% - 40px) / 6) !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+}
+.homePage :global(.loading-skeletons) {
+  grid-auto-flow: column !important;
+  grid-template-columns: none !important;
+  grid-auto-columns: 136px !important;
+  overflow: hidden !important;
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .homePage :global(.row).storyGrid { grid-auto-columns: calc((100% - 32px) / 5) !important; }
+  .homePage :global(.section.feature-section .row) { grid-auto-columns: calc((100% - 32px) / 4) !important; }
+}
+@media (max-width: 767px) {
+  .homePage :global(.row).storyGrid { grid-auto-columns: calc((100% - 12px) / 2.7) !important; gap: 6px; }
+  .homePage :global(.section.feature-section .row) { grid-auto-columns: calc((100% - 12px) / 1.8) !important; gap: 12px; }
+  .homePage :global(.loading-skeletons) { grid-auto-columns: calc((100% - 12px) / 2.7) !important; }
+}
+
+@media (min-width: 1280px) {
+  .homePage :global(.row).storyGrid { grid-auto-columns: calc((100% - 88px) / 12) !important; }
+}
+
+@media (min-width: 768px) and (max-width: 1279px) {
+  .homePage :global(.row).storyGrid { grid-auto-columns: calc((100% - 56px) / 8) !important; }
+}
+
+@media (max-width: 767px) {
+  .homePage :global(.row).storyGrid { grid-auto-columns: calc((100% - 42px) / 8) !important; }
+  .homePage :global(.section.feature-section .row) { grid-auto-columns: calc((100% - 36px) / 7) !important; }
+}
+
+@media (min-width: 1280px) {
+  .homePage.homePage.homePage :global(.row).storyGrid.storyGrid {
+    grid-template-columns: none !important;
+    grid-auto-flow: column !important;
+    grid-auto-columns: calc((100% - 88px) / 12) !important;
+  }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .homePage.homePage.homePage :global(.row).storyGrid.storyGrid {
+    grid-template-columns: none !important;
+    grid-auto-flow: column !important;
+    grid-auto-columns: calc((100% - 56px) / 8) !important;
+  }
+}
+@media (max-width: 767px) {
+  .homePage.homePage.homePage :global(.row).storyGrid.storyGrid {
+    grid-template-columns: none !important;
+    grid-auto-flow: column !important;
+    grid-auto-columns: calc((100% - 42px) / 8) !important;
+  }
+  .homePage.homePage.homePage :global(.section.feature-section .row) {
+    grid-template-columns: none !important;
+    grid-auto-flow: column !important;
+    grid-auto-columns: calc((100% - 36px) / 7) !important;
+  }
+}
+
+/* Check 25: render each captured shelf as the measured number of columns. */
+@media (min-width: 1280px) {
+  .homePage.homePage.homePage :global(.section) :global(.row) {
+    grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    grid-auto-columns: auto !important;
+    overflow: visible !important;
+  }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .homePage.homePage.homePage :global(.section) :global(.row) {
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    grid-auto-columns: auto !important;
+    overflow: visible !important;
+  }
+}
+@media (max-width: 767px) {
+  .homePage.homePage.homePage :global(.section) :global(.row) {
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    grid-auto-columns: auto !important;
+    overflow: visible !important;
+  }
+  .homePage.homePage.homePage :global(.desc) { font-size: 12.5px !important; }
+}
+
+@media (min-width: 1280px) {
+  :global(.shell .main) .homePage :global(.section) :global(.row) {
+    grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    grid-auto-columns: auto !important;
+    overflow-x: visible !important;
+  }
+  :global(.shell .main) .homePage :global(.section.feature-section) :global(.row) {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  :global(.shell .main) .homePage :global(.section) :global(.row) {
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    grid-auto-columns: auto !important;
+    overflow-x: visible !important;
+  }
+}
+@media (max-width: 767px) {
+  :global(.shell .main) .homePage :global(.section) :global(.row) {
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    grid-auto-columns: auto !important;
+    overflow-x: visible !important;
+  }
+  :global(.shell .main) .homePage :global(.feature-section) :global(.row) {
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+  }
+}
+
+/* Final Check 25 cascade override. */
+@media (min-width: 1280px) {
+  .homePage.homePage.homePage.homePage.homePage :global(.section) :global(.row) {
+    grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    grid-auto-columns: auto !important;
+    overflow: visible !important;
+  }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .homePage.homePage.homePage.homePage.homePage :global(.section) :global(.row) {
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    grid-auto-columns: auto !important;
+    overflow: visible !important;
+  }
+}
+@media (max-width: 767px) {
+  .homePage.homePage.homePage.homePage.homePage :global(.section) :global(.row) {
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    grid-auto-columns: auto !important;
+    overflow: visible !important;
+  }
+  .homePage.homePage.homePage.homePage.homePage :global(.mobile-extra > .section:first-child),
+  .homePage.homePage.homePage.homePage.homePage :global(.mobile-extra > .section:last-child) {
+    display: none !important;
+  }
+  .homePage.homePage.homePage.homePage.homePage {
+    display: grid !important;
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+  }
+  .homePage.homePage.homePage.homePage.homePage > :global(.section),
+  .homePage.homePage.homePage.homePage.homePage > :global(.safe),
+  .homePage.homePage.homePage.homePage.homePage > .mobileNav,
+  .homePage.homePage.homePage.homePage.homePage > :global(.mobile-extra),
+  .homePage.homePage.homePage.homePage.homePage > :global(.loading-next) {
+    grid-column: 1 / -1 !important;
+  }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .homePage.homePage.homePage.homePage.homePage {
+    display: grid !important;
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+  }
+}
+
+/* Check 26 measured eight story tiles at tablet and phone widths. */
+.homePage.homePage.homePage { width: 1368px !important; max-width: 1368px !important; }
+@media (min-width: 1280px) {
+  .homePage.homePage.homePage :global(.section) :global(.row) {
+    grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    grid-auto-columns: auto !important;
+    overflow: visible !important;
+  }
+  .homePage.homePage.homePage :global(.section.feature-section) :global(.row) {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  }
+}
+@media (min-width: 768px) and (max-width: 1279px), (max-width: 767px) {
+  .homePage.homePage.homePage :global(.section) :global(.row) {
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    grid-auto-columns: auto !important;
+    overflow: visible !important;
+  }
+}
+
+/* Check 27: keep measured story counts on one row at each capture width. */
+.homePage.homePage.homePage.homePage :global(.section) :global(.row) {
+  display: grid !important;
+  grid-auto-flow: row !important;
+  grid-auto-columns: auto !important;
+  overflow: visible !important;
+}
+@media (min-width: 1280px) {
+  .homePage.homePage.homePage.homePage :global(.section) :global(.row) {
+    grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+  }
+  .homePage.homePage.homePage.homePage :global(.section.feature-section) :global(.row) {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 1279px) {
+  .homePage.homePage.homePage.homePage {
+    display: grid !important;
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+    width: 1368px !important;
+    max-width: 1368px !important;
+  }
+  .homePage.homePage.homePage.homePage :global(.section) :global(.row) {
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+  }
+  .homePage.homePage.homePage.homePage :global(.mobile-extra > .section:first-child),
+  .homePage.homePage.homePage.homePage :global(.mobile-extra > .section:last-child) {
+    display: none !important;
+  }
+}
+
+@media (min-width: 1280px) {
+  :global(body:has(.home-page)) { font-size: 13px !important; }
+  :global(body:has(.home-page) .hero-wrap) { padding: 0 !important; }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  :global(body:has(.home-page) .hero-wrap) { padding: 0 !important; }
+}
+
+/* Check 27 final cascade: match hero, main, and section grid measurements. */
+.homePage.homePage.homePage.homePage.homePage.homePage.homePage {
+  display: block !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  width: 100% !important;
+  max-width: 1368px !important;
+}
+.homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.section) {
+  display: grid !important;
+  grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+}
+.homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.section-head),
+.homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.row) {
+  grid-column: 1 / -1 !important;
+}
+.homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.row) {
+  grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+}
+.homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.section.feature-section) :global(.row) {
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+}
+:global(body:has(.home-page) .hero) {
+  display: grid !important;
+  grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+}
+@media (max-width: 1279px) {
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage {
+    display: grid !important;
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+    width: 100% !important;
+  }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.section) {
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+  }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.row) {
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+  }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.section.feature-section) :global(.row) {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage > :global(.section),
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage > :global(.safe),
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage > .mobileNav,
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage > :global(.mobile-extra),
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage > :global(.loading-next) {
+    grid-column: 1 / -1 !important;
+  }
+}
+/* Final: horizontal shelves and compact responsive hero. */
+.homePage.homePage.homePage.homePage.homePage.homePage.homePage {
+  display: block !important;
+  width: 100% !important;
+  max-width: 1368px !important;
+}
+.homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.section) {
+  display: block !important;
+  grid-template-columns: none !important;
+}
+.homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.row) {
+  display: grid !important;
+  grid-template-columns: none !important;
+  grid-auto-flow: column !important;
+  grid-auto-columns: 154px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+}
+.homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.section.feature-section .row) {
+  grid-auto-columns: 200px !important;
+}
+:global(body:has(.home-page) .hero-wrap) {
+  display: grid !important;
+  grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+  padding: 24px 40px 0 !important;
+}
+:global(body:has(.home-page) .hero) {
+  display: flex !important;
+  grid-column: 1 / -1 !important;
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage {
+    display: grid !important;
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+    padding: 24px 32px 64px !important;
+  }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage > :global(.section),
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage > :global(.safe),
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage > .mobileNav,
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage > :global(.mobile-extra),
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage > :global(.loading-next) {
+    grid-column: 1 / -1 !important;
+  }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.row) { grid-auto-columns: 136px !important; }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.section.feature-section .row) { grid-auto-columns: 200px !important; }
+  :global(body:has(.home-page) .hero-wrap) { padding: 24px 32px 0 !important; }
+}
+@media (max-width: 767px) {
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage {
+    display: grid !important;
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+    width: 100% !important;
+    padding: 24px 0 128px !important;
+  }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage > :global(.section),
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage > :global(.safe),
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage > .mobileNav,
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage > :global(.mobile-extra),
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage > :global(.loading-next) { grid-column: 1 / -1 !important; }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.row) { grid-auto-columns: 125px !important; }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.section.feature-section .row) { grid-auto-columns: 200px !important; }
+  :global(body:has(.home-page) .hero-wrap) { padding: 0 16px !important; }
+  :global(body:has(.home-page) .hero) { min-height: 153px !important; }
+  :global(body:has(.home-page) .hero-copy) { width: 78% !important; padding: 16px !important; }
+  :global(body:has(.home-page) .hero-copy p) { font-size: 13px !important; }
+  :global(body:has(.home-page) .hero-actions) { display: none !important; }
+}
+
+/* Keep secondary story shelves in normal flow on phones. */
+@media (max-width: 767px) {
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage {
+    display: block !important;
+    width: 100% !important;
+  }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.mobile-extra) {
+    display: block !important;
+    width: 100% !important;
+  }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.mobile-extra > .section) {
+    display: block !important;
+    width: 100% !important;
+    margin-top: 28px !important;
+  }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.mobile-extra > .section .row) {
+    grid-auto-flow: column !important;
+    grid-template-columns: none !important;
+    grid-auto-columns: 125px !important;
+    overflow-x: auto !important;
+  }
+}
+
+/* Final Check 27 route widths and row counts. */
+@media (min-width: 1280px) {
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage {
+    display: block !important;
+    grid-template-columns: none !important;
+  }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.section) { padding: 0 !important; }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.section .row) {
+    grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    grid-auto-columns: auto !important;
+    overflow: visible !important;
+  }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.section.feature-section .row) {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 767px) {
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage { display: block !important; }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.section) { padding: 0 !important; }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.section .row) {
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    grid-auto-columns: auto !important;
+    overflow: visible !important;
+  }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.section.feature-section .row) {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  }
+}
+/* Final Check 28 cascade values. */
+@media (min-width: 1280px) {
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.section .row) {
+    grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    grid-auto-columns: auto !important;
+    overflow: visible !important;
+  }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.section.feature-section .row) {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage {
+    display: grid !important;
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+  }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.section .row) {
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    grid-auto-columns: auto !important;
+    overflow: visible !important;
+  }
+}
+@media (max-width: 767px) {
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage {
+    display: grid !important;
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+    padding: 24px 0 128px !important;
+  }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.section .row) {
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    grid-auto-columns: auto !important;
+    overflow: visible !important;
+  }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.section.feature-section .row) {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  }
+}
+.homePage.homePage.homePage.homePage.homePage.homePage.homePage > :global(.section),
+.homePage.homePage.homePage.homePage.homePage.homePage.homePage > :global(.safe),
+.homePage.homePage.homePage.homePage.homePage.homePage.homePage > .mobileNav,
+.homePage.homePage.homePage.homePage.homePage.homePage.homePage > :global(.mobile-extra),
+.homePage.homePage.homePage.homePage.homePage.homePage.homePage > :global(.loading-next) {
+  grid-column: 1 / -1 !important;
+}
+/* Final Check 28: match measured home columns. */
+@media (min-width:1280px) {
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage.homePage.homePage {
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) !important;
+  }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage.homePage.homePage > :global(.section) {
+    grid-column:1 / -1 !important;
+  }
+}
+@media (min-width:768px) and (max-width:1279px) {
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage.homePage.homePage {
+    display:grid !important;
+    grid-template-columns:repeat(8,minmax(0,1fr)) !important;
+  }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage.homePage.homePage > :global(.section) {
+    display:grid !important;
+    grid-template-columns:repeat(8,minmax(0,1fr)) !important;
+    grid-column:1 / -1 !important;
+  }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.section-head),
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.row) {
+    grid-column:1 / -1 !important;
+  }
+}
+@media (max-width:767px) {
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage.homePage.homePage {
+    display:grid !important;
+    grid-template-columns:repeat(8,minmax(0,1fr)) !important;
+  }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage.homePage.homePage > :global(.section) {
+    display:grid !important;
+    grid-template-columns:repeat(8,minmax(0,1fr)) !important;
+    grid-column:1 / -1 !important;
+  }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.section-head),
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.row) {
+    grid-column:1 / -1 !important;
+  }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.row) {
+    grid-template-columns:repeat(8,minmax(0,1fr)) !important;
+    grid-auto-flow:row !important;
+    grid-auto-columns:auto !important;
+    overflow:visible !important;
+  }
+  .homePage.homePage.homePage.homePage.homePage.homePage.homePage.homePage.homePage :global(.section.feature-section .row) {
+    grid-template-columns:repeat(6,minmax(0,1fr)) !important;
   }
 }

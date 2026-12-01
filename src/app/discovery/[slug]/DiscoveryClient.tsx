@@ -4,7 +4,6 @@ import { useState } from 'react';
 import type { Story } from '../../components/StoryCatalog';
 import { StoryCard } from '../../components/StoryCatalog';
 import { homeCoverImages, rankingCoverImages } from '../../components/storyAssets';
-import { buildStoryChatHref } from '../../lib/storyEngine';
 import styles from './Discovery.module.css';
 
 const stories: Array<[string, string]> = [
@@ -85,22 +84,25 @@ export default function DiscoveryClient() {
   const [period, setPeriod] = useState('New Releases');
   const [genre, setGenre] = useState('ALL');
   const featured = rankedStories[0];
+  const featuredHref = `/story-sessions/?title=${encodeURIComponent(featured.title)}&desc=${encodeURIComponent(featured.description)}&image=${encodeURIComponent(featured.image)}`;
 
   return <main className={`width content ${styles.discoveryPage}`}>
     <div className="ranking-tools">
       <nav className="tabs" aria-label="Ranking period">{['New Releases', 'Weekly', 'Monthly'].map((item) => <button key={item} aria-pressed={period === item} onClick={() => setPeriod(item)}>{item}</button>)}</nav>
       <select className="select" aria-label="Story category" value={genre} onChange={(event) => setGenre(event.target.value)}><option>ALL</option><option>Drama</option><option>Fantasy</option><option>Mystery</option></select>
     </div>
-    <a className="ranking-hero" href={buildStoryChatHref(featured)}>
+    <a className="ranking-hero" href={featuredHref} aria-label={`Start story: ${featured.title}`}>
       <span className="featured-rank">1</span>
       <img className="rank-cover" src={featured.image} alt={featured.title} width="320" height="480" fetchPriority="high" />
       <div><h1>{featured.title}</h1><p>{featured.description}</p><span className="story-stat"><span>▧ {featured.stats}</span><span>◌ {featured.comments}</span></span><div className="chips"><span className="chip">Cold Male Lead</span><span className="chip">Romance</span></div></div>
     </a>
-    <ol className={`ranking-grid ${styles.rankingGrid}`} aria-label={`${period} stories`}>
-      {rankedStories.slice(1).map((story, index) => <li className="rank-card" key={story.title}>
-        <span className="rank-number">{index + 2}</span>
-        <StoryCard story={story} />
-      </li>)}
-    </ol>
+    <section aria-label={`${period} story shelf`}>
+      <ol className={`ranking-grid ${styles.rankingGrid}`} aria-label={`${period} stories`}>
+        {rankedStories.slice(1).map((story, index) => <li className="rank-card" key={story.title}>
+          <span className="rank-number">{index + 2}</span>
+          <StoryCard story={story} />
+        </li>)}
+      </ol>
+    </section>
   </main>;
 }

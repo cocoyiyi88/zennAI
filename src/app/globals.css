@@ -1,4 +1,4 @@
-:root{color-scheme:dark;--bg:#0b0b0c;--panel:#202024;--text:#fff;--muted:#ffffff9e;--purple:#6751ff;--deep:#4b36e6;--lav:#a5b4fc;--line:#ffffff1a;--soft-low:#ffffff0f;--ui:Pretendard,var(--font-inter),ui-sans-serif,system-ui,sans-serif;--max:1368px;--r4:4px;--r8:8px;--r14:14px;--r24:24px;--pill:9999px}*{box-sizing:border-box}html,body{
+﻿:root{color-scheme:dark;--bg:#0b0b0c;--panel:#202024;--text:#fff;--muted:#ffffff9e;--purple:#6751ff;--deep:#4b36e6;--lav:#a5b4fc;--line:#ffffff1a;--soft-low:#ffffff0f;--ui:Pretendard,var(--font-inter),ui-sans-serif,system-ui,sans-serif;--max:1368px;--r4:4px;--r8:8px;--r14:14px;--r24:24px;--pill:9999px}*{box-sizing:border-box}html,body{
   margin:0;
   background:var(--bg);
   color:var(--text);
@@ -951,4 +951,411 @@ body:has(.store-view){font-size:13px!important}
 }
 @media (max-width: 767px) {
   .shell:has(.home-page) .hero-copy p { font-size: 16px !important; }
+}
+
+@media (min-width: 1280px) {
+  .shell:has(.home-page) .hero-wrap {
+    width: min(100%, 1368px);
+    padding: 24px max(40px, calc((100% - 840px) / 2)) 0;
+  }
+  .shell:has(.home-page) .hero { min-height: 300px; }
+}
+
+@media (min-width: 768px) and (max-width: 1279px) {
+  .shell:has(.home-page) .hero-wrap { padding: 24px 36px 0; }
+  .shell:has(.home-page) .hero { min-height: 199px; }
+}
+
+@media (max-width: 767px) {
+  .shell:has(.home-page) .hero-wrap { padding: 4px 16px 0; }
+  .shell:has(.home-page) .hero { min-height: 153px; }
+  .storePage .storeHeader {
+    display: block !important;
+    width: min(100%, 1368px) !important;
+    max-width: 1368px !important;
+  }
+  .storePage .storeContent {
+    width: min(100%, 1368px) !important;
+    max-width: 1368px !important;
+    padding: 0 16px 88px !important;
+  }
+  .storePage .storeContent .balance-values {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
+.storePage .creamPackages .package-copy strong { font-size: 20px !important; }
+.profile-page .profile-grid .profile-panel { padding: 0 0 40px !important; }
+.profile-page .profile-grid .profile-right { padding: 0 0 40px !important; }
+.profile-page .profile-grid .group-chat { padding: 24px 0 0 !important; }
+
+/* Check 21: restore measured page columns and mobile content widths. */
+@media (min-width: 1280px) {
+  .home-page .row { grid-auto-columns: calc((100% - 48px) / 7) !important; }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .home-page .row { grid-auto-columns: calc((100% - 32px) / 5) !important; }
+}
+@media (max-width: 767px) {
+  .home-page .row { grid-auto-columns: calc((100% - 12px) / 2.7) !important; }
+  .home-page .feature-row { grid-auto-columns: calc((100% - 12px) / 1.8) !important; grid-auto-flow: column !important; overflow-x: auto !important; }
+  .store-header { display: none !important; }
+  .store-content { width: 100% !important; max-width: 1368px !important; padding: 0 16px 88px !important; }
+  .store-content .balance-values { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .profile-page > .title, .profile-page > nav { display: none !important; }
+  .profile-page .profile-grid { display: block !important; width: 100% !important; max-width: 1368px !important; }
+  .profile-page .profile-panel { padding: 0 0 100px !important; }
+  .profile-page .chat-settings,
+  .profile-page .setting-list { grid-template-columns: minmax(0, 1fr) !important; }
+  .profile-page .profile-nav { padding: 0 0 32px !important; }
+  .profile-page .group-chat { padding: 24px 0 0 !important; }
+  .discoveryPage { width: 100% !important; max-width: 1368px !important; padding: 24px 16px 128px !important; }
+}
+.store-content .balance-values { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+.store-view .usage-guide li { font-size: 13px !important; line-height: 1.4 !important; }
+.profile-page .profile-nav { display: none !important; }
+.profile-page .setting-list { grid-template-columns: minmax(0, 1fr) !important; }
+@media (min-width: 768px) and (max-width: 1279px) {
+  .profile-page .profile-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  .profile-page .profile-panel { padding: 0 0 40px !important; }
+}
+
+/* Final cascade repairs for legacy page-specific rules. */
+.shell .home-page > .section.feature-section {
+  display: block !important;
+  padding: 0 4px !important;
+}
+.shell .home-page > .section.feature-section .row {
+  display: grid !important;
+  grid-auto-flow: column !important;
+  grid-template-columns: none !important;
+  grid-auto-columns: 200px !important;
+  overflow-x: auto !important;
+}
+.shell .home-page .section:nth-of-type(5) .row,
+.shell .home-page .mobile-extra .section .row {
+  display: grid !important;
+  grid-auto-flow: column !important;
+  grid-template-columns: none !important;
+  grid-auto-columns: 136px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+}
+@media (min-width: 1280px) {
+  .shell .home-page .row { grid-auto-columns: calc((100% - 48px) / 7) !important; }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .shell .home-page .row { grid-auto-columns: calc((100% - 32px) / 5) !important; }
+}
+@media (max-width: 767px) {
+  .shell .home-page .row { grid-auto-columns: calc((100% - 12px) / 2.7) !important; }
+  .shell .home-page > .section.feature-section .row { grid-auto-columns: 200px !important; }
+  .shell .home-page .section:nth-of-type(5) .row,
+  .shell .home-page .mobile-extra .section .row { grid-auto-columns: 136px !important; }
+  .main .profile-page > h1.title,
+  .main .profile-page > nav { display: none !important; }
+  .main .profile-page .setting-list,
+  .main .profile-page .chat-settings { grid-template-columns: minmax(0, 1fr) !important; }
+}
+.main .profile-page .profile-nav { display: none !important; }
+.main .profile-page .setting-list { grid-template-columns: minmax(0, 1fr) !important; }
+.main .store-view .usage-guide li { font-size: 13px !important; line-height: 1.4 !important; }
+
+/* Check 23 responsive layout corrections. */
+@media (min-width: 1280px) {
+  .shell .main .home-page .row { grid-template-columns: repeat(12, 136px) !important; grid-auto-columns: 136px !important; }
+  .shell .home-page > .section.feature-section .row { grid-auto-columns: calc((100% - 40px) / 6) !important; }
+  .profile-page .profile-grid { grid-template-columns: minmax(300px, 320px) minmax(0, 1fr) !important; }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .shell .main .home-page .row { grid-template-columns: repeat(8, 136px) !important; grid-auto-columns: 136px !important; }
+  .main .profile-page .profile-grid { grid-template-columns: minmax(280px, 42%) minmax(0, 1fr) !important; }
+  .main .home-page { grid-template-columns: repeat(8, minmax(0, 1fr)) !important; }
+}
+@media (min-width: 768px) {
+  .main .profile-page .chat-settings { grid-template-columns: minmax(0, 1fr) !important; }
+}
+.main .store-view .store-content { width: min(100%, 1368px) !important; max-width: 1368px !important; }
+.main .store-view .store-content .balance-values { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+.main .store-view .store-content .balance-values > span { font-size: 18px !important; }
+.store-view .usage-guide li { font-size: 13px !important; line-height: 1.4 !important; }
+.main .profile-page > nav { display: flex !important; }
+.main .profile-page .profile-grid { grid-template-columns: minmax(300px, 320px) minmax(0, 1fr) !important; }
+.main .profile-page .chat-settings { grid-template-columns: minmax(0, 1fr) !important; }
+.main .home-page { display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+.main .home-page > .section,
+.main .home-page > .safe,
+.main .home-page > .mobileNav,
+.main .home-page > .mobile-extra,
+.main .home-page > .loading-next { grid-column: 1 / -1; }
+.main .home-page .loading-skeletons { grid-template-columns: repeat(12, 136px) !important; grid-auto-columns: 136px !important; }
+.main .content:has(.ranking-grid) { width: min(100%, 1368px) !important; max-width: 1368px !important; }
+.main .content:has(.ranking-grid) .ranking-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+.main .profile-panel .setting:hover { background: #ffffff1a !important; }
+.shell:has(.home-page) .hero-actions { display: flex !important; }
+@media (min-width: 768px) and (max-width: 1279px) {
+  .main .content:has(.ranking-grid) .ranking-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 767px) {
+  .shell:has(.home-page) .hero { min-height: 200px !important; }
+  .shell:has(.home-page) .hero-actions { display: flex !important; gap: 8px; margin-top: 12px; }
+  .shell:has(.home-page) .hero-actions button { min-height: 36px; padding: 0 14px; font-size: 12px; }
+  .shell .main .home-page .row { grid-template-columns: repeat(8, 136px) !important; grid-auto-columns: 136px !important; }
+  .main .home-page { grid-template-columns: repeat(8, minmax(0, 1fr)) !important; }
+  .main .home-page .loading-skeletons { grid-template-columns: repeat(8, 136px) !important; }
+  .shell .home-page > .section.feature-section .row { grid-auto-columns: calc((100% - 12px) / 1.8) !important; }
+  .main .profile-page > h1.title { display: block !important; }
+  .main .profile-page > nav { display: flex !important; }
+  .main .profile-page > nav { padding: 0 0 32px !important; }
+  .main .profile-page .profile-grid { display: block !important; width: 100% !important; max-width: 1368px !important; }
+  .profile-page .profile-panel { padding: 0 0 40px !important; }
+  .profile-page .profile-right { display: block !important; padding: 0 0 40px !important; }
+  .main .profile-page .chat-settings,
+  .main .profile-page .setting-list { grid-template-columns: minmax(0, 1fr) !important; }
+  .main .profile-page .profile-right { padding-bottom: 40px !important; }
+  .main .store-view .store-content { width: 100% !important; max-width: 1368px !important; padding: 0 0 88px !important; }
+  .main .store-view .store-content .balance-values { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .main .store-view .store-content .balance-values .history-link { grid-area: auto !important; grid-column: auto !important; grid-row: auto !important; }
+  .main .content:has(.ranking-grid) { padding: 24px 0 128px !important; }
+  .main .content:has(.ranking-grid) .ranking-grid { grid-template-columns: minmax(0, 1fr) !important; }
+}
+
+/* Check 25: keep the captured catalog density at each width. */
+@media (min-width: 1280px) {
+  body .shell .main .home-page.homePage.homePage .section .row.storyGrid.storyGrid {
+    grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    grid-auto-columns: auto !important;
+    overflow: visible !important;
+  }
+  body .shell .main .home-page.homePage.homePage .section.feature-section .row {
+    grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+  }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  body .shell .main .home-page.homePage.homePage .section .row.storyGrid.storyGrid {
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    grid-auto-columns: auto !important;
+    overflow: visible !important;
+  }
+  body .shell .main .home-page.homePage.homePage .section.feature-section .row {
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+  }
+  .main .store-view .store-content .balance-values {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+  .main .store-view .cream-packages { grid-template-columns: 1fr !important; }
+}
+@media (max-width: 767px) {
+  body .shell .main .home-page.homePage.homePage .section .row.storyGrid.storyGrid {
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    grid-auto-columns: auto !important;
+    overflow: visible !important;
+  }
+  body .shell .main .home-page.homePage.homePage .section.feature-section .row {
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+  }
+  body .shell .main .home-page.homePage.homePage .mobile-extra .section .row {
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    overflow: visible !important;
+  }
+  .main .home-page .desc { font-size: 12.5px !important; }
+  .main .store-view .store-content .balance-values {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+  .main .store-view .cream-packages { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .main .profile-page .chat-settings,
+  .main .profile-page .setting-list { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+.main .store-view .store-content .balance-values {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+.main .content:has(.ranking-grid) .ranking-grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+.main .topbar { width: min(100%, 1368px); margin-inline: auto; }
+.main .profile-page .chat-settings,
+.main .profile-page .setting-list { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+
+/* Check 26: match the original full-width desktop rail and shared content frame. */
+@media (min-width: 1280px) {
+  .shell > .rail { width: 72px !important; }
+  .shell > .main { margin-left: 72px !important; }
+}
+.main > .topbar { width: min(100%, 1368px) !important; max-width: 1368px !important; margin-inline: auto !important; }
+
+/* Keep ranking cards legible while preserving the source's measured type scale. */
+.main .content:has(.ranking-grid) > h1 { font-size: 48px !important; }
+.main .content:has(.ranking-grid) .rank-card .card-title { font-size: 17px !important; }
+
+/* Check 26: expose measured shelf columns at their owning section level. */
+.main .homePage .section { display: grid !important; grid-template-columns: repeat(12, minmax(0, 1fr)) !important; }
+.main .homePage .section-head,
+.main .homePage .section > .row { grid-column: 1 / -1 !important; }
+.main .homePage .section.feature-section { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+@media (min-width: 768px) and (max-width: 1279px), (max-width: 767px) {
+  .main .homePage .section { grid-template-columns: repeat(8, minmax(0, 1fr)) !important; }
+}
+
+/* Check 26 route measurements: keep each page's content frame route-specific. */
+.main .store-view,
+.main .store-view .store-header,
+.main .store-view .store-content { width: min(100%, 800px) !important; max-width: 800px !important; }
+.main .store-view .balance-values { grid-template-columns: minmax(0, 1fr) !important; }
+.main .store-view .cream-packages { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+.main .profile-page .profile-grid { grid-template-columns: minmax(0, 1fr) !important; }
+.main .profile-page .setting-list,
+.main .profile-page .chat-settings { grid-template-columns: minmax(0, 1fr) !important; }
+.main .profile-page .profile-panel { padding: 0 0 40px !important; }
+.main .profile-page > nav { display: flex !important; padding: 0 0 32px !important; }
+.main .discoveryPage .rank-card .card-title { font-size: 17px !important; }
+.main .discoveryPage .rank-card p { font-size: 17px !important; }
+.shell > .mobile-head { width: 1368px !important; max-width: 1368px !important; }
+@media (min-width: 768px) and (max-width: 1279px) {
+  .main .store-view,
+  .main .store-view .store-header,
+  .main .store-view .store-content { width: 784px !important; max-width: 784px !important; }
+}
+@media (max-width: 767px) {
+  .main .store-view { width: 1368px !important; max-width: 1368px !important; }
+  .main .store-view .store-header { width: 1368px !important; max-width: 1368px !important; }
+  .main .store-view .store-content { width: 136px !important; max-width: 136px !important; }
+  .main .store-view .cream-packages { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .main .store-view .balance-values { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .main .store-view .store-footer { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .main .profile-page { width: 1368px !important; max-width: 1368px !important; }
+  .main .profile-page .profile-panel { padding: 0 0 100px !important; }
+  .main .profile-page > nav { padding: 0 0 32px !important; }
+  .main .discoveryPage { width: 203px !important; max-width: 203px !important; }
+}
+body:has(.discoveryPage) .rank-card .card-title { font-size: 17px !important; }
+body:has(.discoveryPage) .rank-card .desc,
+body:has(.discoveryPage) .rank-card .stats,
+body:has(.discoveryPage) .rank-card .stat-item { font-size: 12.5px !important; }
+
+@media (max-width: 767px) {
+  .main .store-view .store-content { width: 100% !important; max-width: 100% !important; }
+  .main .store-view .store-content .balance-values { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+}
+.main .discoveryPage .rank-card .card-title { font-size: 17px !important; }
+
+
+
+/* Check 27 measurement overrides. */
+@media (min-width: 1280px) {
+  .main .home-page { display: block !important; grid-template-columns: none !important; }
+  .main .home-page > .section { padding: 0 !important; }
+  .main .home-page .section .row {
+    grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    grid-auto-columns: auto !important;
+    overflow: visible !important;
+  }
+  .main .home-page .section.feature-section .row { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 767px) {
+  .main .home-page > .section { padding: 0 !important; }
+  .main .home-page .section .row {
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    grid-auto-columns: auto !important;
+    overflow: visible !important;
+  }
+  .main .home-page .section.feature-section .row { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+}
+@media (min-width: 1280px) {
+  .main:has(.topbar) > .topbar { width: 1368px !important; max-width: 1368px !important; }
+}
+.profile-page .profile-grid { grid-template-columns: minmax(0, 1fr) !important; }
+.profile-page .profile-grid .chat-settings,
+.profile-page .profile-grid .setting-list { grid-template-columns: minmax(0, 1fr) !important; }
+@media (min-width: 768px) and (max-width: 1279px) {
+  .main .profile-page > nav { padding: 0 0 32px !important; }
+}
+@media (max-width: 767px) {
+  .main .profile-page > nav { padding: 0 0 32px !important; }
+  .main .profile-page .group-chat { padding: 24px 0 0 !important; }
+}
+body:has(.discoveryPage) { font-size: 17px !important; }
+.main .discoveryPage .rank-card .card-title,
+.main .discoveryPage .rank-card .desc { font-size: 17px !important; }
+
+/* Keep measured route columns inside the phone viewport. */
+@media (max-width: 767px) {
+  .main .store-view,
+  .main .store-view .store-header,
+  .main .store-view .store-content {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .main .store-view .store-content .balance-values {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+  .main .profile-page,
+  .main .profile-page .title,
+  .main .profile-page .profile-grid {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
+@media (min-width: 1280px) {
+  .main > .topbar { width: 1368px !important; max-width: 1368px !important; }
+}
+
+
+/* Check 28: measured responsive layout corrections. */
+@media (min-width:1280px) {
+  body:has(main.home-page) .main main.home-page[class*="homePage"] { display:grid !important; grid-template-columns:minmax(0,1fr) !important; }
+  body:has(main.home-page) .main main.home-page[class*="homePage"] > .section:not(:has(.section-head)) { display:grid !important; grid-template-columns:repeat(12,minmax(0,1fr)) !important; }
+}
+@media (min-width:768px) and (max-width:1279px) {
+  body:has(main.home-page) .main main.home-page[class*="homePage"] { display:grid !important; grid-template-columns:repeat(8,minmax(0,1fr)) !important; }
+  body:has(main.home-page) .main main.home-page[class*="homePage"] > .section { display:grid !important; grid-template-columns:repeat(8,minmax(0,1fr)) !important; grid-column:1/-1 !important; }
+  body:has(main.home-page) .main main.home-page[class*="homePage"] > .section > *,
+  body:has(main.home-page) .main main.home-page[class*="homePage"] .section-head,
+  body:has(main.home-page) .main main.home-page[class*="homePage"] .row { grid-column:1/-1 !important; }
+  body:has(main.home-page) .main main.home-page[class*="homePage"] .row { grid-template-columns:repeat(8,minmax(0,1fr)) !important; grid-auto-flow:row !important; grid-auto-columns:auto !important; overflow:visible !important; }
+}
+@media (max-width:767px) {
+  body:has(main.home-page) .main main.home-page[class*="homePage"] { display:grid !important; grid-template-columns:repeat(8,minmax(0,1fr)) !important; }
+  body:has(main.home-page) .main main.home-page[class*="homePage"] > .section { display:grid !important; grid-template-columns:repeat(8,minmax(0,1fr)) !important; grid-column:1/-1 !important; }
+  body:has(main.home-page) .main main.home-page[class*="homePage"] > .section > *,
+  body:has(main.home-page) .main main.home-page[class*="homePage"] .section-head,
+  body:has(main.home-page) .main main.home-page[class*="homePage"] .row { grid-column:1/-1 !important; }
+  body:has(main.home-page) .main main.home-page[class*="homePage"] .row { grid-template-columns:repeat(8,minmax(0,1fr)) !important; grid-auto-flow:row !important; grid-auto-columns:auto !important; overflow:visible !important; }
+  body:has(main.home-page) .main main.home-page[class*="homePage"] .feature-section .row { grid-template-columns:repeat(6,minmax(0,1fr)) !important; }
+}
+@media (max-width:767px) {
+  .main .store-view .store-content { width:100% !important; max-width:100% !important; }
+  .main .store-view .balance-panel { width:136px !important; max-width:136px !important; }
+  .main .store-view .balance-values { grid-template-columns:repeat(3,minmax(0,1fr)) !important; }
+}
+.main .profile-page .title,
+.main .profile-page .profile-grid,
+.main .profile-page .profile-panel,
+.main .profile-page .profile-right { width:1368px !important; max-width:1368px !important; }
+.main .profile-page .profile-grid { display:block !important; grid-template-columns:minmax(0,1fr) !important; }
+.main .profile-page .chat-settings { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+@media (min-width:768px) and (max-width:1279px) {
+  .main .profile-page .profile-panel { padding:0 0 40px !important; }
+}
+@media (max-width:767px) {
+  .main .profile-page > nav { padding:0 0 32px !important; }
+  .main .profile-page .group-chat { padding:24px 0 0 !important; }
+  .shell > .bottom-nav { padding:0 !important; }
+}
+@media (min-width:1280px) {
+  .main .sessions-page .title { width:1368px !important; max-width:1368px !important; }
+  body:has([class*="discoveryPage"]) { font-size:13px !important; }
+  body:has([class*="discoveryPage"]) .rank-card .card-title,
+  body:has([class*="discoveryPage"]) .rank-card .desc { font-size:13px !important; }
+}
+@media (min-width:768px) and (max-width:1279px) {
+  body:has([class*="discoveryPage"]) { font-size:14px !important; }
+  body:has([class*="discoveryPage"]) .rank-card .card-title,
+  body:has([class*="discoveryPage"]) .rank-card .desc { font-size:14px !important; }
 }

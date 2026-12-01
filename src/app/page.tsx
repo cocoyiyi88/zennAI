@@ -3,23 +3,17 @@ import { useState } from 'react';
 import { arrivalsStories, hotStories, survivalStories, dangerousStories, StorySection } from './components/StoryCatalog';
 import { homeHeroImages } from './components/storyAssets';
 import { DiscoveryBar, MobileHeader } from './components/SiteShell';
-import { buildStoryChatHref } from './lib/storyEngine';
 import styles from './HomePage.module.css';
 
 export default function HomePage() {
   const [active, setActive] = useState(6);
   const heroCount = homeHeroImages.length;
   const heroImage = homeHeroImages[active % heroCount];
-  const heroHref = buildStoryChatHref({
-    title: 'Castaway Island: Stranded with Three',
-    description: 'A cruise sinks. Survive on a desert island.',
-    image: heroImage,
-  });
   return <>
     <section className="hero-wrap">
       <div className="hero">
         <img className="hero-art" src={heroImage} alt="Featured BagelChat story" width="1080" height="463" fetchPriority="high" />
-        <div className="hero-copy"><h2>Castaway Island: Stranded with Three</h2><p>A cruise sinks. Survive on a desert island.</p><div className="hero-tags">#DesertIsland&nbsp; #Survival&nbsp; #Ensemble</div><div className="hero-actions"><button onClick={() => { window.location.href = heroHref; }}>Start chatting</button><button onClick={() => { window.location.href = '/discovery/AgD2Y4wXAQr7Cw'; }}>Explore stories</button></div></div>
+        <div className="hero-copy"><h2>Castaway Island: Stranded with Three</h2><p>A cruise sinks. Survive on a desert island.</p><div className="hero-tags">#DesertIsland&nbsp; #Survival&nbsp; #Ensemble</div><div className="hero-actions"><button onClick={() => { window.location.href = `/story-sessions/?title=${encodeURIComponent('Castaway Island: Stranded with Three')}&desc=${encodeURIComponent('A cruise sinks. Survive on a desert island.')}&image=${encodeURIComponent(heroImage)}`; }}>Start chatting</button><button onClick={() => { window.location.href = '/discovery/AgD2Y4wXAQr7Cw'; }}>Explore stories</button></div></div>
         <div className="count"><button aria-label="Previous featured story" className="hero-step" onClick={() => setActive((active + heroCount - 1) % heroCount)}>‹</button> {active + 1} / {heroCount} <button aria-label="Next featured story" className="hero-step" onClick={() => setActive((active + 1) % heroCount)}>›</button></div>
       </div>
     </section>
