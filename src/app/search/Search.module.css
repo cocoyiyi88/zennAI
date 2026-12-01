@@ -1,0 +1,20 @@
+.searchPage {
+  min-height: calc(100vh - 56px);
+  padding-top: 28px;
+}
+
+.searchPage h1 { margin: 0 0 8px; font-size: 24px; }
+.searchForm { display: flex; max-width: 560px; gap: 8px; margin: 18px 0; }
+.searchForm input { width: 100%; min-width: 0; border: 1px solid #ffffff24; border-radius: 999px; background: #202024; padding: 0 16px; }
+.searchForm button { flex: none; }
+.resultLabel, .empty { color: #ffffff9e; }
+.results { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 24px 12px; margin-top: 24px; }
+
+@media (min-width:768px) and (max-width:1279px) {
+  .results { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+
+@media (max-width:767px) {
+  .searchPage { min-height: calc(100vh - 136px); padding-top: 24px; }
+  .results { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px 10px; margin-top: 18px; }
+}

@@ -6,7 +6,7 @@ import { DiscoveryBar, MobileHeader } from './components/SiteShell';
 import styles from './HomePage.module.css';
 
 export default function HomePage() {
-  const [active, setActive] = useState(6);
+  const [active, setActive] = useState(0);
   const heroCount = homeHeroImages.length;
   const heroImage = homeHeroImages[active % heroCount];
   return <>
@@ -34,7 +34,7 @@ export default function HomePage() {
       </div>
       <section className={`loading-next ${styles.loadingSection}`} aria-label="Loading next items">
         <span>Loading next items</span>
-        <div className={`loading-skeletons ${styles.loadingGrid}`} aria-hidden="true">{Array.from({ length: 12 }, (_, item) => <div className="loading-skeleton" key={item}><i/><i/><i/></div>)}</div>
+        <div className="loading-grid loading-skeletons" aria-hidden="true">{Array.from({ length: 12 }, (_, item) => <div className="loading-skeleton" key={item}><i/><i/><i/></div>)}</div>
       </section>
     </main>
   </>;

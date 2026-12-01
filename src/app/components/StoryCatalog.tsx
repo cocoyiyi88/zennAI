@@ -90,6 +90,9 @@ export const dangerousStories: Story[] = dangerous.map(([title, description], in
   stats: ['0k', '3k', '4k', '5k', '8k', '45', '6k', '7k', '9k', '120', '148', '155'][index],
 }));
 
+export const allStories: Story[] = [...arrivalsStories, ...hotStories, ...survivalStories, ...dangerousStories]
+  .filter((story, index, collection) => collection.findIndex((item) => item.title === story.title) === index);
+
 export function StoryCard({ story }: { story: Story }) {
   const sessionHref = `/story-sessions/?title=${encodeURIComponent(story.title)}&desc=${encodeURIComponent(story.description)}&image=${encodeURIComponent(story.image)}`;
   return <a className="card" href={sessionHref}>

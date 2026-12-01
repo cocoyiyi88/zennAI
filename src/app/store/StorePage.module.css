@@ -1,706 +1,113 @@
 .storePage {
-  width: min(100%, 800px) !important;
-  margin: 0 auto;
-  font-size: 13px !important;
-}
-
-:global(.store-view).storePage {
-  width: min(100%, 800px) !important;
-  max-width: 800px !important;
-}
-
-:global(body:has(.store-view)) {
-  font-size: 13px !important;
-}
-
-.storePage .storeHeader,
-.storePage .storeContent {
   width: min(100%, 800px);
-  max-width: 800px;
-}
-
-.storePage .storeContent {
-  padding-bottom: 0;
-}
-
-.storePage :global(.store-footer) {
-  margin-top: 190px;
-}
-
-.storePage .creamPackages {
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-}
-
-.storePage .creamPackages :global(.package-copy) strong {
-  font-size: 20px !important;
-}
-
-@media (min-width: 768px) and (max-width: 1279px) {
-  .storePage .storeContent { width: min(100%, 784px); max-width: 784px; }
-  .storePage :global(.store-footer) { margin-top: 113px; }
-}
-
-@media (max-width: 767px) {
-  .storePage {
-    width: 100%;
-  }
-
-  .storePage .storeHeader,
-  .storePage .storeContent {
-    width: 100%;
-    max-width: none;
-  }
-
-  .storePage .storeContent {
-    width: 100%;
-    max-width: 800px;
-    padding: 0 16px 88px;
-  }
-
-  .storePage .storeContent :global(.balance-panel) {
-    margin-left: 0;
-    margin-right: 0;
-    padding: 18px 16px;
-  }
-
-  .storePage .storeContent :global(.balance-values) {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  }
-
-  .storePage .storeContent :global(.balance-values) > * {
-    min-width: 0;
-    font-size: 11px;
-    white-space: normal;
-  }
-
-  .storePage .storeContent :global(.balance-values) {
-    width: 100% !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    grid-auto-flow: row !important;
-  }
-
-  .storePage .storeContent :global(.balance-total) {
-    gap: 3px;
-    font-size: 17px;
-  }
-
-  .storePage .storeContent :global(.balance-total svg) {
-    width: 22px;
-    height: 25px;
-  }
-
-  .storePage .storeContent :global(.usage-guide) {
-    padding: 18px 0;
-    margin: 0;
-  }
-
-  .storePage .creamPackages {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  }
-}
-
-/* Check 28: match the balance content column on narrow screens. */
-@media (max-width: 767px) {
-  .storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent {
-    width: 136px !important;
-    max-width: 136px !important;
-  }
-}
-
-.storePage.storePage.storePage.storePage.storePage.storePage .storeContent {
-  width: 100% !important;
-  max-width: 800px !important;
-}
-.storePage.storePage.storePage.storePage.storePage.storePage .storeContent :global(.balance-values) {
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-}
-@media (max-width: 767px) {
-  .storePage.storePage.storePage.storePage.storePage.storePage .storeContent {
-    width: 100% !important;
-    max-width: 800px !important;
-  }
-  .storePage.storePage.storePage.storePage.storePage.storePage .storeContent :global(.balance-values) {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  }
-}
-
-@media (min-width: 768px) {
-  .storePage .storeContent { padding-top: 0 !important; }
-}
-
-.storePage .storeContent :global(.usage-guide li) {
-  font-size: 18px !important;
-}
-
-@media (max-width: 767px) {
-  .storePage .storeContent { padding: 0 0 88px !important; }
-}
-
-.storePage :global(.store-footer) { margin-top: 190px !important; }
-.storePage .storeContent :global(.balance-values) {
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-}
-
-@media (max-width: 767px) {
-  .storePage .storeHeader {
-    width: 1368px !important;
-    max-width: 1368px !important;
-  }
-
-  .storePage .storeContent {
-    width: 1368px !important;
-    max-width: 1368px !important;
-    padding: 0 0 88px !important;
-  }
-
-  .storePage .storeContent :global(.balance-values) {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  }
-
-  .storePage .storeContent :global(.usage-guide li) {
-    font-size: 18px !important;
-    line-height: 1.35;
-  }
-}
-
-.storePage .storeHeader {
-  width: min(100%, 800px) !important;
-  max-width: 1368px !important;
-}
-
-.storePage .storeContent {
-  width: min(100%, 800px) !important;
-  max-width: 800px !important;
-}
-
-.storePage .storeContent :global(.balance-values) {
-  display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-}
-
-.storePage :global(.balance-panel h2) {
-  font-size: 13px !important;
-}
-
-.storePage .storeHeader :global(h1) {
-  font-size: 24px !important;
-}
-
-.storePage :global(.offer-copy h2) {
-  font-size: 26px !important;
-}
-
-.storePage :global(.usage-toggle h2),
-.storePage :global(.free-panel h2) {
-  font-size: 13px !important;
-}
-
-.storePage :global(.package-copy strong) {
-  font-size: 20px;
-}
-
-.storePage {
-  width: min(100%, 800px) !important;
-  max-width: 800px !important;
-}
-
-.storePage .storeHeader,
-.storePage .storeContent,
-.storePage :global(.store-footer) {
-  width: 100% !important;
-  max-width: 800px !important;
-}
-
-.storePage :global(.store-footer) {
-  margin-top: 20px !important;
-}
-
-.storePage .creamPackages {
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-}
-
-:global(.shell:has(.storePage) > .mobile-head) {
-  width: min(100%, 1368px);
   margin-inline: auto;
-  padding: 0 16px;
+  padding: 0 0 48px;
+  font-size: 13px;
 }
 
-:global(body:has(.store-view):has(main)) {
-  font-size: 13px !important;
+.storeHeader,
+.storeContent,
+.storePage :global(.store-footer) {
+  width: min(800px,100%);
+  max-width: 800px;
+  padding-right: 0;
+  padding-left: 0;
 }
 
-@media (min-width: 768px) and (max-width: 1279px) {
-  .storePage .storeContent {
-    width: min(100%, 784px) !important;
-    max-width: 784px !important;
-  }
+.storeHeader { padding: 0; }
+.storeHeader h1 { margin: 0; font-size: 24px; }
+.storeContent { padding: 0; }
+.storeContent :global(.store-tabs button) { font-size: 14px; }
+.storeContent :global(.balance-panel) { border: 1px solid #ffffff1a; border-radius: 14px; background: #202024; padding: 18px 20px; }
+.storeContent :global(.balance-panel h2) { margin: 0 0 12px; font-size: 15px; }
+.storeContent :global(.balance-values) { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto; align-items: center; gap: 9px; }
+.storeContent :global(.balance-total) { display: inline-flex; align-items: center; gap: 8px; font-size: 26px; }
+.storeContent :global(.balance-values > span) { color: #ffffff9e; white-space: nowrap; }
+.storeContent :global(.history-link) { margin-left: auto; border: 0; background: transparent; color: #a5b4fc; }
 
-  .storePage .storeHeader {
-    width: min(100%, 784px) !important;
-    max-width: 784px !important;
-  }
+.storeContent :global(.store-tabs) { display: flex; gap: 24px; margin: 24px 0 16px; border-bottom: 1px solid #ffffff1a; }
+.storeContent :global(.store-tabs button) { min-height: 40px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: #ffffff9e; }
+.storeContent :global(.store-tabs button[aria-selected="true"]) { border-bottom-color: #6751ff; color: white; }
+.storeContent :global(.first-offer) { position: relative; display: flex; min-height: 288px; align-items: center; overflow: hidden; border: 0; border-radius: 18px; background-color: #6751ff; background-image: linear-gradient(135deg,#6751ff 0%,#a48bff 100%); padding: 24px 30px; }
+.storeContent :global(.offer-art) { position: relative; display: flex; width: 50%; height: 220px; align-items: center; justify-content: center; order: 2; }
+.storeContent :global(.offer-art img) { width: 122px; height: 184px; margin-left: -24px; object-fit: contain; }
+.storeContent :global(.offer-art img:nth-child(2)) { transform: translateY(-6px) rotate(-9deg); }
+.storeContent :global(.offer-art img:nth-child(3)) { transform: translateY(6px) rotate(9deg); }
+.storeContent :global(.offer-chat) { position: absolute; top: 18px; right: 16px; border-radius: 12px; background: #4b36e6; padding: 6px 12px; color: white; }
+.storeContent :global(.offer-copy) { position: relative; z-index: 1; order: 1; }
+.storeContent :global(.offer-copy > span) { display: none; }
+.storeContent :global(.offer-copy h2) { margin: 5px 0; font-size: 34px; }
+.storeContent :global(.offer-copy p) { margin: 0 0 10px; color: #fff; font-size: 13px; font-weight: 600; }
+.storeContent :global(.offer-copy button),
+.storeContent :global(.package-card > button),
+.storeContent :global(.free-panel button) { min-height: 34px; border: 0; border-radius: 999px; background: #4b36e6; padding: 0 15px; font-weight: 650; }
+.storeContent :global(.offer-copy button) { min-height: 54px; background: white; padding: 0 22px; color: #6751ff; font-size: 16px; }
 
-  .storePage :global(.store-footer) { margin-top: 111px; }
-}
+.creamPackages { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px 9px; margin: 20px 0 40px; padding: 0; list-style: none; }
+.creamPackages :global(.package-card) { position: relative; display: grid; min-width: 0; min-height: 88px; grid-template-columns: 48px minmax(0,1fr) auto; align-items: center; gap: 8px; border: 0; border-radius: 14px; background: #ffffff1a; padding: 10px 12px; text-align: left; }
+.creamPackages :global(.package-icon) { position: relative; display: grid; width: 44px; height: 52px; place-items: center; }
+.creamPackages :global(.package-icon img) { max-width: 56px; max-height: 60px; object-fit: contain; }
+.creamPackages :global(.package-copy strong) { display: block; font-size: 20px; }
+.creamPackages :global(.package-copy small) { display: block; margin-top: 2px; color: #ffffff9e; font-size: 10px; }
+.creamPackages :global(.best-tag) { position: absolute; top: 10px; right: 88px; border-radius: 999px; background: white; padding: 2px 5px; color: #6751ff; font-size: 9px; }
+.storeContent :global(.free-panel) { min-height: 170px; border: 1px solid #ffffff1a; border-radius: 14px; background: #202024; padding: 20px; }
+.storeContent :global(.free-panel h2) { margin: 0 0 8px; font-size: 18px; }
+.storeContent :global(.free-panel p) { color: #ffffff9e; }
+.storeContent :global(.usage-guide) { border-top: 1px solid #ffffff1a; border-bottom: 1px solid #ffffff1a; padding: 0; }
+.storeContent :global(.usage-toggle) { display: flex; width: 100%; align-items: center; justify-content: space-between; border: 0; background: transparent; padding: 0; text-align: left; }
+.storeContent :global(.usage-toggle h2) { margin: 0; font-size: 16px; }
+.storeContent :global(.usage-guide ul) { display: grid; gap: 8px; margin: 14px 0 0; padding-left: 20px; color: #ffffff9e; }
+.storePage :global(.store-footer) { display: grid; gap: 12px; margin-top: 48px; border-top: 1px solid #ffffff1a; padding-top: 24px; padding-bottom: 48px; color: #ffffff9e; font-size: 12px; }
+.storePage :global(.store-footer nav) { display: flex; gap: 18px; }
 
-@media (max-width: 767px) {
-  .storePage { width: 100% !important; max-width: none !important; }
-
-  .storePage .storeHeader {
-    width: 100% !important;
-    max-width: none !important;
-    display: block !important;
-    margin-inline: auto;
-  }
-
-  .storePage .storeHeader {
-    display: block !important;
-  }
-
-  .storePage .storeContent {
-    display: block !important;
-    width: 100% !important;
-    max-width: none !important;
-    padding: 0 16px 88px !important;
-    margin-inline: auto !important;
-  }
-
-  .storePage .storeContent :global(.balance-panel) {
-    border-radius: 0;
-    background: transparent;
-    margin-right: 0;
-    margin-left: 0;
-    padding: 0 !important;
-  }
-
-  .storePage .storeContent :global(.balance-panel h2) { font-size: 13px !important; }
-  .storePage .storeContent :global(.balance-values) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
-  .storePage .storeContent :global(.balance-values .history-link) {
-    grid-column: 3 !important;
-    grid-row: 1 !important;
-    justify-self: end;
-  }
-  .storePage .storeContent :global(.balance-total) { font-size: 26px !important; }
-
-  .storePage .storeContent :global(.store-tabs),
-  .storePage .storeContent :global(.first-offer),
-  .storePage .storeContent :global(.usage-guide),
-  .storePage .creamPackages {
-    margin-right: 0;
-    margin-left: 0;
-  }
-
-  .storePage .storeContent :global(.usage-guide) {
-    padding: 0 !important;
-  }
-
-  .storePage .storeContent :global(.usage-guide li) {
-    line-height: 1.15;
-  }
-
-  .storePage .storeContent {
-    padding-bottom: 0 !important;
-  }
-
-  .storePage :global(.store-footer) {
-    margin-top: 0;
-  }
-
-  .storePage .creamPackages {
-    grid-template-columns: minmax(0, 1fr) !important;
-  }
-
-  .storePage .creamPackages :global(.package-card) {
-    min-height: 56px;
-    flex-direction: row;
-    align-items: center;
-    padding: 4px 0;
-  }
-
-  .storePage .creamPackages :global(.package-icon img) {
-    width: 42px;
-    height: 52px;
-  }
-
-}
-
-@media (max-width: 767px) {
-  .storePage .storeHeader {
-    width: 1368px !important;
-    max-width: 1368px !important;
-  }
-
-  .storePage .storeContent {
-    width: min(100%, 1368px) !important;
-    max-width: 1368px !important;
-  }
-
-  .storePage .storeContent :global(.balance-values) {
-    display: grid !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    grid-auto-flow: row !important;
-  }
-
-  .storePage .storeContent :global(.balance-values > span) {
-    grid-column: auto;
-    grid-row: auto;
-  }
-
-  .storePage .storeContent :global(.balance-values .history-link) {
-    grid-column: 3 !important;
-    grid-row: 1 !important;
-  }
-
-  .storePage .storeHeader {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-}
-
-.storePage :global(.store-footer) { margin-top: 190px !important; }
-.storePage .storeContent :global(.balance-values) {
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-}
-@media (max-width: 767px) {
-  .storePage .storeHeader { width: 1368px !important; max-width: 1368px !important; }
-  .storePage .storeContent {
-    width: 1368px !important;
-    max-width: 1368px !important;
-    padding: 0 0 88px !important;
-  }
-  .storePage .storeContent :global(.balance-values) {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  }
-  .storePage .storeContent :global(.usage-guide li) {
-    font-size: 18px !important;
-    line-height: 1.35;
-  }
-}
-@media (min-width: 768px) {
-  .storePage .storeContent { padding-top: 54px !important; }
-  .storePage .storeContent :global(.balance-values) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
-  .storePage :global(.store-footer) { margin-top: 62px !important; }
-}
-@media (min-width: 768px) and (max-width: 1279px) {
-  .storePage :global(.store-footer) { margin-top: 5px !important; }
-}
-@media (max-width: 767px) {
-  .storePage { width: 100% !important; max-width: none !important; }
-  .storePage .storeHeader { width: 100% !important; max-width: 1368px !important; }
-  .storePage .storeContent {
-    width: 100% !important;
-    max-width: 1368px !important;
-    padding: 0 16px 88px !important;
-  }
-  .storePage .storeContent :global(.balance-values) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
-  .storePage .storeContent :global(.usage-guide li) { font-size: 18px !important; line-height: 1.35; }
-  .storePage :global(.store-footer) { margin-top: 0 !important; }
-}
-/* Final exact-value pass for Check 20. */
-@media (min-width: 768px) {
-  .storePage .storeContent { padding-top: 0 !important; }
-}
-.storePage .storeContent :global(.balance-values) {
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-}
-.storePage .storeContent :global(.usage-guide li) { font-size: 18px !important; }
-@media (max-width: 767px) {
-  .storePage .storeContent { padding: 0 0 88px !important; }
-  .storePage .storeHeader { width: 1368px !important; max-width: 1368px !important; }
-}
-
-/* Check 21 corrections: preserve three balance fields and a fluid phone column. */
-.storePage .storeContent :global(.balance-values) {
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-}
-.storePage .storeContent :global(.usage-guide li) {
-  font-size: 13px !important;
-  line-height: 1.4 !important;
-}
-@media (max-width: 767px) {
-  .storePage .storeHeader { width: 100% !important; max-width: 1368px !important; }
-  .storePage .storeContent {
-    width: 100% !important;
-    max-width: 1368px !important;
-    padding: 0 16px 88px !important;
-  }
-  .storePage .storeContent :global(.balance-values) {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  }
-  .storePage .storeContent :global(.usage-guide li) {
-    font-size: 13px !important;
-    line-height: 1.4 !important;
-  }
-}
-
-.storePage .storeContent {
-  width: min(100%, 1368px) !important;
-  max-width: 1368px !important;
-}
-.storePage .storeContent :global(.balance-values) {
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-}
-.storePage .storeContent :global(.balance-values .history-link) {
-  grid-column: auto !important;
-  grid-row: auto !important;
-}
-.storePage .storeContent :global(.balance-values > span) { font-size: 18px !important; }
-.storePage .storeContent :global(.balance-panel h2) { font-size: 13px !important; }
-.storePage .storeContent :global(.usage-guide li) { font-size: 13px !important; line-height: 1.4 !important; }
-.storePage { width: min(100%, 1368px) !important; max-width: 1368px !important; }
-:global(.store-view).storePage { width: min(100%, 1368px) !important; max-width: 1368px !important; }
-@media (max-width: 767px) {
-  .storePage { width: 100% !important; max-width: 1368px !important; }
-  :global(.store-view).storePage { width: 100% !important; max-width: 1368px !important; }
-  .storePage .storeHeader { width: 100% !important; max-width: 1368px !important; }
-  .storePage .storeContent { width: 100% !important; max-width: 1368px !important; padding: 0 0 88px !important; }
-  .storePage .storeContent :global(.balance-values .history-link) { grid-column: auto !important; grid-row: auto !important; }
-}
-
-/* Final Check 23 overrides after the legacy responsive rules above. */
-:global(.store-view).storePage.storePage { width: min(100%, 1368px) !important; max-width: 1368px !important; }
-.storePage.storePage .storeContent { width: min(100%, 1368px) !important; max-width: 1368px !important; }
-.storePage.storePage .storeContent :global(.balance-values) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
-@media (min-width: 768px) and (max-width: 1279px) {
-  :global(.store-view).storePage.storePage,
-  .storePage.storePage .storeContent { width: min(100%, 1368px) !important; max-width: 1368px !important; }
-}
-
-/* Check 27: retain three balance values across phone width. */
-.storePage.storePage .storeContent :global(.balance-values) {
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-}
-@media (max-width: 767px) {
-  .storePage.storePage .storeContent :global(.balance-values) {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  }
-}
-@media (max-width: 767px) {
-  :global(.store-view).storePage.storePage,
-  .storePage.storePage .storeHeader,
-  .storePage.storePage .storeContent { width: 100% !important; max-width: 1368px !important; }
-  .storePage.storePage .storeContent { padding: 0 0 88px !important; }
-  .storePage.storePage .storeContent :global(.balance-values) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
-}
-
-.storePage.storePage { width: 100% !important; max-width: 800px !important; margin-inline: auto; font-size: 13px !important; }
-.storePage.storePage .storeHeader,
-.storePage.storePage .storeContent,
-.storePage.storePage :global(.store-footer) { width: 100% !important; max-width: 800px !important; }
-.storePage.storePage .storeContent { padding: 0 !important; }
-.storePage.storePage .storeContent :global(.balance-values) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
-.storePage.storePage .storeContent :global(.cream-packages) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
-.storePage.storePage .storeHeader { margin-inline: auto !important; }
-.storePage.storePage :global(.store-footer) { margin-top: 20px !important; padding: 24px 0 48px !important; }
-
-@media (min-width: 768px) and (max-width: 1279px) {
-  .storePage.storePage .storeHeader,
-  .storePage.storePage .storeContent,
-  .storePage.storePage :global(.store-footer) { max-width: 800px !important; }
-  .storePage.storePage,
-  .storePage.storePage .storeHeader,
-  .storePage.storePage .storeContent { max-width: 784px !important; }
-  .storePage.storePage .storeContent :global(.cream-packages) { grid-template-columns: minmax(0, 1fr) !important; }
-}
-
-@media (max-width: 767px) {
-  .storePage.storePage { width: 100% !important; max-width: 100% !important; }
-  .storePage.storePage .storeHeader { width: 100% !important; max-width: 1368px !important; padding: 16px !important; }
-  .storePage.storePage .storeContent { width: 100% !important; max-width: 1368px !important; padding: 0 0 88px !important; }
-  .storePage.storePage :global(.store-footer) { width: 100% !important; max-width: 800px !important; padding: 24px 0 48px !important; }
-  .storePage.storePage .storeContent :global(.balance-values) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
-  .storePage.storePage .storeContent :global(.cream-packages) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
-}
-
-:global(.main) .storePage .storeHeader { width: 100% !important; max-width: 800px !important; margin-inline: auto !important; }
-:global(.main) .storePage .storeContent { width: 100% !important; max-width: 800px !important; padding: 0 !important; }
-:global(.main) .storePage .storeContent :global(.balance-values) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
-:global(.main) .storePage .storeContent :global(.cream-packages) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
-
-@media (min-width: 768px) and (max-width: 1279px) {
-  :global(.main) .storePage .storeHeader,
-  :global(.main) .storePage .storeContent { max-width: 784px !important; }
-  :global(.main) .storePage .storeContent :global(.balance-panel) { grid-template-columns: minmax(0, 1fr) !important; }
-  :global(.main) .storePage .storeContent :global(.cream-packages) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
-}
-
-@media (max-width: 767px) {
-  :global(.main) .storePage .storeHeader { width: 1368px !important; max-width: 1368px !important; }
-  :global(.main) .storePage .storeHeader { width: 100% !important; max-width: 1368px !important; }
-  :global(.main) .storePage .storeContent { width: 100% !important; max-width: 1368px !important; padding: 0 0 88px !important; }
-  :global(.main) .storePage .storeContent :global(.cream-packages) { grid-template-columns: minmax(0, 1fr) !important; }
-  :global(.main) .storePage :global(.store-footer) { padding: 24px 0 48px !important; }
-}
-
-/* Final Check 25 balance and package layout. */
-.storePage.storePage.storePage.storePage .storeContent :global(.balance-values) {
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-}
-@media (min-width: 768px) and (max-width: 1279px) {
-  .storePage.storePage.storePage.storePage .storeContent :global(.cream-packages) {
-    grid-template-columns: minmax(0, 1fr) !important;
-  }
-}
 @media (max-width: 1279px) {
-  .storePage.storePage.storePage.storePage .storeContent :global(.cream-packages) {
-    grid-template-columns: minmax(0, 1fr) !important;
-  }
+  .storePage { width: min(100%,784px); }
+  .storeHeader, .storeContent, .storePage :global(.store-footer) { width: min(100%,784px); max-width: 784px; padding-right: 0; padding-left: 0; }
 }
 
-/* Check 25: align balance and package columns at tablet and phone widths. */
-.storePage.storePage.storePage .storeContent :global(.balance-values) {
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-}
-@media (min-width: 768px) and (max-width: 1279px) {
-  .storePage.storePage.storePage .storeContent :global(.cream-packages) {
-    grid-template-columns: minmax(0, 1fr) !important;
-  }
-}
 @media (max-width: 767px) {
-  .storePage.storePage.storePage .storeContent :global(.cream-packages) {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  }
+  .storePage { width: 100%; padding: 20px 0 88px; font-size: 13px; }
+  .storeHeader, .storeContent, .storePage :global(.store-footer) { width: 100%; max-width: 100%; padding-right: 0; padding-left: 0; }
+  .storeHeader { display: none; }
+  :global(.shell:has(.store-view) > .mobile-head) { width: 1368px; max-width: none; padding-left: 0; }
+  :global(.shell:has(.store-view) > .mobile-head .brand) { margin-left: 16px; }
+  .storeContent { padding: 0 0 88px; }
+  .storeContent > :global(.balance-panel),
+  .storeContent > :global(.store-tabs),
+  .storeContent > :global(.first-offer),
+  .storeContent > :global(.cream-packages),
+  .storeContent > :global(.free-panel),
+  .storeContent > :global(.usage-guide) { margin-right: 16px; margin-left: 16px; }
+  .storeContent :global(.balance-panel) { padding: 0; border: 0; background: transparent; }
+  .storeContent :global(.balance-values) { grid-template-columns: minmax(0,1fr) auto; gap: 8px; }
+  .storeContent :global(.balance-total) { font-size: 20px; }
+  .storeContent :global(.balance-total svg) { width: 24px; height: 27px; }
+  .storeContent :global(.balance-values > span) { grid-column: 1 / -1; grid-row: 2; font-size: 12.5px; }
+  .storeContent :global(.history-link) { margin-left: auto; }
+  .storeContent :global(.first-offer) { min-height: 200px; gap: 4px; padding: 14px; }
+  .storeContent :global(.offer-art) { width: 42%; height: 164px; }
+  .storeContent :global(.offer-art img) { width: 72px; height: 132px; margin-left: -16px; }
+  .storeContent :global(.offer-copy h2) { font-size: 18px; }
+  .storeContent :global(.offer-copy p) { font-size: 12px; }
+  .creamPackages { grid-template-columns: minmax(0,1fr); gap: 14px; margin-bottom: 22px; }
+  .creamPackages :global(.package-card) { min-height: 76px; grid-template-columns: 30px minmax(0,1fr) auto; gap: 5px; padding: 8px 6px; }
+  .creamPackages :global(.package-icon) { width: 30px; height: 38px; }
+  .creamPackages :global(.package-icon img) { max-width: 30px; max-height: 38px; }
+  .creamPackages :global(.package-copy strong) { font-size: 14px; }
+  .creamPackages :global(.package-copy small) { font-size: 8px; }
+  .creamPackages :global(.package-card > button) { min-height: 28px; padding: 0 8px; font-size: 11px; }
+  .creamPackages :global(.best-tag) { top: 2px; right: 62px; font-size: 7px; }
+  .storePage :global(.store-footer) { margin-top: 30px; padding: 24px 0 48px; }
+  .storePage :global(.store-footer nav), .storePage :global(.store-footer > span) { margin-right: 16px; margin-left: 16px; }
 }
 
-/* Final Check 26 route-specific measurements. */
-.storePage.storePage.storePage.storePage.storePage { width: min(100%, 800px) !important; max-width: 800px !important; }
-.storePage.storePage.storePage.storePage.storePage .storeHeader,
-.storePage.storePage.storePage.storePage.storePage .storeContent { width: min(100%, 800px) !important; max-width: 800px !important; }
-.storePage.storePage.storePage.storePage.storePage .storeContent :global(.balance-values) { grid-template-columns: minmax(0, 1fr) !important; }
-.storePage.storePage.storePage.storePage.storePage .storeContent :global(.cream-packages) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
-@media (min-width: 768px) and (max-width: 1279px) {
-  .storePage.storePage.storePage.storePage.storePage,
-  .storePage.storePage.storePage.storePage.storePage .storeHeader,
-  .storePage.storePage.storePage.storePage.storePage .storeContent { width: 784px !important; max-width: 784px !important; }
-}
 @media (max-width: 767px) {
-  .storePage.storePage.storePage.storePage.storePage { width: 1368px !important; max-width: 1368px !important; }
-  .storePage.storePage.storePage.storePage.storePage .storeHeader { width: 1368px !important; max-width: 1368px !important; }
-  .storePage.storePage.storePage.storePage.storePage .storeContent { width: 136px !important; max-width: 136px !important; }
-}
-
-/* Check 27 final values for the balance and responsive content column. */
-.storePage.storePage.storePage.storePage.storePage.storePage.storePage {
-  width: min(100%, 800px) !important;
-  max-width: 800px !important;
-}
-.storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent,
-.storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeHeader {
-  width: 100% !important;
-  max-width: 800px !important;
-}
-.storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent :global(.balance-values) {
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-}
-@media (max-width: 767px) {
-  .storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent {
-    width: 100% !important;
-    max-width: 100% !important;
-  }
-  .storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent :global(.balance-values) {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  }
-}
-@media (max-width: 767px) {
-  .storePage.storePage.storePage.storePage.storePage.storePage.storePage,
-  .storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeHeader,
-  .storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent {
-    width: 100% !important;
-    max-width: 1368px !important;
-  }
-  .storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent { width: 136px !important; max-width: 136px !important; }
-  .storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent :global(.balance-values) {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  }
-}
-@media (min-width: 768px) and (max-width: 1279px) {
-  .storePage.storePage.storePage.storePage.storePage.storePage.storePage,
-  .storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeHeader,
-  .storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent {
-    max-width: 784px !important;
-  }
-  .storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent :global(.balance-values) {
-    grid-template-columns: minmax(0, 1fr) !important;
-  }
-}
-
-/* Check 26: restore three package columns and the single-row balance details. */
-.storePage.storePage.storePage { width: min(100%, 1368px) !important; max-width: 1368px !important; }
-.storePage.storePage.storePage .storeHeader,
-.storePage.storePage.storePage .storeContent { width: min(100%, 1368px) !important; max-width: 1368px !important; }
-.storePage.storePage.storePage .storeContent :global(.balance-values) {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) !important;
-}
-.storePage.storePage.storePage .storeContent :global(.balance-values .history-link) {
-  grid-column: auto !important;
-  grid-row: auto !important;
-}
-.storePage.storePage.storePage .storeContent :global(.cream-packages) {
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-}
-@media (max-width: 767px) {
-  .storePage.storePage.storePage,
-  .storePage.storePage.storePage .storeHeader,
-  .storePage.storePage.storePage .storeContent { width: 1368px !important; max-width: 1368px !important; }
-}
-.profilePage :global(.group-app .setting-list),
-.profilePage :global(.group-support .setting-list) {
-  grid-template-columns: minmax(0, 1fr) !important;
-}
-@media (max-width: 767px) {
-  .profilePage .profileNav { padding: 0 0 32px !important; }
-  .profilePage :global(.group-chat) { padding: 24px 0 0 !important; }
-}
-
-/* Check 27: preserve full-width balance columns on phone. */
-@media (max-width: 767px) {
-  .storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent {
-    width: 100% !important;
-    max-width: 100% !important;
-  }
-  .storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent :global(.balance-values) {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  }
-}
-
-/* Final Check 27 phone layout. */
-@media (max-width: 767px) {
-  .storePage.storePage.storePage.storePage.storePage.storePage.storePage,
-  .storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeHeader,
-  .storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent {
-    width: 100% !important;
-    max-width: 100% !important;
-  }
-  .storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent :global(.balance-values) {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  }
-}
-/* Final Check 28 balance column. */
-@media (max-width: 767px) {
-  .storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent {
-    width: 136px !important;
-    max-width: 136px !important;
-  }
-}
-/* Final Check 28: balance layout. */
-@media(max-width:767px) {
-  .storePage.storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent {
-    width:136px !important;
-    max-width:136px !important;
-    display:grid !important;
-    grid-template-columns:repeat(3,minmax(0,1fr)) !important;
-  }
-}
-/* Final Check 28 verified phone balance column. */
-@media(max-width:767px) {
-  .storePage.storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent {
-    width:100% !important;
-    max-width:100% !important;
-  }
-  .storePage.storePage.storePage.storePage.storePage.storePage.storePage.storePage .storeContent :global(.balance-panel) {
-    width:136px !important;
-    max-width:136px !important;
-  }
+  .storePage { width: 100%; max-width: 100%; }
+  .storeHeader, .storeContent, .storePage :global(.store-footer) { width: 100%; max-width: 100%; }
+  .storeHeader, .storePage :global(.store-footer) { width: 1368px; max-width: none; }
+  .storeContent > :global(.balance-panel) { width: 136px; }
+  .storeContent :global(.balance-values) { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .storePage :global(.store-footer) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  :global(.shell:has(.store-view) > .mobile-head) { width: 1368px; max-width: none; }
+  .creamPackages { grid-template-columns: repeat(3,minmax(0,1fr)); }
 }

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import type { Story } from '../../components/StoryCatalog';
 import { StoryCard } from '../../components/StoryCatalog';
-import { homeCoverImages, rankingCoverImages } from '../../components/storyAssets';
+import { featuredRankingImage, homeCoverImages, rankingCoverImages } from '../../components/storyAssets';
 import styles from './Discovery.module.css';
 
 const stories: Array<[string, string]> = [
@@ -80,10 +80,38 @@ const rankedStories: Story[] = stories.map(([title, description], index) => ({
   comments: rankingCounts[index][1],
 }));
 
-export default function DiscoveryClient() {
-  const [period, setPeriod] = useState('New Releases');
-  const [genre, setGenre] = useState('ALL');
-  const featured = rankedStories[0];
+const periodSlugs: Record<string, string> = {
+  AgD2ZDAkAM5WCw: 'Weekly',
+  AgFVm4MTABmYCw: 'Monthly',
+  AgFh8Vi2AGBNCw: 'New Releases',
+};
+
+function countValue(value?: string) {
+  if (!value) return 0;
+  const parsed = Number.parseFloat(value.replace(/,/g, ''));
+  return Number.isNaN(parsed) ? 0 : parsed * (value.toLowerCase().includes('k') ? 1000 : 1);
+}
+
+function matchesGenre(story: Story, genre: string) {
+  if (genre === 'ALL') return true;
+  const text = `${story.title} ${story.description}`.toLocaleLowerCase();
+  const terms: Record<string, string[]> = {
+    Drama: ['love', 'friend', 'husband', 'wife', 'dating', 'roommate', 'romance', 'relationship'],
+    Fantasy: ['dragon', 'knight', 'apocalypse', 'zombie', 'island', 'battle', 'survival', 'idol'],
+    Mystery: ['secret', 'crime', 'enemy', 'mistook', 'villain', 'mystery', 'spy', 'stranger'],
+  };
+  return (terms[genre] ?? []).some((term) => text.includes(term));
+}
+
+export default function DiscoveryClient({ slug, initialGenre = 'ALL' }: { slug: string; initialGenre?: string }) {
+  const [period, setPeriod] = useState(periodSlugs[slug] ?? 'New Releases');
+  const [genre, setGenre] = useState(initialGenre);
+  const sortedStories = [...rankedStories];
+  if (period === 'Weekly') sortedStories.sort((a, b) => countValue(b.stats) - countValue(a.stats));
+  if (period === 'Monthly') sortedStories.sort((a, b) => countValue(b.comments) - countValue(a.comments));
+  const filteredStories = sortedStories.filter((story) => matchesGenre(story, genre));
+  const firstStory = filteredStories[0] ?? rankedStories[0];
+  const featured = firstStory.title === rankedStories[0].title ? { ...firstStory, image: featuredRankingImage } : firstStory;
   const featuredHref = `/story-sessions/?title=${encodeURIComponent(featured.title)}&desc=${encodeURIComponent(featured.description)}&image=${encodeURIComponent(featured.image)}`;
 
   return <main className={`width content ${styles.discoveryPage}`}>
@@ -98,11 +126,12 @@ export default function DiscoveryClient() {
     </a>
     <section aria-label={`${period} story shelf`}>
       <ol className={`ranking-grid ${styles.rankingGrid}`} aria-label={`${period} stories`}>
-        {rankedStories.slice(1).map((story, index) => <li className="rank-card" key={story.title}>
+        {filteredStories.slice(1).map((story, index) => <li className="rank-card" key={story.title}>
           <span className="rank-number">{index + 2}</span>
           <StoryCard story={story} />
         </li>)}
       </ol>
+      {filteredStories.length === 0 && <p className="muted">No stories match this category.</p>}
     </section>
   </main>;
 }

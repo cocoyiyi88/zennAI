@@ -25,15 +25,15 @@ function Links({ compact = false }: { compact?: boolean }) {
 }
 function Search() {
   const [query, setQuery] = useState('');
-  return <form className="search" role="search" onSubmit={(event) => { event.preventDefault(); window.location.href = '/discovery/AgD2Y4wXAQr7Cw' + (query ? '?q=' + encodeURIComponent(query) : ''); }}><span aria-hidden="true">⌕</span><span className="search-placeholder" aria-hidden="true">Search stories...</span><input aria-label="Search stories" placeholder=" " value={query} onChange={(event) => setQuery(event.target.value)} /></form>;
+  return <form className="search" role="search" action="/search" method="get"><span aria-hidden="true">⌕</span><span className="search-placeholder" aria-hidden="true">Search stories...</span><input name="q" aria-label="Search stories" placeholder=" " value={query} onChange={(event) => setQuery(event.target.value)} /></form>;
 }
 export function DiscoveryBar() {
   const path = usePathname();
-  const links = [{ label: 'Featured', href: '/' }, { label: 'Rankings', href: '/discovery/AgD2Y4wXAQr7Cw' }, { label: 'New', href: '/discovery/AgD2Y4wXAQr7Cw' }, { label: 'Genres', href: '/discovery/AgD2Y4wXAQr7Cw' }, { label: '#Tags', href: '/discovery/AgD2Y4wXAQr7Cw' }];
-  return <div className="topbar"><nav className="toplinks" aria-label="Story sections">{links.map((item) => <a key={item.label} href={item.href} aria-current={(item.label === 'Rankings' && path.startsWith('/discovery')) || (item.label === 'Featured' && path === '/') ? 'page' : undefined}>{item.label}</a>)}</nav><Search /></div>;
+  const links = [{ label: 'Featured', href: '/' }, { label: 'Rankings', href: '/discovery/AgD2Y4wXAQr7Cw' }, { label: 'New', href: '/discovery/AgFh8Vi2AGBNCw' }, { label: 'Genres', href: '/discovery/AgD2ZWqFAM5WCw' }, { label: '#Tags', href: '/discovery/tags' }];
+  return <div className="topbar"><nav className="toplinks" aria-label="Story sections">{links.map((item) => <a key={item.label} href={item.href} aria-current={item.href === '/' ? (path === '/' ? 'page' : undefined) : (path.startsWith(item.href) ? 'page' : undefined)}>{item.label}</a>)}</nav><Search /></div>;
 }
 export function MobileHeader() {
-  return <header className="mobile-head"><Brand /><a className="search-trigger" href="/discovery/AgD2Y4wXAQr7Cw" aria-label="Search stories">⌕<span className="search-label">Search</span></a></header>;
+  return <header className="mobile-head"><Brand /><a className="search-trigger" href="/search" aria-label="Search stories">⌕<span className="search-label">Search</span></a></header>;
 }
 
 export default function SiteShell({ children }: { children: ReactNode }) {
