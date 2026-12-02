@@ -130,18 +130,35 @@ export type ChatMessage = {
   createdAt: number;
 };
 
+export type StoryCharacterSpec = {
+  name: string;
+  role?: string;
+  details: string;
+};
+
+export type StoryContentMode = 'safe' | 'mature21';
+
 export type StorySession = {
   id: string;
   title: string;
   description: string;
   coverImage: string;
+  storySetting?: string;
+  characters?: StoryCharacterSpec[];
   customPrompt?: string;
+  contentMode?: StoryContentMode;
   messages: ChatMessage[];
   turns: number;
   affection: number;
   favorite?: boolean;
   updatedAt: number;
 };
+
+export function isSessionSafeMode(session: StorySession, settings: AiSettings): boolean {
+  if (session.contentMode === 'mature21') return false;
+  if (session.contentMode === 'safe') return true;
+  return settings.safeMode;
+}
 
 const SETTINGS_KEY = 'zenn_ai_settings_v2';
 const SESSIONS_KEY = 'zenn_bagel_sessions_v2';
@@ -414,15 +431,38 @@ export function getOpeningPrompt(title: string, langCode?: string): string {
   return `Start a vivid opening scene for the story "${title}".`;
 }
 
+function formatCharactersPrompt(characters?: StoryCharacterSpec[]): string {
+  if (!Array.isArray(characters) || characters.length === 0) return '';
+  const valid = characters
+    .map((c) => ({
+      name: (c.name || '').trim(),
+      role: (c.role || '').trim(),
+      details: (c.details || '').trim(),
+    }))
+    .filter((c) => c.name || c.details);
+  if (valid.length === 0) return '';
+  return valid
+    .map((c, idx) => {
+      const label = c.name || `Tokoh ${idx + 1}`;
+      const rolePart = c.role ? ` (${c.role})` : '';
+      const detailPart = c.details ? `: ${c.details}` : '';
+      return `- ${label}${rolePart}${detailPart}`;
+    })
+    .join('\n');
+}
+
 function buildSystemPrompt(session: StorySession, settings: AiSettings): string {
   const effectiveLang = resolveLanguage(settings.language);
-  const policy = settings.safeMode
-    ? 'SAFE MODE: jaga cerita aman untuk semua umur, hindari konten seksual eksplisit atau kekerasan ekstrem.'
-    : 'MODE 21+: narasi romantis/dewasa diperbolehkan secara elegan sesuai arah pemain.';
+  const effectiveSafe = isSessionSafeMode(session, settings);
+  const policy = effectiveSafe
+    ? 'SAFE MODE (AMAN / SFW): jaga cerita tetap aman untuk semua umur, HINDARI konten seksual eksplisit, ketelanjangan, atau kekerasan sadis.'
+    : 'MODE 21+ (DEWASA / EKSPLISIT): cerita khusus pembaca dewasa (21+); narasi romantis, sensual, intens, dan adegan dewasa/eksplisit antar karakter fiktif dewasa diperbolehkan secara bebas sesuai arahan pemain.';
 
   const activeProfile = settings.chatProfiles?.find((p) => p.id === settings.activeProfileId) || settings.chatProfiles?.[0];
   const playerName = activeProfile?.name || settings.personaName;
   const playerBio = activeProfile ? buildPersonaSummary(activeProfile) : settings.personaBio;
+  const charBlock = formatCharactersPrompt(session.characters);
+  const cleanSetting = session.storySetting?.trim() || '';
 
   const langMap: Record<string, string> = {
     en: 'English',
@@ -448,8 +488,12 @@ function buildSystemPrompt(session: StorySession, settings: AiSettings): string 
     return [
       '[WAJIB 100% BAHASA INDONESIA] Tulis SELURUH isi "narration", "dialogues", "statusCard" (stage, action, outfit, schedule, environment), dan 3 "suggestions" dalam Bahasa Indonesia yang alami dan ekspresif. DILARANG memakai bahasa Inggris pada narasi, dialog, maupun status meskipun judul cerita, premis, atau riwayat pesan sebelumnya berbahasa Inggris! HANYA field "image" yang ditulis dalam bahasa Inggris.',
       `Kamu penutur RPG interaktif gaya BagelChat untuk cerita "${session.title}".`,
+      cleanSetting ? `Latar cerita / Setting: ${cleanSetting}` : '',
       `Premis: ${session.description}`,
-      session.customPrompt ? `Catatan dunia: ${session.customPrompt}` : '',
+      charBlock
+        ? `Tokoh & Detail Karakter (wajib gunakan nama, sifat, penampilan, dan detail ini pada dialog & statusCard):\n${charBlock}`
+        : '',
+      session.customPrompt ? `Aturan dunia / gaya narasi: ${session.customPrompt}` : '',
       `Pemain: "${playerName}" (${playerBio}). Afeksi saat ini: ${session.affection}%.`,
       'Tulis ringkas namun hidup: narration 1-2 kalimat; dialogues 1-2 baris pendek; statusCard ringkas (2-6 kata per field dalam Bahasa Indonesia); 3 suggestions singkat dalam Bahasa Indonesia; image prompt 12-16 kata anime/webtoon (Inggris).',
       'Balas HANYA JSON valid: {"narration":"<narasi 1-2 kalimat Bahasa Indonesia>","dialogues":[{"speaker":"<Nama>","text":"<dialog Bahasa Indonesia tanpa kutip>"}],"statusCard":{"characters":[{"emoji":"💜","name":"<Nama>","stage":"Tahap 1: Waspada","affection":15,"action":"<aksi Bahasa Indonesia>","outfit":"<pakaian Bahasa Indonesia>","schedule":"<jadwal Bahasa Indonesia>"}],"environment":["📍 <lokasi> · 🕒 <jam>","✨ <suasana>"]},"suggestions":["<opsi A Indonesia>","<opsi B Indonesia>","<opsi C Indonesia>"],"image":"<12-16 word English anime scene prompt>"}',
@@ -462,8 +506,12 @@ function buildSystemPrompt(session: StorySession, settings: AiSettings): string 
   return [
     `[STRICT LANGUAGE RULE] Write 100% in ${targetLang} for "narration", "dialogues", "statusCard", and all 3 "suggestions", regardless of story title, premise, or prior message history. Only the "image" field must stay in English.`,
     `Interactive RPG narrator in BagelChat style for "${session.title}".`,
+    cleanSetting ? `Story setting / backdrop: ${cleanSetting}` : '',
     `Premise: ${session.description}`,
-    session.customPrompt ? `World notes: ${session.customPrompt}` : '',
+    charBlock
+      ? `Characters & Detailed Descriptions (strictly reflect these names, appearances, outfits, and personalities in dialogues & statusCard):\n${charBlock}`
+      : '',
+    session.customPrompt ? `World rules / narrative tone: ${session.customPrompt}` : '',
     `Player: "${playerName}" (${playerBio}). Current affection: ${session.affection}%.`,
     'Keep output concise and vivid: narration 1-2 sentences; dialogues 1-2 short lines; statusCard 2-6 words per field; 3 short suggestions; image prompt 12-16 words English anime/webtoon style.',
     'Reply ONLY valid JSON: {"narration":"<1-2 sentence narration>","dialogues":[{"speaker":"<Name>","text":"<spoken dialogue without quotes>"}],"statusCard":{"characters":[{"emoji":"💜","name":"<Name>","stage":"Stage 1: Wary","affection":15,"action":"<action>","outfit":"<outfit>","schedule":"<schedule>"}],"environment":["📍 <location> · 🕒 <time>","✨ <mood>"]},"suggestions":["<option A>","<option B>","<option C>"],"image":"<12-16 word anime scene prompt>"}',
@@ -484,7 +532,9 @@ function buildFallbackTurn(session: StorySession, userInput: string, langCode?: 
 } {
   const isOpening =
     userInput.includes('Mulai adegan pembuka') || userInput.includes('Start a vivid opening scene');
-  const shortChar = session.title.split(/[:\-–]/)[0].trim().slice(0, 22) || 'Protagonist';
+  const firstCustomChar = session.characters?.find((c) => c.name.trim())?.name.trim();
+  const shortChar = firstCustomChar || session.title.split(/[:\-–]/)[0].trim().slice(0, 22) || 'Protagonist';
+  const envLocation = session.storySetting?.trim() || session.title;
   const idMode = isIndonesian(langCode);
 
   const narration = idMode
@@ -518,7 +568,7 @@ function buildFallbackTurn(session: StorySession, userInput: string, langCode?: 
           },
         ],
         environment: [
-          `📍 ${session.title} · 🕒 Malam`,
+          `📍 ${envLocation} · 🕒 Malam`,
           reason ? `⚠️ Mode lokal: ${reason}` : '✨ Ketegangan meningkat',
         ],
       }
@@ -535,7 +585,7 @@ function buildFallbackTurn(session: StorySession, userInput: string, langCode?: 
           },
         ],
         environment: [
-          `📍 ${session.title} · 🕒 Night`,
+          `📍 ${envLocation} · 🕒 Night`,
           reason ? `⚠️ Local fallback: ${reason}` : '✨ Tension rising',
         ],
       };
@@ -577,6 +627,7 @@ export async function generateStoryTurn(params: {
   isFallback: boolean;
 }> {
   const { session, userInput, settings } = params;
+  const effectiveSafe = isSessionSafeMode(session, settings);
   const sysPrompt = buildSystemPrompt(session, settings);
   const effectiveLang = resolveLanguage(settings.language);
   const langReminder =
@@ -630,7 +681,7 @@ export async function generateStoryTurn(params: {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           messages,
-          safe: settings.safeMode,
+          safe: effectiveSafe,
           model: settings.model || 'gemini-3.1-flash-lite',
         }),
       });

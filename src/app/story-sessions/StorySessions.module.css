@@ -1113,6 +1113,178 @@
   object-fit: contain;
 }
 
+/* Advanced Custom Story Creator */
+.creatorSub {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.58);
+}
+
+.creatorSection {
+  display: grid;
+  gap: 8px;
+}
+
+.creatorSectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.addCharBtn {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(103, 81, 255, 0.48);
+  background: rgba(103, 81, 255, 0.16);
+  color: #c4b5fd;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.addCharBtn:hover {
+  background: rgba(103, 81, 255, 0.28);
+  color: #ffffff;
+}
+
+.charCard {
+  display: grid;
+  gap: 8px;
+  padding: 11px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.charCardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.6);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.charRemoveBtn {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.65);
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+}
+
+.charRemoveBtn:hover {
+  background: rgba(239, 68, 68, 0.18);
+  border-color: rgba(239, 68, 68, 0.48);
+  color: #fca5a5;
+}
+
+.charRowGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.contentModeGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.contentModeCard {
+  display: grid;
+  gap: 5px;
+  text-align: left;
+  padding: 12px;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #131318;
+  color: #f3f3f8;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.contentModeCard:hover {
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.contentModeCardSafeActive {
+  border-color: #6751ff;
+  background: rgba(103, 81, 255, 0.16);
+}
+
+.contentModeCardMatureActive {
+  border-color: #ec4899;
+  background: rgba(236, 72, 153, 0.16);
+}
+
+.contentModeTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.checkBoxIcon {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1.5px solid rgba(255, 255, 255, 0.34);
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.checkBoxChecked {
+  border-color: #6751ff;
+  background: #6751ff;
+}
+
+.checkBoxCheckedMature {
+  border-color: #ec4899;
+  background: #ec4899;
+}
+
+.modeBadgeSafe,
+.modeBadgeMature {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.modeBadgeSafe {
+  background: rgba(103, 81, 255, 0.24);
+  color: #c4b5fd;
+}
+
+.modeBadgeMature {
+  background: rgba(236, 72, 153, 0.24);
+  color: #f9a8d4;
+}
+
+.modeTitle {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.modeDesc {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.62);
+}
+
 .drawerBackdrop {
   display: none;
 }
@@ -1208,6 +1380,58 @@
   background: #f5f5f8;
   color: #14141a;
   border-color: rgba(0, 0, 0, 0.14);
+}
+
+:root[data-theme="light"] .creatorSub,
+:root[data-theme="light"] .charCardTop,
+:root[data-theme="light"] .modeDesc {
+  color: #5a5a68;
+}
+
+:root[data-theme="light"] .creatorSectionHead {
+  color: #2f2f3c;
+}
+
+:root[data-theme="light"] .charCard {
+  background: #f8f8fb;
+  border-color: rgba(0, 0, 0, 0.1);
+}
+
+:root[data-theme="light"] .contentModeCard {
+  background: #f8f8fb;
+  color: #14141a;
+  border-color: rgba(0, 0, 0, 0.12);
+}
+
+:root[data-theme="light"] .contentModeCardSafeActive {
+  border-color: #4b36e6;
+  background: rgba(75, 54, 230, 0.1);
+}
+
+:root[data-theme="light"] .contentModeCardMatureActive {
+  border-color: #db2777;
+  background: rgba(219, 39, 119, 0.1);
+}
+
+:root[data-theme="light"] .checkBoxIcon {
+  border-color: rgba(0, 0, 0, 0.3);
+}
+
+:root[data-theme="light"] .modeBadgeSafe {
+  background: rgba(75, 54, 230, 0.14);
+  color: #4b36e6;
+}
+
+:root[data-theme="light"] .modeBadgeMature {
+  background: rgba(219, 39, 119, 0.14);
+  color: #be185d;
+}
+
+@media (max-width: 560px) {
+  .charRowGrid,
+  .contentModeGrid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (min-width: 1081px) {

@@ -63,7 +63,7 @@ function getShuffledGeminiKeys() {
   return [...shuffleArray(healthy), ...shuffleArray(cooled)];
 }
 
-function buildGeminiBody(finalMessages, model) {
+function buildGeminiBody(finalMessages, model, safe = true) {
   let systemText = "";
   const contents = [];
 
@@ -101,6 +101,14 @@ function buildGeminiBody(finalMessages, model) {
   if (systemText) {
     body.systemInstruction = { parts: [{ text: systemText }] };
   }
+  if (!safe) {
+    body.safetySettings = [
+      { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_NONE" },
+      { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_NONE" },
+      { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_NONE" },
+      { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_NONE" },
+    ];
+  }
   return body;
 }
 
@@ -137,7 +145,7 @@ async function fetchAbortable(url, options, externalSignal, timeoutMs = 8000) {
   }
 }
 
-async function callGemini(apiKey, model, finalMessages, externalSignal, timeoutMs = 8000) {
+async function callGemini(apiKey, model, finalMessages, externalSignal, timeoutMs = 8000, safe = true) {
   const url = `${GEMINI_BASE}/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
   try {
     const r = await fetchAbortable(
@@ -145,7 +153,7 @@ async function callGemini(apiKey, model, finalMessages, externalSignal, timeoutM
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(buildGeminiBody(finalMessages, model)),
+        body: JSON.stringify(buildGeminiBody(finalMessages, model, safe)),
       },
       externalSignal,
       timeoutMs,
@@ -208,7 +216,7 @@ async function callOpenRouter(apiKey, model, finalMessages, externalSignal, time
   return content;
 }
 
-async function raceHedgedGemini(geminiKeys, requestedModel, finalMessages) {
+async function raceHedgedGemini(geminiKeys, requestedModel, finalMessages, safe = true) {
   const requested = typeof requestedModel === "string" ? requestedModel.trim() : "";
   const isDefaultAlias = !requested || requested === "gemini-3-flash-preview" || !GEMINI_MODELS.includes(requested);
   const primaryModel = isDefaultAlias ? GEMINI_MODELS[0] : requested;
@@ -241,7 +249,7 @@ async function raceHedgedGemini(geminiKeys, requestedModel, finalMessages) {
       const ac = new AbortController();
       controllers.push(ac);
       pending++;
-      callGemini(key, modelName, finalMessages, ac.signal, 8000)
+      callGemini(key, modelName, finalMessages, ac.signal, 8000, safe)
         .then((content) => {
           if (settled) return;
           settled = true;
@@ -306,14 +314,14 @@ async function raceHedgedGemini(geminiKeys, requestedModel, finalMessages) {
 
   if (geminiKeys.length > 3 || k3 !== geminiKeys[0]) {
     backupAttempts.push(
-      callGemini(k3, primaryModel, finalMessages, wave2Controller.signal, 7000).then((content) => ({
+      callGemini(k3, primaryModel, finalMessages, wave2Controller.signal, 7000, safe).then((content) => ({
         content,
         model: primaryModel,
       })),
     );
   }
   backupAttempts.push(
-    callGemini(k4, "gemini-2.5-flash", finalMessages, wave2Controller.signal, 7000).then((content) => ({
+    callGemini(k4, "gemini-2.5-flash", finalMessages, wave2Controller.signal, 7000, safe).then((content) => ({
       content,
       model: "gemini-2.5-flash",
     })),
@@ -355,8 +363,8 @@ export default async function handler(req, res) {
   }
 
   const policy = safe
-    ? "SAFE MODE — jaga cerita tetap aman untuk semua umur; HINDARI tema dewasa, kekerasan eksplisit, dan konten seksual."
-    : "MODE 21+ — konten dewasa diperbolehkan sesuai arah pemain, tetap naratif dan tidak eksplisit berlebihan.";
+    ? "SAFE MODE (AMAN / SFW) — jaga cerita tetap aman untuk semua umur; HINDARI konten seksual eksplisit, adegan vulgar, dan kekerasan sadis."
+    : "MODE 21+ (DEWASA / EKSPLISIT) — cerita khusus pembaca dewasa (21+); narasi romantis, sensual, intens, dan adegan dewasa/eksplisit antar karakter fiktif dewasa diperbolehkan secara bebas sesuai arahan pemain.";
 
   let finalMessages = [];
   if (messages[0]?.role === "system") {
@@ -380,7 +388,7 @@ Balas HANYA JSON valid: {"reply":"<dialog & narasi>","suggestions":["<opsi A>","
   // 1. Primary: staggered hedged Gemini race
   if (geminiKeys.length > 0) {
     try {
-      const winner = await raceHedgedGemini(geminiKeys, model, finalMessages);
+      const winner = await raceHedgedGemini(geminiKeys, model, finalMessages, safe);
       return res.status(200).json(winner);
     } catch (e) {
       lastError = e instanceof Error ? e.message : String(e);
