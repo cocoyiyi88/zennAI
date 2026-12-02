@@ -1,0 +1,46 @@
+name: Supabase Keep-Alive
+
+on:
+  schedule:
+    # Jalankan setiap 3 hari sekali (03:17 UTC) agar Supabase Free Tier tidak kena auto-pause 7 hari
+    - cron: '17 3 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase PostgREST and Auth
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "ERROR: SUPABASE_URL atau SUPABASE_ANON_KEY secret belum diisi."
+            exit 1
+          fi
+
+          BASE_URL="${SUPABASE_URL%/}"
+
+          REST_STATUS=$(curl -sS -o /dev/null -w "%{http_code}" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            "$BASE_URL/rest/v1/profiles?select=id&limit=1")
+          echo "PostgREST profiles status: HTTP $REST_STATUS"
+
+          AUTH_STATUS=$(curl -sS -o /dev/null -w "%{http_code}" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            "$BASE_URL/auth/v1/health")
+          echo "Auth health status: HTTP $AUTH_STATUS"
+
+          if [ "$REST_STATUS" -lt 200 ] || [ "$REST_STATUS" -ge 300 ]; then
+            echo "ERROR: PostgREST ping gagal (HTTP $REST_STATUS). Pastikan project Supabase sudah aktif / tidak paused."
+            exit 1
+          fi
+
+          if [ "$AUTH_STATUS" -lt 200 ] || [ "$AUTH_STATUS" -ge 300 ]; then
+            echo "ERROR: Auth health check gagal (HTTP $AUTH_STATUS)."
+            exit 1
+          fi
+
+          echo "Supabase keep-alive OK."
