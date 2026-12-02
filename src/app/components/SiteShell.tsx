@@ -2,7 +2,16 @@
 
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { loadSessions, SESSIONS_EVENT, type StorySession } from '../lib/storyEngine';
+import {
+  loadAiSettings,
+  loadSessions,
+  saveAiSettings,
+  SESSIONS_EVENT,
+  SETTINGS_EVENT,
+  STORY_PREFERENCE_LABELS,
+  type StoryPreference,
+  type StorySession,
+} from '../lib/storyEngine';
 import {
   AUTH_EVENT,
   emitAuthChanged,
@@ -60,7 +69,7 @@ export function MobileHeader() {
 
 export default function SiteShell({ children }: { children: ReactNode }) {
   const path = normalizePath(usePathname());
-  const [preference, setPreference] = useState(2);
+  const [preference, setPreference] = useState<StoryPreference>(2);
   const [modal, setModal] = useState(false);
   const [notice, setNotice] = useState('');
   const [desktopCollapsed, setDesktopCollapsed] = useState(false);
@@ -71,6 +80,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const refreshChats = () => setRecentChats(loadSessions().slice(0, 4));
+    const refreshPref = () => setPreference(loadAiSettings().storyPreference);
     const refreshAuth = () => {
       void getCurrentUser().then((u) => {
         setAuthUser(u);
@@ -84,13 +94,22 @@ export default function SiteShell({ children }: { children: ReactNode }) {
     };
 
     refreshChats();
+    refreshPref();
     refreshAuth();
 
-    const open = () => setModal(true);
+    const open = () => {
+      refreshPref();
+      setModal(true);
+    };
     const toast = (event: Event) => { setNotice((event as CustomEvent<string>).detail); window.setTimeout(() => setNotice(''), 2800); };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setModal(false);
+    };
     window.addEventListener('open-preferences', open);
     window.addEventListener('site-notice', toast);
+    window.addEventListener('keydown', onKeyDown);
     window.addEventListener(SESSIONS_EVENT, refreshChats);
+    window.addEventListener(SETTINGS_EVENT, refreshPref);
     window.addEventListener(AUTH_EVENT, refreshAuth);
     window.addEventListener('storage', refreshChats);
 
@@ -110,7 +129,9 @@ export default function SiteShell({ children }: { children: ReactNode }) {
     return () => {
       window.removeEventListener('open-preferences', open);
       window.removeEventListener('site-notice', toast);
+      window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener(SESSIONS_EVENT, refreshChats);
+      window.removeEventListener(SETTINGS_EVENT, refreshPref);
       window.removeEventListener(AUTH_EVENT, refreshAuth);
       window.removeEventListener('storage', refreshChats);
       authSub?.data.subscription.unsubscribe();
@@ -171,7 +192,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
     {path !== '/' && <MobileHeader />}
     <div className="main" role="main">{path === '/' && <DiscoveryBar />}{children}</div>
     <nav className="bottom-nav" aria-label="Main navigation" role="navigation"><div className="bottom-inner">{routes.map((item) => <a key={item.href} href={item.href} className="nav-link" aria-current={path === item.href ? 'page' : undefined}><span className="symbol" aria-hidden="true">{item.icon}</span><span className="nav-label">{item.label}</span></a>)}</div></nav>
-    {modal && <div className="backdrop" role="presentation"><section className="dialog" role="dialog" aria-modal="true" aria-labelledby="preference-title"><div className="dialog-body"><button className="sheet-grip" onClick={() => setModal(false)} aria-label="Close preferences" /><span className="eyebrow">Personalized story setup</span><h2 id="preference-title">What stories should we recommend?</h2><p className="muted" style={{ margin: 0 }}>You can easily change this from your profile.</p><div className="options">{recommendations.map((item, index) => <button key={item.name} className="option" aria-pressed={preference === index} onClick={() => setPreference(index)}><span className="avatar">{item.image ? <img src={item.image} alt="" width="54" height="54" /> : item.mark}</span><span className="option-copy"><small>{item.tag}</small>{item.name}</span>{preference === index && <span aria-hidden="true">✓</span>}</button>)}</div><div className="dialog-actions"><button className="primary" onClick={() => { setModal(false); sessionStorage.setItem('story-shelf-preference-set', 'true'); }}>Done</button></div></div></section></div>}
+    {modal && <div className="backdrop" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) setModal(false); }}><section className="dialog" role="dialog" aria-modal="true" aria-labelledby="preference-title"><div className="dialog-body"><button className="sheet-grip" onClick={() => setModal(false)} aria-label="Close preferences" /><span className="eyebrow">Personalized story setup</span><h2 id="preference-title">What stories should we recommend?</h2><p className="muted" style={{ margin: 0 }}>You can easily change this from your profile.</p><div className="options">{recommendations.map((item, index) => <button key={item.name} className="option" aria-pressed={preference === index} onClick={() => setPreference(index as StoryPreference)}><span className="avatar">{item.image ? <img src={item.image} alt="" width="54" height="54" /> : item.mark}</span><span className="option-copy"><small>{item.tag}</small>{item.name}</span>{preference === index && <span aria-hidden="true">✓</span>}</button>)}</div><div className="dialog-actions"><button className="primary" onClick={() => { const latest = loadAiSettings(); saveAiSettings({ ...latest, storyPreference: preference }); setModal(false); sessionStorage.setItem('story-shelf-preference-set', 'true'); window.dispatchEvent(new CustomEvent('site-notice', { detail: `Story preference: ${STORY_PREFERENCE_LABELS[preference]}` })); }}>Done</button></div></div></section></div>}
     {notice && <div className="notice" role="status">{notice}</div>}
   </div>;
 }

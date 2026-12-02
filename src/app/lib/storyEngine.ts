@@ -1,3 +1,11 @@
+export type StoryPreference = 0 | 1 | 2;
+
+export const STORY_PREFERENCE_LABELS: Record<StoryPreference, string> = {
+  0: 'Female characters',
+  1: 'Male characters',
+  2: 'All',
+};
+
 export type AiSettings = {
   personaName: string;
   personaBio: string;
@@ -6,6 +14,7 @@ export type AiSettings = {
   model: string;
   safeMode: boolean;
   imageGen: boolean;
+  storyPreference: StoryPreference;
 };
 
 export type ChatMessage = {
@@ -45,6 +54,7 @@ export const DEFAULT_AI_SETTINGS: AiSettings = {
   model: 'gemini-3-flash-preview',
   safeMode: true,
   imageGen: true,
+  storyPreference: 2,
 };
 
 export function buildStoryChatHref(story: { title: string; description: string; image: string }): string {
@@ -67,7 +77,11 @@ export function loadAiSettings(): AiSettings {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) return DEFAULT_AI_SETTINGS;
-    return { ...DEFAULT_AI_SETTINGS, ...(JSON.parse(raw) as Partial<AiSettings>) };
+    const parsed = JSON.parse(raw) as Partial<AiSettings>;
+    const pref = parsed.storyPreference === 0 || parsed.storyPreference === 1 || parsed.storyPreference === 2
+      ? parsed.storyPreference
+      : 2;
+    return { ...DEFAULT_AI_SETTINGS, ...parsed, storyPreference: pref };
   } catch {
     return DEFAULT_AI_SETTINGS;
   }

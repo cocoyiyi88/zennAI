@@ -7,6 +7,7 @@ import {
   loadAiSettings,
   saveAiSettings,
   SETTINGS_EVENT,
+  STORY_PREFERENCE_LABELS,
   type AiSettings,
 } from '../lib/storyEngine';
 import {
@@ -152,14 +153,19 @@ export default function ProfilePage() {
         {groups.map((group) => <section className={`group group-${group.title.toLowerCase()}`} id={`profile-${group.title.toLowerCase()}`} key={group.title}>
           <h2>{group.title}</h2>
           <ul className={`setting-list ${group.title === 'Chat' ? 'chat-settings' : ''}`}>
-            {group.items.map(([icon, label, value]) => <li key={label}><button className="setting" onClick={() => {
+            {group.items.map(([icon, label, value]) => {
+              const displayValue = label === 'Story preference'
+                ? STORY_PREFERENCE_LABELS[settings.storyPreference ?? 2]
+                : value;
+              return <li key={label}><button className="setting" onClick={() => {
               if (label === 'Story preference') window.dispatchEvent(new Event('open-preferences'));
               else if (label === 'Chat profiles') setActiveTab('persona');
               else if (label === 'Chat display') setActiveTab('ai');
               else notify(`${label}: zennAI dark edition active.`);
             }}>
-              <span className="setting-icon" aria-hidden="true">{icon}</span><span className="setting-copy">{label}{value && <small>{value}</small>}</span><span className="end">›</span>
-            </button></li>)}
+              <span className="setting-icon" aria-hidden="true">{icon}</span><span className="setting-copy">{label}{displayValue && <small>{displayValue}</small>}</span><span className="end">›</span>
+            </button></li>;
+            })}
             {group.title === 'Chat' && <li><button className="setting" onClick={() => updateAndSave({ safeMode: !settings.safeMode }, !settings.safeMode ? 'Safe Mode ON' : 'Safe Mode OFF (21+)')}><span className="setting-icon" aria-hidden="true">♧</span><span className="setting-copy">Safe Mode</span><span className="toggle" role="switch" aria-checked={settings.safeMode} aria-label="Safe Mode"/></button></li>}
           </ul>
         </section>)}

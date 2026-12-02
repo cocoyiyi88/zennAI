@@ -2,9 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import {
-  heroSlides,
-  homeShelvesBody,
-  homeShelvesTop,
+  getFilteredHeroSlides,
+  getFilteredHomeShelves,
   StorySection,
 } from './components/StoryCatalog';
 import { DiscoveryBar, MobileHeader } from './components/SiteShell';
@@ -13,6 +12,8 @@ import {
   loadAiSettings,
   saveAiSettings,
   SETTINGS_EVENT,
+  STORY_PREFERENCE_LABELS,
+  type StoryPreference,
 } from './lib/storyEngine';
 import styles from './HomePage.module.css';
 
@@ -20,29 +21,42 @@ export default function HomePage() {
   const [heroPage, setHeroPage] = useState(1);
   const [heroPaused, setHeroPaused] = useState(false);
   const [safeMode, setSafeMode] = useState(DEFAULT_AI_SETTINGS.safeMode);
-  const totalHeroes = heroSlides.length;
+  const [storyPreference, setStoryPreference] = useState<StoryPreference>(DEFAULT_AI_SETTINGS.storyPreference);
+
+  const activeSlides = getFilteredHeroSlides(storyPreference);
+  const totalHeroes = activeSlides.length;
+  const { top: topShelves, body: bodyShelves } = getFilteredHomeShelves(storyPreference);
 
   useEffect(() => {
-    const syncSafe = () => setSafeMode(loadAiSettings().safeMode);
-    syncSafe();
-    window.addEventListener(SETTINGS_EVENT, syncSafe);
-    return () => window.removeEventListener(SETTINGS_EVENT, syncSafe);
+    const syncSettings = () => {
+      const s = loadAiSettings();
+      setSafeMode(s.safeMode);
+      setStoryPreference(s.storyPreference);
+    };
+    syncSettings();
+    window.addEventListener(SETTINGS_EVENT, syncSettings);
+    return () => window.removeEventListener(SETTINGS_EVENT, syncSettings);
   }, []);
 
   useEffect(() => {
-    if (heroPaused) return;
+    setHeroPage(1);
+  }, [storyPreference]);
+
+  useEffect(() => {
+    if (heroPaused || totalHeroes <= 1) return;
     const timer = window.setInterval(() => {
       setHeroPage((page) => (page >= totalHeroes ? 1 : page + 1));
     }, 6000);
     return () => window.clearInterval(timer);
   }, [heroPaused, totalHeroes]);
 
-  const prevSlide = heroSlides[(heroPage - 2 + totalHeroes) % totalHeroes];
-  const currentSlide = heroSlides[(heroPage - 1) % totalHeroes];
-  const nextSlide = heroSlides[heroPage % totalHeroes];
+  const safeIndex = (heroPage - 1) % totalHeroes;
+  const prevSlide = activeSlides[(safeIndex - 1 + totalHeroes) % totalHeroes];
+  const currentSlide = activeSlides[safeIndex];
+  const nextSlide = activeSlides[(safeIndex + 1) % totalHeroes];
 
-  const goPrev = () => setHeroPage((page) => (page === 1 ? totalHeroes : page - 1));
-  const goNext = () => setHeroPage((page) => (page === totalHeroes ? 1 : page + 1));
+  const goPrev = () => setHeroPage((page) => (page <= 1 ? totalHeroes : page - 1));
+  const goNext = () => setHeroPage((page) => (page >= totalHeroes ? 1 : page + 1));
 
   const startHref = `/story-sessions/?title=${encodeURIComponent(currentSlide.title)}&desc=${encodeURIComponent(currentSlide.description)}&image=${encodeURIComponent(currentSlide.image)}`;
 
@@ -151,7 +165,7 @@ export default function HomePage() {
           <h1 className="visually-hidden">zennAI - Watch Your Story Unfold</h1>
           <p className="visually-hidden">Imagination unfolding before your eyes — start with zennAI</p>
 
-          {homeShelvesTop.map((shelf) => (
+          {topShelves.map((shelf) => (
             <StorySection
               key={shelf.id}
               title={shelf.title}
@@ -167,19 +181,31 @@ export default function HomePage() {
             <DiscoveryBar />
           </div>
 
-          <button
-            type="button"
-            className="safe"
-            style={{ width: '100%', textAlign: 'left' }}
-            onClick={toggleSafeMode}
-            aria-pressed={safeMode}
-          >
-            <span aria-hidden="true">♧</span>
-            <strong>{safeMode ? 'Safe Mode is currently on' : 'Safe Mode is currently off (21+)'}</strong>
-            <span className={styles.safeArrow} aria-hidden="true">Change ›</span>
-          </button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 28, alignItems: 'center' }}>
+            <button
+              type="button"
+              className="safe"
+              style={{ flex: '1 1 280px', marginTop: 0, textAlign: 'left' }}
+              onClick={toggleSafeMode}
+              aria-pressed={safeMode}
+            >
+              <span aria-hidden="true">♧</span>
+              <strong>{safeMode ? 'Safe Mode is currently on' : 'Safe Mode is currently off (21+)'}</strong>
+              <span className={styles.safeArrow} aria-hidden="true">Change ›</span>
+            </button>
+            <button
+              type="button"
+              className="safe"
+              style={{ flex: '0 1 auto', marginTop: 0, textAlign: 'left', gap: 10 }}
+              onClick={() => window.dispatchEvent(new Event('open-preferences'))}
+            >
+              <span aria-hidden="true">♡</span>
+              <strong>Feed: {STORY_PREFERENCE_LABELS[storyPreference]}</strong>
+              <span className={styles.safeArrow} aria-hidden="true">Edit ›</span>
+            </button>
+          </div>
 
-          {homeShelvesBody.map((shelf) => (
+          {bodyShelves.map((shelf) => (
             <StorySection
               key={shelf.id}
               title={shelf.title}

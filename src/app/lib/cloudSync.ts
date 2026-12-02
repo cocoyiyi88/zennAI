@@ -20,6 +20,7 @@ type ProfileRow = {
   safe_mode?: boolean | null;
   image_gen?: boolean | null;
   model?: string | null;
+  story_preference?: number | null;
   display_name?: string | null;
 };
 
@@ -128,6 +129,7 @@ export async function pushSettingsToCloud(settings: AiSettings): Promise<void> {
           safe_mode: Boolean(settings.safeMode),
           image_gen: Boolean(settings.imageGen),
           model: settings.model || DEFAULT_AI_SETTINGS.model,
+          story_preference: settings.storyPreference ?? 2,
           updated_at: new Date().toISOString(),
         },
         { onConflict: 'id' },
@@ -159,7 +161,7 @@ export async function syncCloudOnLogin(): Promise<{
     // 1. Sync profile / settings
     const { data: profileRow, error: profileErr } = await client
       .from('profiles')
-      .select('persona_name, persona_bio, safe_mode, image_gen, model, display_name')
+      .select('persona_name, persona_bio, safe_mode, image_gen, model, story_preference, display_name')
       .eq('id', uid)
       .maybeSingle();
 
@@ -167,6 +169,9 @@ export async function syncCloudOnLogin(): Promise<{
       const row = profileRow as ProfileRow;
       const rawModel = row.model?.trim() || '';
       const isLegacyModel = !rawModel || rawModel === 'recursive/flint-v1.0:free';
+      const cloudPref = row.story_preference === 0 || row.story_preference === 1 || row.story_preference === 2
+        ? row.story_preference
+        : localSettings.storyPreference;
       const mergedSettings: AiSettings = {
         ...localSettings,
         personaName: row.persona_name?.trim() || row.display_name?.trim() || localSettings.personaName,
@@ -174,6 +179,7 @@ export async function syncCloudOnLogin(): Promise<{
         safeMode: typeof row.safe_mode === 'boolean' ? row.safe_mode : localSettings.safeMode,
         imageGen: typeof row.image_gen === 'boolean' ? row.image_gen : localSettings.imageGen,
         model: isLegacyModel ? DEFAULT_AI_SETTINGS.model : rawModel,
+        storyPreference: cloudPref,
       };
       saveAiSettingsLocalOnly(mergedSettings);
       if (!row.persona_name || isLegacyModel) {

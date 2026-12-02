@@ -1,9 +1,12 @@
 ﻿import { featuredRankingImage, homeCoverImages, homeHeroImages, rankingCoverImages } from './storyAssets';
+import type { StoryPreference } from '../lib/storyEngine';
 
 import badBoyCard1 from '../assets/bad-boy-1.png';
 import badBoyCard2 from '../assets/bad-boy-2.png';
 import badBoyCard3 from '../assets/bad-boy-3.png';
 import badBoyCard4 from '../assets/bad-boy-4.png';
+
+export type AudienceGroup = 'female' | 'male' | 'all';
 
 export type Story = {
   title: string;
@@ -20,6 +23,7 @@ export type HeroSlide = {
   title: string;
   description: string;
   image: string;
+  audience: AudienceGroup;
 };
 
 export type HomeShelf = {
@@ -27,6 +31,7 @@ export type HomeShelf = {
   title: string;
   variant: 'stories' | 'features';
   href?: string;
+  audience: AudienceGroup;
   stories: Story[];
 };
 
@@ -38,41 +43,49 @@ export const heroSlides: HeroSlide[] = [
     title: 'Into the Apocalypse',
     description: 'Surviving the Apocalypse — lead the last refuge before the city falls.',
     image: homeHeroImages[0],
+    audience: 'all',
   },
   {
     title: 'Castaway Island: Stranded with Three',
     description: 'A cruise sinks. Survive on an uncharted desert island together.',
     image: homeHeroImages[1],
+    audience: 'female',
   },
   {
     title: 'The Heavenly Oracle, Myunghee Baek',
     description: 'Every whispered prophecy turns into fate the moment you meet her eyes.',
     image: homeHeroImages[2],
+    audience: 'female',
   },
   {
     title: 'Divine Company',
     description: "Win a god's heart, win forever. Office romance with a supernatural secret.",
     image: homeHeroImages[3],
+    audience: 'male',
   },
   {
     title: 'Surviving Joseon',
     description: 'Born a slave, climb over the walls of caste and intrigue.',
     image: homeHeroImages[4],
+    audience: 'all',
   },
   {
     title: 'Ryokan Crime Romance',
     description: 'A snowbound hot spring ryokan where dangerous singles clash every night.',
     image: homeHeroImages[5],
+    audience: 'all',
   },
   {
     title: 'Deserted Island: Survival',
     description: 'Stranded on an uncharted island with six unpredictable companions.',
     image: homeHeroImages[6],
+    audience: 'female',
   },
   {
     title: 'Doyoung Woo',
     description: "Is It Okay to Like My Best Friend's Boyfriend?",
     image: homeHeroImages[7],
+    audience: 'male',
   },
 ];
 
@@ -324,31 +337,97 @@ const feelTheSameStories: Story[] = [
 ].map(([title, description, image, stats, comments]) => ({ title, description, image, stats, comments }));
 
 export const homeShelvesTop: HomeShelf[] = [
-  { id: 'arrivals', title: 'The New Arrivals', variant: 'stories', href: '/discovery/AgFh8Vi2AGBNCw', stories: arrivalsStories },
-  { id: 'new-and-hot', title: 'NEW & HOT', variant: 'stories', href: '/discovery/AgD2Y4wXAQr7Cw', stories: hotStories },
+  { id: 'arrivals', title: 'The New Arrivals', variant: 'stories', href: '/discovery/AgFh8Vi2AGBNCw', audience: 'all', stories: arrivalsStories },
+  { id: 'new-and-hot', title: 'NEW & HOT', variant: 'stories', href: '/discovery/AgD2Y4wXAQr7Cw', audience: 'all', stories: hotStories },
 ];
 
 export const homeShelvesBody: HomeShelf[] = [
-  { id: 'editor-spotlight', title: "Editor's Spotlight · Featured Picks", variant: 'features', href: '/discovery/AgD2Y4wXAQr7Cw', stories: editorSpotlightStories },
-  { id: 'training-survival', title: '#Training #Survival', variant: 'stories', href: '/search/?q=survival', stories: survivalStories },
-  { id: 'dangerous', title: "Dangerous, and That's Why He's Irresistible", variant: 'stories', href: '/discovery/AgD2Y4wXAQr7Cw', stories: dangerousStories.slice(0, 8) },
-  { id: 'limited-promo', title: 'Limited Time · Trending Spotlight', variant: 'features', href: '/discovery/AgD2ZDAkAM5WCw', stories: limitedPromoStories },
-  { id: 'too-many-choices', title: 'Too Many Good Choices', variant: 'stories', href: '/discovery/AgD2ZWqFAM5WCw', stories: tooManyGoodChoices },
-  { id: 'taebeom-gu', title: 'Everything About Taebeom Gu', variant: 'stories', stories: taebeomGuStories },
-  { id: 'bad-boy', title: "Can't Resist a Bad Boy", variant: 'features', href: '/discovery/AgD2Y4wXAQr7Cw', stories: badBoyStories },
-  { id: 'harsh-soft', title: 'Harsh to Everyone, Soft for Me', variant: 'stories', href: '/discovery/AgD2ZWqFAM5WCw', stories: harshToEveryoneStories },
-  { id: 'steady-sellers', title: 'The Steady Sellers: Always Trending', variant: 'stories', href: '/discovery/AgD2ZDAkAM5WCw', stories: steadySellersStories },
-  { id: 'ultimate-harem', title: 'The Ultimate Harem', variant: 'features', href: '/discovery/tags', stories: ultimateHaremStories },
-  { id: 'younger-bolder', title: 'Younger but Bolder', variant: 'stories', href: '/discovery/AgD2Y4wXAQr7Cw', stories: youngerBolderStories },
-  { id: 'off-the-field', title: 'Off the Field, Into Your Heart', variant: 'stories', href: '/discovery/AgFVm4MTABmYCw', stories: offTheFieldStories },
-  { id: 'hottest-guys', title: 'The Hottest Guys', variant: 'features', href: '/discovery/AgD2Y4wXAQr7Cw', stories: hottestGuysStories },
-  { id: 'next-door', title: 'Whispers from the Woman Next Door', variant: 'stories', href: '/discovery/AgD2ZWqFAM5WCw', stories: nextDoorStories },
-  { id: 'crush-on-me', title: 'Everyone Has a Crush on Me?', variant: 'stories', href: '/discovery/AgFh8Vi2AGBNCw', stories: crushOnMeStories },
-  { id: 'strategy-fantasy', title: '#Strategy #Fantasy', variant: 'stories', href: '/search/?q=fantasy', stories: strategyFantasyStories },
-  { id: 'fantasy-romance', title: 'Into the Fantasy Romance', variant: 'stories', href: '/search/?q=dragon', stories: fantasyRomanceStories },
-  { id: 'cinematic', title: 'Cinematic Stories in Every Chat', variant: 'stories', href: '/discovery/AgFVm4MTABmYCw', stories: cinematicStories },
-  { id: 'feel-the-same', title: 'Does He Feel the Same?', variant: 'stories', href: '/discovery/AgD2Y4wXAQr7Cw', stories: feelTheSameStories },
+  { id: 'editor-spotlight', title: "Editor's Spotlight · Featured Picks", variant: 'features', href: '/discovery/AgD2Y4wXAQr7Cw', audience: 'male', stories: editorSpotlightStories },
+  { id: 'training-survival', title: '#Training #Survival', variant: 'stories', href: '/search/?q=survival', audience: 'all', stories: survivalStories },
+  { id: 'dangerous', title: "Dangerous, and That's Why He's Irresistible", variant: 'stories', href: '/discovery/AgD2Y4wXAQr7Cw', audience: 'male', stories: dangerousStories.slice(0, 8) },
+  { id: 'limited-promo', title: 'Limited Time · Trending Spotlight', variant: 'features', href: '/discovery/AgD2ZDAkAM5WCw', audience: 'female', stories: limitedPromoStories },
+  { id: 'too-many-choices', title: 'Too Many Good Choices', variant: 'stories', href: '/discovery/AgD2ZWqFAM5WCw', audience: 'male', stories: tooManyGoodChoices },
+  { id: 'taebeom-gu', title: 'Everything About Taebeom Gu', variant: 'stories', audience: 'male', stories: taebeomGuStories },
+  { id: 'bad-boy', title: "Can't Resist a Bad Boy", variant: 'features', href: '/discovery/AgD2Y4wXAQr7Cw', audience: 'male', stories: badBoyStories },
+  { id: 'harsh-soft', title: 'Harsh to Everyone, Soft for Me', variant: 'stories', href: '/discovery/AgD2ZWqFAM5WCw', audience: 'female', stories: harshToEveryoneStories },
+  { id: 'steady-sellers', title: 'The Steady Sellers: Always Trending', variant: 'stories', href: '/discovery/AgD2ZDAkAM5WCw', audience: 'all', stories: steadySellersStories },
+  { id: 'ultimate-harem', title: 'The Ultimate Harem', variant: 'features', href: '/discovery/tags', audience: 'female', stories: ultimateHaremStories },
+  { id: 'younger-bolder', title: 'Younger but Bolder', variant: 'stories', href: '/discovery/AgD2Y4wXAQr7Cw', audience: 'male', stories: youngerBolderStories },
+  { id: 'off-the-field', title: 'Off the Field, Into Your Heart', variant: 'stories', href: '/discovery/AgFVm4MTABmYCw', audience: 'male', stories: offTheFieldStories },
+  { id: 'hottest-guys', title: 'The Hottest Guys', variant: 'features', href: '/discovery/AgD2Y4wXAQr7Cw', audience: 'male', stories: hottestGuysStories },
+  { id: 'next-door', title: 'Whispers from the Woman Next Door', variant: 'stories', href: '/discovery/AgD2ZWqFAM5WCw', audience: 'female', stories: nextDoorStories },
+  { id: 'crush-on-me', title: 'Everyone Has a Crush on Me?', variant: 'stories', href: '/discovery/AgFh8Vi2AGBNCw', audience: 'female', stories: crushOnMeStories },
+  { id: 'strategy-fantasy', title: '#Strategy #Fantasy', variant: 'stories', href: '/search/?q=fantasy', audience: 'all', stories: strategyFantasyStories },
+  { id: 'fantasy-romance', title: 'Into the Fantasy Romance', variant: 'stories', href: '/search/?q=dragon', audience: 'male', stories: fantasyRomanceStories },
+  { id: 'cinematic', title: 'Cinematic Stories in Every Chat', variant: 'stories', href: '/discovery/AgFVm4MTABmYCw', audience: 'all', stories: cinematicStories },
+  { id: 'feel-the-same', title: 'Does He Feel the Same?', variant: 'stories', href: '/discovery/AgD2Y4wXAQr7Cw', audience: 'male', stories: feelTheSameStories },
 ];
+
+export function getFilteredHeroSlides(pref: StoryPreference): HeroSlide[] {
+  if (pref === 0) {
+    const filtered = heroSlides.filter((s) => s.audience !== 'male');
+    return filtered.length >= 3 ? filtered : heroSlides;
+  }
+  if (pref === 1) {
+    const filtered = heroSlides.filter((s) => s.audience !== 'female');
+    return filtered.length >= 3 ? filtered : heroSlides;
+  }
+  return heroSlides;
+}
+
+const ALL_HOME_SHELVES: HomeShelf[] = [...homeShelvesTop, ...homeShelvesBody];
+
+function orderByIds(ids: string[], pool: HomeShelf[]): HomeShelf[] {
+  const map = new Map(pool.map((s) => [s.id, s]));
+  return ids.map((id) => map.get(id)).filter((s): s is HomeShelf => Boolean(s));
+}
+
+export function getFilteredHomeShelves(pref: StoryPreference): { top: HomeShelf[]; body: HomeShelf[] } {
+  if (pref === 0) {
+    const allowed = ALL_HOME_SHELVES.filter((s) => s.audience === 'female' || s.audience === 'all');
+    const topIds = ['arrivals', 'crush-on-me'];
+    const bodyIds = [
+      'ultimate-harem',
+      'harsh-soft',
+      'limited-promo',
+      'next-door',
+      'training-survival',
+      'steady-sellers',
+      'strategy-fantasy',
+      'cinematic',
+      'new-and-hot',
+    ];
+    return {
+      top: orderByIds(topIds, allowed),
+      body: orderByIds(bodyIds, allowed),
+    };
+  }
+  if (pref === 1) {
+    const allowed = ALL_HOME_SHELVES.filter((s) => s.audience === 'male' || s.audience === 'all');
+    const topIds = ['new-and-hot', 'dangerous'];
+    const bodyIds = [
+      'bad-boy',
+      'editor-spotlight',
+      'taebeom-gu',
+      'younger-bolder',
+      'hottest-guys',
+      'off-the-field',
+      'fantasy-romance',
+      'too-many-choices',
+      'feel-the-same',
+      'training-survival',
+      'strategy-fantasy',
+      'cinematic',
+      'steady-sellers',
+      'arrivals',
+    ];
+    return {
+      top: orderByIds(topIds, allowed),
+      body: orderByIds(bodyIds, allowed),
+    };
+  }
+  return { top: homeShelvesTop, body: homeShelvesBody };
+}
 
 export const allStories: Story[] = [
   ...homeShelvesTop.flatMap((s) => s.stories),
