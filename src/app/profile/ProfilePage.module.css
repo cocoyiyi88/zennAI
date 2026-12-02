@@ -1,11 +1,40 @@
 .profilePage {
   width: min(100%, 1368px);
   max-width: 1368px;
+  padding: 24px 40px 64px;
 }
 
 .profilePage .profileNav {
   display: flex;
-  padding: 0 0 28px;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 0 24px;
+}
+
+.profilePage .profileNav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid #ffffff12;
+  background: #202024;
+  color: #ffffff9e;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.profilePage .profileNav a:hover {
+  background: #ffffff17;
+  color: #fff;
+}
+
+.profilePage .profileNav a[aria-current="page"] {
+  background: #4b36e6;
+  border-color: #6751ff;
+  color: #fff;
 }
 
 .profileGrid {
@@ -24,7 +53,8 @@
   display: flex !important;
   flex-direction: column;
   gap: 14px;
-  padding: 18px 0 22px !important;
+  padding: 4px 0 22px !important;
+  border-bottom: 1px solid #ffffff14;
 }
 
 .signinRow {
@@ -46,18 +76,177 @@
   height: 36px;
   border-radius: 50%;
   object-fit: cover;
-  background: #fff;
+  background: #202024;
   flex-shrink: 0;
+}
+
+.signinActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.actionPrimary,
+.actionGhost,
+.actionDanger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+
+.actionPrimary {
+  border: 0;
+  background: #4b36e6;
+  color: #fff;
+}
+
+.actionPrimary:hover:not(:disabled) {
+  background: #6751ff;
+}
+
+.actionGhost {
+  border: 1px solid #ffffff1a;
+  background: #ffffff0f;
+  color: #fff;
+}
+
+.actionGhost:hover:not(:disabled) {
+  background: #ffffff1a;
+}
+
+.actionDanger {
+  border: 1px solid #ef444444;
+  background: #ef44441a;
+  color: #fca5a5;
+}
+
+.actionDanger:hover:not(:disabled) {
+  background: #ef44442b;
+}
+
+.actionPrimary:disabled,
+.actionGhost:disabled,
+.actionDanger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.profileGrid :global(.group) {
+  padding-top: 20px;
+}
+
+.profilePage :global(.group-chat) {
+  padding: 20px 0 6px !important;
+}
+
+.profileGrid :global(.group h2) {
+  margin: 0 0 8px;
+  color: #ffffff80;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
 }
 
 .profileGrid :global(.setting-list),
 .profileGrid :global(.chat-settings) {
+  display: grid;
   grid-template-columns: minmax(0, 1fr) !important;
-  gap: 8px !important;
+  gap: 4px !important;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.profilePage :global(.group-chat) {
-  padding: 0 0 28px !important;
+.profileGrid :global(.setting-list li) {
+  min-width: 0;
+}
+
+.profileGrid :global(.setting) {
+  display: flex;
+  width: 100%;
+  min-height: 52px;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  padding: 10px 10px;
+  text-align: left;
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.profileGrid :global(.setting:hover) {
+  background: #ffffff0d;
+}
+
+.profileGrid :global(.setting-icon) {
+  width: 22px;
+  color: #b4b4be;
+  font-size: 17px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.profileGrid :global(.setting-copy) {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 500;
+  color: #fff;
+}
+
+.profileGrid :global(.setting-copy small) {
+  display: block;
+  margin-top: 2px;
+  color: #ffffff80;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.profileGrid :global(.end) {
+  color: #ffffff66;
+  font-size: 16px;
+}
+
+.profileGrid :global(.toggle) {
+  display: inline-flex;
+  align-items: center;
+  width: 42px;
+  height: 24px;
+  border-radius: 999px;
+  background: #3b3b44;
+  padding: 3px;
+  flex-shrink: 0;
+  transition: background 0.15s ease;
+}
+
+.profileGrid :global(.toggle::after) {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  content: '';
+  transition: transform 0.15s ease;
+}
+
+.profileGrid :global(.toggle[aria-checked="true"]) {
+  background: #6751ff;
+}
+
+.profileGrid :global(.toggle[aria-checked="true"]::after) {
+  transform: translateX(18px);
 }
 
 .profileGrid :global(.profile-right) {
@@ -94,6 +283,7 @@
   .profilePage {
     width: 100%;
     max-width: 1368px;
+    padding: 16px 16px 72px;
   }
 
   .profilePage .profileNav {

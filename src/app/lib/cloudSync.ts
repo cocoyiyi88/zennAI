@@ -165,16 +165,18 @@ export async function syncCloudOnLogin(): Promise<{
 
     if (!profileErr && profileRow) {
       const row = profileRow as ProfileRow;
+      const rawModel = row.model?.trim() || '';
+      const isLegacyModel = !rawModel || rawModel === 'recursive/flint-v1.0:free';
       const mergedSettings: AiSettings = {
         ...localSettings,
         personaName: row.persona_name?.trim() || row.display_name?.trim() || localSettings.personaName,
         personaBio: row.persona_bio?.trim() || localSettings.personaBio,
         safeMode: typeof row.safe_mode === 'boolean' ? row.safe_mode : localSettings.safeMode,
         imageGen: typeof row.image_gen === 'boolean' ? row.image_gen : localSettings.imageGen,
-        model: row.model?.trim() || localSettings.model,
+        model: isLegacyModel ? DEFAULT_AI_SETTINGS.model : rawModel,
       };
       saveAiSettingsLocalOnly(mergedSettings);
-      if (!row.persona_name) {
+      if (!row.persona_name || isLegacyModel) {
         await pushSettingsToCloud(mergedSettings);
       }
     } else if (!profileErr) {

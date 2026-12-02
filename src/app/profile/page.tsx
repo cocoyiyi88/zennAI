@@ -34,6 +34,7 @@ const MODEL_PRESETS = [
 export default function ProfilePage() {
   const [settings, setSettings] = useState<AiSettings>(DEFAULT_AI_SETTINGS);
   const [activeTab, setActiveTab] = useState<'persona' | 'ai'>('ai');
+  const [activeGroup, setActiveGroup] = useState<string>('Chat');
   const [authUser, setAuthUser] = useState<AuthUserSummary | null>(null);
   const [syncBusy, setSyncBusy] = useState(false);
 
@@ -77,7 +78,7 @@ export default function ProfilePage() {
 
   return <div className={`width profile-page ${styles.profilePage}`}>
     <h1 className="title">Profile</h1>
-    <nav className={`profile-nav ${styles.profileNav}`} aria-label="Profile sections">{groups.map((group, index) => <a key={group.title} href={`#profile-${group.title.toLowerCase()}`} aria-current={index === 0 ? 'page' : undefined}>{group.title}</a>)}</nav>
+    <nav className={`profile-nav ${styles.profileNav}`} aria-label="Profile sections">{groups.map((group) => <a key={group.title} href={`#profile-${group.title.toLowerCase()}`} aria-current={activeGroup === group.title ? 'page' : undefined} onClick={() => setActiveGroup(group.title)}>{group.title}</a>)}</nav>
     <main className={`profile-grid ${styles.profileGrid}`}>
       <section className="profile-panel">
         <div className="signin">
@@ -105,22 +106,22 @@ export default function ProfilePage() {
                   Cloud Sync ON
                 </span>
               </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              <div className={styles.signinActions}>
                 <button
                   type="button"
+                  className={styles.actionGhost}
                   onClick={() => void handleSyncNow()}
                   disabled={syncBusy}
-                  style={{ padding: '8px 12px', borderRadius: 10, border: '1px solid #ffffff1a', background: '#ffffff0f', color: '#fff', fontSize: 12.5, cursor: 'pointer' }}
                 >
                   {syncBusy ? 'Syncing...' : 'Sync Now'}
                 </button>
-                <a className="primary" href="/story-sessions" style={{ padding: '8px 14px', borderRadius: 10, textDecoration: 'none', fontSize: 12.5, whiteSpace: 'nowrap' }}>
+                <a className={styles.actionPrimary} href="/story-sessions/">
                   Open Chats
                 </a>
                 <button
                   type="button"
+                  className={styles.actionDanger}
                   onClick={() => void handleSignOut()}
-                  style={{ padding: '8px 12px', borderRadius: 10, border: '1px solid #ef444444', background: '#ef444418', color: '#fca5a5', fontSize: 12.5, cursor: 'pointer' }}
                 >
                   Sign Out
                 </button>
@@ -137,11 +138,11 @@ export default function ProfilePage() {
                   </div>
                 </div>
               </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                <a className="primary" href="/login/" style={{ padding: '9px 14px', borderRadius: 10, textDecoration: 'none', fontSize: 13, whiteSpace: 'nowrap' }}>
+              <div className={styles.signinActions}>
+                <a className={styles.actionPrimary} href="/login/">
                   Sign In / Google
                 </a>
-                <a href="/story-sessions" style={{ padding: '9px 14px', borderRadius: 10, border: '1px solid #ffffff1a', background: '#ffffff0a', color: '#fff', textDecoration: 'none', fontSize: 13, whiteSpace: 'nowrap' }}>
+                <a className={styles.actionGhost} href="/story-sessions/">
                   Open Chats
                 </a>
               </div>
