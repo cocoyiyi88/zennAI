@@ -23,6 +23,7 @@ import {
   type StorySession,
 } from '../lib/storyEngine';
 import { ui, useAppLanguage } from '../lib/i18n';
+import { isAppHydrated } from '../lib/clientHydration';
 import { AUTH_EVENT, getCurrentUser, loadCachedUser, type AuthUserSummary } from '../lib/supabaseClient';
 
 type ActiveModal =
@@ -73,18 +74,56 @@ function toneClassForSpeaker(speaker: string, idx: number): string {
   return styles.dialogueLineTone2;
 }
 
+function getInitialRightPanelOpen(): boolean {
+  if (!isAppHydrated()) return true;
+  try {
+    const savedPanel = localStorage.getItem('zenn_chat_right_panel_v1');
+    if (savedPanel === 'false') return false;
+    if (savedPanel === 'true') return true;
+    return window.innerWidth > 1080;
+  } catch {
+    return true;
+  }
+}
+
+function getInitialActiveSessionId(existing: StorySession[]): string {
+  if (!isAppHydrated()) return '';
+  const params = new URLSearchParams(window.location.search);
+  const idParam = params.get('id');
+  if (idParam) {
+    const found = existing.find((s) => s.id === idParam);
+    if (found) return found.id;
+  }
+  const titleParam = params.get('title');
+  if (titleParam) {
+    const targetId = makeSessionId(titleParam);
+    const found = existing.find((s) => s.id === targetId);
+    if (found) return found.id;
+  }
+  return existing[0]?.id || '';
+}
+
 export default function StorySessionsPage() {
   const lang = useAppLanguage();
-  const [sessions, setSessions] = useState<StorySession[]>([]);
-  const [activeId, setActiveId] = useState<string>('');
-  const [settings, setSettings] = useState<AiSettings>(DEFAULT_AI_SETTINGS);
+  const [sessions, setSessions] = useState<StorySession[]>(() =>
+    isAppHydrated() ? loadSessions() : [],
+  );
+  const [activeId, setActiveId] = useState<string>(() =>
+    isAppHydrated() ? getInitialActiveSessionId(loadSessions()) : '',
+  );
+  const [settings, setSettings] = useState<AiSettings>(() =>
+    isAppHydrated() ? loadAiSettings() : DEFAULT_AI_SETTINGS,
+  );
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
-  const [ready, setReady] = useState(false);
-  const [authUser, setAuthUser] = useState<AuthUserSummary | null>(null);
+  const [ready, setReady] = useState(() => isAppHydrated());
+  const [authUser, setAuthUser] = useState<AuthUserSummary | null>(() =>
+    isAppHydrated() ? loadCachedUser() : null,
+  );
 
   const [suggestOpen, setSuggestOpen] = useState(false);
-  const [rightPanelOpen, setRightPanelOpen] = useState(true);
+  const [rightPanelOpen, setRightPanelOpen] = useState(() => getInitialRightPanelOpen());
+  const prevActiveIdRef = useRef<string>('');
   const [leftRailHidden, setLeftRailHidden] = useState(false);
   const [chatSearchOpen, setChatSearchOpen] = useState(false);
   const [chatSearchQuery, setChatSearchQuery] = useState('');
@@ -318,8 +357,10 @@ export default function StorySessionsPage() {
   }, [confirmDelete]);
 
   useEffect(() => {
-    listEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [activeSession?.messages.length, busy]);
+    const switchedSession = prevActiveIdRef.current !== (activeSession?.id || '');
+    prevActiveIdRef.current = activeSession?.id || '';
+    listEndRef.current?.scrollIntoView({ behavior: switchedSession ? 'auto' : 'smooth' });
+  }, [activeSession?.id, activeSession?.messages.length, busy]);
 
   // Auto-size composer textarea
   useEffect(() => {

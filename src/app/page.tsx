@@ -18,14 +18,19 @@ import {
   type StoryPreference,
 } from './lib/storyEngine';
 import { localizeStoryDescription, ui, useAppLanguage } from './lib/i18n';
+import { isAppHydrated } from './lib/clientHydration';
 import styles from './HomePage.module.css';
 
 export default function HomePage() {
   const lang = useAppLanguage();
   const [heroPage, setHeroPage] = useState(1);
   const [heroPaused, setHeroPaused] = useState(false);
-  const [safeMode, setSafeMode] = useState(DEFAULT_AI_SETTINGS.safeMode);
-  const [storyPreference, setStoryPreference] = useState<StoryPreference>(DEFAULT_AI_SETTINGS.storyPreference);
+  const [safeMode, setSafeMode] = useState(() =>
+    isAppHydrated() ? loadAiSettings().safeMode : DEFAULT_AI_SETTINGS.safeMode,
+  );
+  const [storyPreference, setStoryPreference] = useState<StoryPreference>(() =>
+    isAppHydrated() ? loadAiSettings().storyPreference : DEFAULT_AI_SETTINGS.storyPreference,
+  );
 
   const activeSlides = getFilteredHeroSlides(storyPreference);
   const totalHeroes = activeSlides.length;

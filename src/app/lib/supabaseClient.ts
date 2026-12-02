@@ -13,26 +13,37 @@ export type AuthUserSummary = {
   provider: string;
 };
 
+let memoryCachedUser: AuthUserSummary | null | undefined = undefined;
+
 export function loadCachedUser(): AuthUserSummary | null {
   if (typeof window === 'undefined') return null;
+  if (memoryCachedUser !== undefined) return memoryCachedUser;
   try {
     const raw = localStorage.getItem(AUTH_CACHE_KEY);
-    if (!raw) return null;
+    if (!raw) {
+      memoryCachedUser = null;
+      return null;
+    }
     const parsed = JSON.parse(raw) as Partial<AuthUserSummary>;
-    if (!parsed || !parsed.id) return null;
-    return {
+    if (!parsed || !parsed.id) {
+      memoryCachedUser = null;
+      return null;
+    }
+    memoryCachedUser = {
       id: String(parsed.id),
       email: String(parsed.email || ''),
       displayName: String(parsed.displayName || 'Player'),
       avatarUrl: String(parsed.avatarUrl || ''),
       provider: String(parsed.provider || 'email'),
     };
+    return memoryCachedUser;
   } catch {
     return null;
   }
 }
 
 export function saveCachedUser(user: AuthUserSummary | null): void {
+  memoryCachedUser = user;
   if (typeof window === 'undefined') return;
   try {
     if (user) {
@@ -131,12 +142,17 @@ export async function getCurrentSession(): Promise<Session | null> {
 }
 
 export async function getCurrentUser(): Promise<AuthUserSummary | null> {
-  const session = await getCurrentSession();
-  const summary = toUserSummary(session?.user ?? null);
-  if (isSupabaseConfigured()) {
+  const client = getSupabaseClient();
+  if (!client) return loadCachedUser();
+  try {
+    const { data, error } = await client.auth.getSession();
+    if (error) return loadCachedUser();
+    const summary = toUserSummary(data.session?.user ?? null);
     saveCachedUser(summary);
+    return summary;
+  } catch {
+    return loadCachedUser();
   }
-  return summary;
 }
 
 export async function signInWithGoogle(nextPath?: string): Promise<void> {

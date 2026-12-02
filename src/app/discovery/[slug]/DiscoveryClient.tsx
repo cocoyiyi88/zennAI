@@ -17,6 +17,7 @@ import {
   type StoryPreference,
 } from '../../lib/storyEngine';
 import { localizeStoryDescription, ui, useAppLanguage } from '../../lib/i18n';
+import { isAppHydrated } from '../../lib/clientHydration';
 import styles from './Discovery.module.css';
 
 const stories: Array<[string, string]> = [
@@ -190,7 +191,9 @@ export default function DiscoveryClient({ slug, initialGenre = 'All' }: { slug: 
   const [genre, setGenre] = useState(initialGenre);
   const [selectedTag, setSelectedTag] = useState<string>('All');
   const [sortMode, setSortMode] = useState<'popular' | 'latest' | 'images'>('popular');
-  const [storyPreference, setStoryPreference] = useState<StoryPreference>(DEFAULT_AI_SETTINGS.storyPreference);
+  const [storyPreference, setStoryPreference] = useState<StoryPreference>(() =>
+    isAppHydrated() ? loadAiSettings().storyPreference : DEFAULT_AI_SETTINGS.storyPreference,
+  );
 
   useEffect(() => {
     const syncPref = () => setStoryPreference(loadAiSettings().storyPreference);

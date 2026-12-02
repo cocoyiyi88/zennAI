@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { isAppHydrated } from './clientHydration';
 
 const SETTINGS_STORAGE_KEY = 'zenn_ai_settings_v2';
 const SETTINGS_EVENT_NAME = 'zenn-settings-updated';
@@ -43,7 +44,9 @@ export function readStoredLanguage(): string {
 }
 
 export function useAppLanguage(): string {
-  const [lang, setLang] = useState<string>('en');
+  const [lang, setLang] = useState<string>(() =>
+    isAppHydrated() ? resolveLanguage(readStoredLanguage()) : 'en',
+  );
 
   useEffect(() => {
     const sync = () => setLang(resolveLanguage(readStoredLanguage()));

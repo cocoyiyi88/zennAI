@@ -19,6 +19,7 @@ import {
   type ThemePreference,
 } from '../lib/storyEngine';
 import { ui, useAppLanguage } from '../lib/i18n';
+import { isAppHydrated } from '../lib/clientHydration';
 import {
   AUTH_EVENT,
   getCurrentUser,
@@ -201,15 +202,21 @@ function MenuIcon({ name }: { name: string }) {
 
 export default function ProfilePage() {
   const lang = useAppLanguage();
-  const [settings, setSettings] = useState<AiSettings>(DEFAULT_AI_SETTINGS);
-  const [hydrated, setHydrated] = useState(false);
-  const [authUser, setAuthUser] = useState<AuthUserSummary | null>(null);
+  const [settings, setSettings] = useState<AiSettings>(() =>
+    isAppHydrated() ? loadAiSettings() : DEFAULT_AI_SETTINGS,
+  );
+  const [hydrated, setHydrated] = useState(() => isAppHydrated());
+  const [authUser, setAuthUser] = useState<AuthUserSummary | null>(() =>
+    isAppHydrated() ? loadCachedUser() : null,
+  );
   const [activePanel, setActivePanel] = useState<PanelKey | null>(null);
   const [syncBusy, setSyncBusy] = useState(false);
   const [safeVerifyModal, setSafeVerifyModal] = useState(false);
 
   // Story preference draft inside panel
-  const [prefDraft, setPrefDraft] = useState<StoryPreference>(2);
+  const [prefDraft, setPrefDraft] = useState<StoryPreference>(() =>
+    isAppHydrated() ? loadAiSettings().storyPreference : 2,
+  );
   const [prefSaved, setPrefSaved] = useState(false);
 
   // Chat profiles editor state
@@ -226,7 +233,9 @@ export default function ProfilePage() {
   const [showLicenses, setShowLicenses] = useState(false);
 
   // Contact form
-  const [contactEmail, setContactEmail] = useState('');
+  const [contactEmail, setContactEmail] = useState(() =>
+    isAppHydrated() ? (loadCachedUser()?.email || '') : '',
+  );
   const [contactUsername, setContactUsername] = useState('');
   const [contactSubject, setContactSubject] = useState('');
   const [contactMessage, setContactMessage] = useState('');

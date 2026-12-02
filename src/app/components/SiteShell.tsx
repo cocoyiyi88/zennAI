@@ -32,12 +32,13 @@ import {
   type AuthUserSummary,
 } from '../lib/supabaseClient';
 import { syncCloudOnLogin } from '../lib/cloudSync';
+import { markAppHydrated, isAppHydrated } from '../lib/clientHydration';
 
 const routeMeta: Array<{ href: string; key: UiKey; icon: string }> = [
   { href: '/', key: 'home', icon: '⌂' },
-  { href: '/store', key: 'store', icon: '✦' },
-  { href: '/story-sessions', key: 'chat', icon: '◌' },
-  { href: '/profile', key: 'profile', icon: '○' },
+  { href: '/store/', key: 'store', icon: '✦' },
+  { href: '/story-sessions/', key: 'chat', icon: '◌' },
+  { href: '/profile/', key: 'profile', icon: '○' },
 ];
 const recommendations = [
   { name: 'Stories with female characters', tag: 'Popular with male users', image: 'https://bagelchat.ai/illustrations/story-preference-female.jpg' },
@@ -55,7 +56,7 @@ function Brand() {
 function Links({ compact = false, lang }: { compact?: boolean; lang: string }) {
   const path = normalizePath(usePathname());
   const visibleRoutes = compact ? routeMeta.slice(0, 3) : routeMeta.slice(0, 2);
-  return <nav className="rail-links" aria-label="Main navigation">{visibleRoutes.map((item) => <Link key={item.href} href={item.href} className="nav-link" aria-current={path === item.href ? 'page' : undefined}><span className="symbol" aria-hidden="true">{item.icon}</span><span className="nav-label">{ui(lang, item.key)}</span>{item.href === '/store' && path !== '/store' && <span className="store-offer">{ui(lang, 'offer')}</span>}</Link>)}</nav>;
+  return <nav className="rail-links" aria-label="Main navigation">{visibleRoutes.map((item) => { const target = normalizePath(item.href); return <Link key={item.href} href={item.href} className="nav-link" aria-current={path === target ? 'page' : undefined}><span className="symbol" aria-hidden="true">{item.icon}</span><span className="nav-label">{ui(lang, item.key)}</span>{target === '/store' && path !== '/store' && <span className="store-offer">{ui(lang, 'offer')}</span>}</Link>; })}</nav>;
 }
 const TRENDING_SEARCHES = [
   'Fantasy',
@@ -238,16 +239,18 @@ export function DiscoveryBar() {
   const lang = useAppLanguage();
   const links = [
     { label: ui(lang, 'featured'), href: '/' },
-    { label: ui(lang, 'rankings'), href: '/discovery/AgD2Y4wXAQr7Cw' },
-    { label: ui(lang, 'newTab'), href: '/discovery/AgFh8Vi2AGBNCw' },
-    { label: ui(lang, 'genres'), href: '/discovery/AgD2ZWqFAM5WCw' },
-    { label: ui(lang, 'tags'), href: '/discovery/tags' },
+    { label: ui(lang, 'rankings'), href: '/discovery/AgD2Y4wXAQr7Cw/' },
+    { label: ui(lang, 'newTab'), href: '/discovery/AgFh8Vi2AGBNCw/' },
+    { label: ui(lang, 'genres'), href: '/discovery/AgD2ZWqFAM5WCw/' },
+    { label: ui(lang, 'tags'), href: '/discovery/tags/' },
   ];
-  return <div className="topbar"><nav className="toplinks" aria-label="Story sections">{links.map((item) => <Link key={item.href} href={item.href} aria-current={item.href === '/' ? (path === '/' ? 'page' : undefined) : (path.startsWith(item.href) ? 'page' : undefined)}>{item.label}</Link>)}</nav><Search lang={lang} /></div>;
+  return <div className="topbar"><nav className="toplinks" aria-label="Story sections">{links.map((item) => { const target = normalizePath(item.href); return <Link key={item.href} href={item.href} aria-current={target === '/' ? (path === '/' ? 'page' : undefined) : (path.startsWith(target) ? 'page' : undefined)}>{item.label}</Link>; })}</nav><Search lang={lang} /></div>;
 }
 export function MobileHeader() {
-  const [authUser, setAuthUser] = useState<AuthUserSummary | null>(null);
-  const [hydrated, setHydrated] = useState(false);
+  const [authUser, setAuthUser] = useState<AuthUserSummary | null>(() =>
+    isAppHydrated() ? loadCachedUser() : null,
+  );
+  const [hydrated, setHydrated] = useState(() => isAppHydrated());
   useEffect(() => {
     setAuthUser(loadCachedUser());
     setHydrated(true);
@@ -258,7 +261,7 @@ export function MobileHeader() {
     window.addEventListener(AUTH_EVENT, refresh);
     return () => window.removeEventListener(AUTH_EVENT, refresh);
   }, []);
-  return <header className="mobile-head"><Brand /><div style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: 'auto' }}>{hydrated ? (authUser ? <Link href="/profile/" aria-label="Account profile" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, background: '#202024', border: '1px solid #ffffff1a', fontSize: 12, color: '#fff' }}><img src={authUser.avatarUrl || 'https://bagelchat.ai/icons/logo-app.png'} alt="" width="18" height="18" style={{ borderRadius: '50%', objectFit: 'cover' }} /><span>{authUser.displayName}</span></Link> : <Link href="/login/" style={{ padding: '5px 10px', borderRadius: 999, background: '#4b36e6', color: '#fff', fontSize: 12, fontWeight: 600 }}>Sign In</Link>) : null}<Link className="search-trigger" style={{ marginLeft: 0 }} href="/search" aria-label="Search stories">⌕<span className="search-label">Search</span></Link></div></header>;
+  return <header className="mobile-head"><Brand /><div style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: 'auto' }}>{hydrated ? (authUser ? <Link href="/profile/" aria-label="Account profile" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, background: '#202024', border: '1px solid #ffffff1a', fontSize: 12, color: '#fff' }}><img src={authUser.avatarUrl || 'https://bagelchat.ai/icons/logo-app.png'} alt="" width="18" height="18" style={{ borderRadius: '50%', objectFit: 'cover' }} /><span>{authUser.displayName}</span></Link> : <Link href="/login/" style={{ padding: '5px 10px', borderRadius: 999, background: '#4b36e6', color: '#fff', fontSize: 12, fontWeight: 600 }}>Sign In</Link>) : null}<Link className="search-trigger" style={{ marginLeft: 0 }} href="/search/" aria-label="Search stories">⌕<span className="search-label">Search</span></Link></div></header>;
 }
 
 export default function SiteShell({ children }: { children: ReactNode }) {
@@ -325,6 +328,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
     };
 
     // Hydrate cache sinkron terlebih dahulu agar tidak berkedip Guest Mode / No chats yet
+    markAppHydrated();
     setAuthUser(loadCachedUser());
     refreshChats();
     refreshPref();
@@ -429,7 +433,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
       <div className="rail-chats">
         <div className="rail-chats-title">
           <span className="rail-chats-head"><span className="symbol" aria-hidden="true">◌</span><span>{ui(lang, 'chat')}</span></span>
-          <Link href="/story-sessions">{ui(lang, 'seeAll')}</Link>
+          <Link href="/story-sessions/">{ui(lang, 'seeAll')}</Link>
         </div>
         {!hydrated ? (
           <span className="rail-chats-empty" style={{ opacity: 0.45 }}>{ui(lang, 'loading')}</span>
@@ -467,23 +471,23 @@ export default function SiteShell({ children }: { children: ReactNode }) {
         {!hydrated ? (
           <div className="nav-link" style={{ opacity: 0.45 }}><span className="symbol">○</span><span className="nav-label">Profile</span></div>
         ) : authUser ? (
-          <Link className="nav-link" href="/profile" aria-current={path === '/profile' ? 'page' : undefined} title={authUser.email}>
+          <Link className="nav-link" href="/profile/" aria-current={path === '/profile' ? 'page' : undefined} title={authUser.email}>
             <img src={authUser.avatarUrl || 'https://bagelchat.ai/icons/logo-app.png'} alt="" width="22" height="22" style={{ borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
             <span className="nav-label" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{authUser.displayName}</span>
             <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#22c55e', flexShrink: 0 }} title="Cloud Sync ON" />
           </Link>
         ) : (
-          <Link className="nav-link" href="/profile" aria-current={path === '/profile' ? 'page' : undefined}>
+          <Link className="nav-link" href="/profile/" aria-current={path === '/profile' ? 'page' : undefined}>
             <span className="symbol">○</span>
             <span className="nav-label">{ui(lang, 'profile')}</span>
           </Link>
         )}
       </div>
     </header>
-    <aside className={`tablet-rail${tabletExpanded ? ' expanded' : ''}`} role="complementary"><Brand /><button className="sidebar-toggle tablet-sidebar-toggle" type="button" aria-label={tabletExpanded ? 'Collapse sidebar' : 'Expand sidebar'} onClick={() => setTabletExpanded((current) => !current)}>{tabletExpanded ? '‹' : '›'}</button><Links compact lang={lang} /><div className="rail-bottom">{hydrated && !authUser && <Link className="nav-link" href="/login" aria-current={path === '/login' ? 'page' : undefined}><span className="symbol" aria-hidden="true">↗</span><span className="nav-label">{ui(lang, 'signIn')}</span></Link>}<Link className="nav-link" href="/profile" aria-current={path === '/profile' ? 'page' : undefined}><span className="symbol">○</span><span className="nav-label">{ui(lang, 'profile')}</span></Link></div></aside>
+    <aside className={`tablet-rail${tabletExpanded ? ' expanded' : ''}`} role="complementary"><Brand /><button className="sidebar-toggle tablet-sidebar-toggle" type="button" aria-label={tabletExpanded ? 'Collapse sidebar' : 'Expand sidebar'} onClick={() => setTabletExpanded((current) => !current)}>{tabletExpanded ? '‹' : '›'}</button><Links compact lang={lang} /><div className="rail-bottom">{hydrated && !authUser && <Link className="nav-link" href="/login/" aria-current={path === '/login' ? 'page' : undefined}><span className="symbol" aria-hidden="true">↗</span><span className="nav-label">{ui(lang, 'signIn')}</span></Link>}<Link className="nav-link" href="/profile/" aria-current={path === '/profile' ? 'page' : undefined}><span className="symbol">○</span><span className="nav-label">{ui(lang, 'profile')}</span></Link></div></aside>
     {path !== '/' && <MobileHeader />}
     <div className="main" role="main">{path === '/' && <DiscoveryBar />}{children}</div>
-    <nav className="bottom-nav" aria-label="Main navigation" role="navigation"><div className="bottom-inner">{routeMeta.map((item) => <Link key={item.href} href={item.href} className="nav-link" aria-current={path === item.href ? 'page' : undefined}><span className="symbol" aria-hidden="true">{item.icon}</span><span className="nav-label">{ui(lang, item.key)}</span></Link>)}</div></nav>
+    <nav className="bottom-nav" aria-label="Main navigation" role="navigation"><div className="bottom-inner">{routeMeta.map((item) => <Link key={item.href} href={item.href} className="nav-link" aria-current={path === normalizePath(item.href) ? 'page' : undefined}><span className="symbol" aria-hidden="true">{item.icon}</span><span className="nav-label">{ui(lang, item.key)}</span></Link>)}</div></nav>
     {modal && <div className="backdrop" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) setModal(false); }}><section className="dialog" role="dialog" aria-modal="true" aria-labelledby="preference-title"><div className="dialog-body"><button className="sheet-grip" onClick={() => setModal(false)} aria-label="Close preferences" /><span className="eyebrow">Personalized story setup</span><h2 id="preference-title">What stories should we recommend?</h2><p className="muted" style={{ margin: 0 }}>You can easily change this from your profile.</p><div className="options">{recommendations.map((item, index) => <button key={item.name} className="option" aria-pressed={preference === index} onClick={() => setPreference(index as StoryPreference)}><span className="avatar">{item.image ? <img src={item.image} alt="" width="54" height="54" /> : item.mark}</span><span className="option-copy"><small>{item.tag}</small>{item.name}</span>{preference === index && <span aria-hidden="true">✓</span>}</button>)}</div><div className="dialog-actions"><button className="primary" disabled={savingPref} onClick={async () => { setSavingPref(true); const latest = loadAiSettings(); await saveAiSettings({ ...latest, storyPreference: preference }); setSavingPref(false); setModal(false); sessionStorage.setItem('story-shelf-preference-set', 'true'); window.dispatchEvent(new CustomEvent('site-notice', { detail: `Story preference: ${STORY_PREFERENCE_LABELS[preference]}` })); }}>{savingPref ? 'Saving...' : 'Done'}</button></div></div></section></div>}
     {previewStory && (() => {
       const previewDesc = localizeStoryDescription(previewStory.title, previewStory.description, lang);
