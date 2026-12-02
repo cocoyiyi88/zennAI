@@ -312,6 +312,10 @@ export default function StorySessionsPage() {
         setLeftRailHidden(detail.hidden);
       }
     };
+    const onOpenCreator = () => {
+      setNewChatTab('create');
+      setActiveModal('newChat');
+    };
     const handleGlobalClick = () => setOpenMenuMsgId(null);
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -331,6 +335,7 @@ export default function StorySessionsPage() {
     window.addEventListener(AUTH_EVENT, refreshAuth);
     window.addEventListener('zenn-open-session', openSessionEvent);
     window.addEventListener('zenn-left-rail-state', onLeftRailState);
+    window.addEventListener('zenn-open-creator', onOpenCreator);
     window.dispatchEvent(new CustomEvent('zenn-request-left-rail-state'));
     window.addEventListener('click', handleGlobalClick);
     window.addEventListener('keydown', handleEsc);
@@ -340,6 +345,7 @@ export default function StorySessionsPage() {
       window.removeEventListener(AUTH_EVENT, refreshAuth);
       window.removeEventListener('zenn-open-session', openSessionEvent);
       window.removeEventListener('zenn-left-rail-state', onLeftRailState);
+      window.removeEventListener('zenn-open-creator', onOpenCreator);
       window.removeEventListener('click', handleGlobalClick);
       window.removeEventListener('keydown', handleEsc);
     };
@@ -816,6 +822,18 @@ export default function StorySessionsPage() {
                   </div>
                 </div>
                 <div className={styles.headerRight}>
+                  <button
+                    type="button"
+                    className={styles.headerIconBtn}
+                    aria-label={ui(lang, 'createOwnStory')}
+                    title={ui(lang, 'createOwnStory')}
+                    onClick={() => {
+                      setNewChatTab('create');
+                      setActiveModal('newChat');
+                    }}
+                  >
+                    +
+                  </button>
                   <button
                     type="button"
                     className={`${styles.headerIconBtn} ${chatSearchOpen ? styles.headerIconBtnActive : ''}`}
@@ -1384,6 +1402,21 @@ export default function StorySessionsPage() {
                   type="button"
                   className={styles.sidebarMenuRow}
                   onClick={() => {
+                    setNewChatTab('create');
+                    setActiveModal('newChat');
+                  }}
+                >
+                  <span className={styles.sidebarRowLeft}>
+                    <span aria-hidden="true">✨</span>
+                    <span>{ui(lang, 'createOwnStory')}</span>
+                  </span>
+                  <span className={styles.sidebarChevron}>›</span>
+                </button>
+
+                <button
+                  type="button"
+                  className={styles.sidebarMenuRow}
+                  onClick={() => {
                     setNewChatTab('restart');
                     setActiveModal('newChat');
                   }}
@@ -1701,7 +1734,7 @@ export default function StorySessionsPage() {
         >
           <section className={styles.modalCard} role="dialog" aria-modal="true">
             <div className={styles.modalHead}>
-              <h2>Start new chat</h2>
+              <h2>{newChatTab === 'create' ? ui(lang, 'createOwnStory') : ui(lang, 'startNewChat')}</h2>
               <button type="button" className={styles.modalClose} onClick={() => setActiveModal(null)}>
                 ×
               </button>
@@ -1711,17 +1744,17 @@ export default function StorySessionsPage() {
               <div className={styles.segmented}>
                 <button
                   type="button"
-                  className={`${styles.segBtn} ${newChatTab === 'restart' ? styles.segBtnActive : ''}`}
-                  onClick={() => setNewChatTab('restart')}
-                >
-                  Restart current story
-                </button>
-                <button
-                  type="button"
                   className={`${styles.segBtn} ${newChatTab === 'create' ? styles.segBtnActive : ''}`}
                   onClick={() => setNewChatTab('create')}
                 >
-                  Create custom story
+                  {ui(lang, 'createOwnStory')}
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.segBtn} ${newChatTab === 'restart' ? styles.segBtnActive : ''}`}
+                  onClick={() => setNewChatTab('restart')}
+                >
+                  {ui(lang, 'restartCurrentStory')}
                 </button>
               </div>
             )}
@@ -1733,7 +1766,7 @@ export default function StorySessionsPage() {
                 </p>
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
                   <button type="button" className={styles.btnGhost} onClick={() => setActiveModal(null)}>
-                    Cancel
+                    {ui(lang, 'cancel')}
                   </button>
                   <button type="button" className={styles.btnPrimary} disabled={busy} onClick={() => void handleRestartStory()}>
                     Reset &amp; Start Fresh
@@ -1743,7 +1776,7 @@ export default function StorySessionsPage() {
             ) : (
               <form style={{ display: 'grid', gap: 12 }} onSubmit={handleCreateCustom}>
                 <div className={styles.field}>
-                  <label htmlFor="new-story-title">Story title</label>
+                  <label htmlFor="new-story-title">{ui(lang, 'storyTitleLabel')}</label>
                   <input
                     id="new-story-title"
                     className={styles.fieldInput}
@@ -1754,7 +1787,7 @@ export default function StorySessionsPage() {
                   />
                 </div>
                 <div className={styles.field}>
-                  <label htmlFor="new-story-desc">Premise</label>
+                  <label htmlFor="new-story-desc">{ui(lang, 'premiseLabel')}</label>
                   <input
                     id="new-story-desc"
                     className={styles.fieldInput}
@@ -1764,7 +1797,7 @@ export default function StorySessionsPage() {
                   />
                 </div>
                 <div className={styles.field}>
-                  <label htmlFor="new-story-prompt">Character traits / world rules (optional)</label>
+                  <label htmlFor="new-story-prompt">{ui(lang, 'worldRulesLabel')}</label>
                   <textarea
                     id="new-story-prompt"
                     className={styles.fieldInput}
@@ -1776,10 +1809,10 @@ export default function StorySessionsPage() {
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
                   <button type="button" className={styles.btnGhost} onClick={() => setActiveModal(null)}>
-                    Cancel
+                    {ui(lang, 'cancel')}
                   </button>
                   <button type="submit" className={styles.btnPrimary} disabled={busy}>
-                    Generate Cover &amp; Start
+                    {ui(lang, 'generateAndStart')}
                   </button>
                 </div>
               </form>

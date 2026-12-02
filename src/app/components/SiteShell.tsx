@@ -56,7 +56,35 @@ function Brand() {
 function Links({ compact = false, lang }: { compact?: boolean; lang: string }) {
   const path = normalizePath(usePathname());
   const visibleRoutes = compact ? routeMeta.slice(0, 3) : routeMeta.slice(0, 2);
-  return <nav className="rail-links" aria-label="Main navigation">{visibleRoutes.map((item) => { const target = normalizePath(item.href); return <Link key={item.href} href={item.href} className="nav-link" aria-current={path === target ? 'page' : undefined}><span className="symbol" aria-hidden="true">{item.icon}</span><span className="nav-label">{ui(lang, item.key)}</span>{target === '/store' && path !== '/store' && <span className="store-offer">{ui(lang, 'offer')}</span>}</Link>; })}</nav>;
+  const homeRoute = visibleRoutes[0];
+  const restRoutes = visibleRoutes.slice(1);
+  const homeTarget = normalizePath(homeRoute.href);
+  return (
+    <nav className="rail-links" aria-label="Main navigation">
+      <Link key={homeRoute.href} href={homeRoute.href} className="nav-link" aria-current={path === homeTarget ? 'page' : undefined}>
+        <span className="symbol" aria-hidden="true">{homeRoute.icon}</span>
+        <span className="nav-label">{ui(lang, homeRoute.key)}</span>
+      </Link>
+      <Link
+        href="/story-sessions/?creator=1"
+        className="nav-link"
+        onClick={() => window.dispatchEvent(new CustomEvent('zenn-open-creator'))}
+      >
+        <span className="symbol" aria-hidden="true">+</span>
+        <span className="nav-label">{ui(lang, 'createStory')}</span>
+      </Link>
+      {restRoutes.map((item) => {
+        const target = normalizePath(item.href);
+        return (
+          <Link key={item.href} href={item.href} className="nav-link" aria-current={path === target ? 'page' : undefined}>
+            <span className="symbol" aria-hidden="true">{item.icon}</span>
+            <span className="nav-label">{ui(lang, item.key)}</span>
+            {target === '/store' && path !== '/store' && <span className="store-offer">{ui(lang, 'offer')}</span>}
+          </Link>
+        );
+      })}
+    </nav>
+  );
 }
 const TRENDING_SEARCHES = [
   'Fantasy',
