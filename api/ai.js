@@ -62,7 +62,7 @@ function buildGeminiBody(finalMessages) {
     contents,
     generationConfig: {
       temperature: 0.85,
-      maxOutputTokens: 1200,
+      maxOutputTokens: 1600,
       responseMimeType: "application/json",
     },
   };
@@ -97,7 +97,7 @@ async function callOpenRouter(apiKey, model, finalMessages) {
     model,
     messages: finalMessages,
     temperature: 0.85,
-    max_tokens: 1200,
+    max_tokens: 1600,
     response_format: { type: "json_object" },
   };
 

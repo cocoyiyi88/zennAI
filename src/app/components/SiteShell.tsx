@@ -8,6 +8,7 @@ import {
   type Story,
 } from './StoryCatalog';
 import {
+  formatRelativeTime,
   loadAiSettings,
   loadSessions,
   saveAiSettings,
@@ -90,6 +91,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
   const [desktopCollapsed, setDesktopCollapsed] = useState(false);
   const [tabletExpanded, setTabletExpanded] = useState(false);
   const [recentChats, setRecentChats] = useState<StorySession[]>([]);
+  const [activeSessionId, setActiveSessionId] = useState<string>('');
   const [authUser, setAuthUser] = useState<AuthUserSummary | null>(null);
   const lastSyncedUidRef = useRef<string | null>(null);
 
@@ -98,7 +100,22 @@ export default function SiteShell({ children }: { children: ReactNode }) {
   }, [path]);
 
   useEffect(() => {
-    const refreshChats = () => setRecentChats(loadSessions().slice(0, 4));
+    const refreshChats = () => {
+      const all = loadSessions();
+      const sorted = [...all].sort((a, b) => {
+        if (Boolean(b.favorite) !== Boolean(a.favorite)) return b.favorite ? 1 : -1;
+        return b.updatedAt - a.updatedAt;
+      });
+      setRecentChats(sorted.slice(0, 6));
+      if (typeof window !== 'undefined' && normalizePath(window.location.pathname) === '/story-sessions') {
+        const qId = new URLSearchParams(window.location.search).get('id');
+        if (qId) {
+          setActiveSessionId(qId);
+        } else if (sorted[0]) {
+          setActiveSessionId((prev) => prev || sorted[0].id);
+        }
+      }
+    };
     const applyTheme = (themePref: 'system' | 'light' | 'dark') => {
       if (typeof document === 'undefined') return;
       const resolved =
@@ -149,6 +166,10 @@ export default function SiteShell({ children }: { children: ReactNode }) {
         setPreviewStory(null);
       }
     };
+    const onActiveSession = (event: Event) => {
+      const sid = (event as CustomEvent<string>).detail;
+      if (typeof sid === 'string') setActiveSessionId(sid);
+    };
     window.addEventListener('open-preferences', open);
     window.addEventListener(STORY_PREVIEW_EVENT, openPreview);
     window.addEventListener('site-notice', toast);
@@ -156,6 +177,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
     window.addEventListener(SESSIONS_EVENT, refreshChats);
     window.addEventListener(SETTINGS_EVENT, refreshPref);
     window.addEventListener(AUTH_EVENT, refreshAuth);
+    window.addEventListener('zenn-active-session', onActiveSession);
     window.addEventListener('storage', refreshChats);
 
     const client = getSupabaseClient();
@@ -180,6 +202,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
       window.removeEventListener(SESSIONS_EVENT, refreshChats);
       window.removeEventListener(SETTINGS_EVENT, refreshPref);
       window.removeEventListener(AUTH_EVENT, refreshAuth);
+      window.removeEventListener('zenn-active-session', onActiveSession);
       window.removeEventListener('storage', refreshChats);
       authSub?.data.subscription.unsubscribe();
     };
@@ -190,35 +213,39 @@ export default function SiteShell({ children }: { children: ReactNode }) {
       <button className="sidebar-toggle desktop-sidebar-toggle" type="button" aria-label={desktopCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} onClick={() => setDesktopCollapsed((current) => !current)}>{desktopCollapsed ? '›' : '‹'}</button>
       <Links />
       <div className="rail-chats">
-        <div className="rail-chats-title"><span>◌ &nbsp; Chat</span><Link href="/story-sessions">See all</Link></div>
+        <div className="rail-chats-title">
+          <span className="rail-chats-head"><span className="symbol" aria-hidden="true">◌</span><span>Chat</span></span>
+          <Link href="/story-sessions">See all</Link>
+        </div>
         {!hydrated ? (
-          <span style={{ opacity: 0.45 }}>Loading...</span>
+          <span className="rail-chats-empty" style={{ opacity: 0.45 }}>Loading...</span>
         ) : recentChats.length === 0 ? (
-          <span>No chats yet</span>
+          <span className="rail-chats-empty">No chats yet</span>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}>
-            {recentChats.map((s) => (
-              <Link
-                key={s.id}
-                href={`/story-sessions/?id=${encodeURIComponent(s.id)}`}
-                onClick={() => window.dispatchEvent(new CustomEvent<string>('zenn-open-session', { detail: s.id }))}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  padding: '6px 8px',
-                  borderRadius: 8,
-                  background: '#ffffff0a',
-                  color: '#fff',
-                  fontSize: 12,
-                  textDecoration: 'none',
-                  overflow: 'hidden',
-                }}
-              >
-                <img src={s.coverImage} alt="" width="24" height="24" style={{ borderRadius: 6, objectFit: 'cover', flexShrink: 0 }} />
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.title}</span>
-              </Link>
-            ))}
+          <div className="rail-chat-list">
+            {recentChats.map((s) => {
+              const isActive = path === '/story-sessions' && activeSessionId === s.id;
+              return (
+                <Link
+                  key={s.id}
+                  href={`/story-sessions/?id=${encodeURIComponent(s.id)}`}
+                  className={`rail-chat-item${isActive ? ' active' : ''}`}
+                  onClick={() => {
+                    setActiveSessionId(s.id);
+                    window.dispatchEvent(new CustomEvent<string>('zenn-open-session', { detail: s.id }));
+                  }}
+                >
+                  <img className="rail-chat-avatar" src={s.coverImage} alt="" width="34" height="34" />
+                  <span className="rail-chat-meta">
+                    <span className="rail-chat-title">
+                      <span className="rail-chat-title-text">{s.title}</span>
+                      {s.favorite && <span className="rail-chat-fav" aria-label="Favorite">★</span>}
+                    </span>
+                    <span className="rail-chat-time">{formatRelativeTime(s.updatedAt)}</span>
+                  </span>
+                </Link>
+              );
+            })}
           </div>
         )}
       </div>

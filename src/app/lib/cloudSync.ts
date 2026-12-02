@@ -244,11 +244,12 @@ export async function syncCloudOnLogin(): Promise<{
         const useLocal =
           local.updatedAt > cloud.updatedAt ||
           (local.updatedAt === cloud.updatedAt && local.messages.length > cloud.messages.length);
+        const fav = local.favorite ?? false;
         if (useLocal) {
-          merged.push(local);
+          merged.push({ ...local, favorite: fav });
           toUpload.push(local);
         } else {
-          merged.push(cloud);
+          merged.push({ ...cloud, favorite: fav });
         }
       } else if (local) {
         merged.push(local);

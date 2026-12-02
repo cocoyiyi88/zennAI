@@ -93,10 +93,33 @@ export function buildPersonaSummary(profile: ChatProfile): string {
   return parts.join('; ') || 'Cerdik, tenang, dan penuh rasa ingin tahu';
 }
 
+export type DialogueLine = {
+  speaker: string;
+  text: string;
+};
+
+export type StatusCharacter = {
+  emoji?: string;
+  name: string;
+  stage: string;
+  affection: number;
+  action: string;
+  outfit: string;
+  schedule: string;
+};
+
+export type StatusCardData = {
+  characters: StatusCharacter[];
+  environment?: string[];
+};
+
 export type ChatMessage = {
   id: string;
   role: 'user' | 'assistant';
   text: string;
+  narration?: string;
+  dialogues?: DialogueLine[];
+  statusCard?: StatusCardData;
   imageUrl?: string;
   imagePrompt?: string;
   suggestions?: string[];
@@ -114,6 +137,7 @@ export type StorySession = {
   messages: ChatMessage[];
   turns: number;
   affection: number;
+  favorite?: boolean;
   updatedAt: number;
 };
 
@@ -269,7 +293,58 @@ export function makeSessionId(title: string): string {
   return `story-${slug || 'custom'}`;
 }
 
-function extractJsonObject(raw: string): { reply?: string; suggestions?: unknown; image?: string } | null {
+export function formatRelativeTime(ts: number): string {
+  if (!ts || !Number.isFinite(ts)) return 'just now';
+  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (diffSec < 60) return 'just now';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay < 7) return `${diffDay}d ago`;
+  if (diffDay < 30) return `${Math.floor(diffDay / 7)}w ago`;
+  if (diffDay < 60) return 'last mo.';
+  const diffMo = Math.floor(diffDay / 30);
+  if (diffMo < 12) return `${diffMo}mo ago`;
+  return `${Math.floor(diffMo / 12)}y ago`;
+}
+
+export function formatMessageDate(ts: number): string {
+  if (!ts || !Number.isFinite(ts)) return '';
+  try {
+    const d = new Date(ts);
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  } catch {
+    return '';
+  }
+}
+
+export function parseLegacyMessage(msg: ChatMessage): { narration: string; dialogues: DialogueLine[] } {
+  if (msg.narration !== undefined || (Array.isArray(msg.dialogues) && msg.dialogues.length > 0)) {
+    return {
+      narration: (msg.narration || '').trim(),
+      dialogues: Array.isArray(msg.dialogues) ? msg.dialogues : [],
+    };
+  }
+  const lines = (msg.text || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const narrationParts: string[] = [];
+  const dialogues: DialogueLine[] = [];
+  for (const line of lines) {
+    const m = line.match(/^([A-Za-zÀ-ÿ0-9 _.'-]{2,28}):\s*[“"]?(.+?)[”"]?$/);
+    if (m) {
+      dialogues.push({ speaker: m[1].trim(), text: m[2].trim() });
+    } else {
+      narrationParts.push(line);
+    }
+  }
+  return {
+    narration: narrationParts.join('\n\n'),
+    dialogues,
+  };
+}
+
+function extractJsonObject(raw: string): Record<string, unknown> | null {
   const trimmed = raw.trim();
   const candidates = [trimmed];
   const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
@@ -282,12 +357,52 @@ function extractJsonObject(raw: string): { reply?: string; suggestions?: unknown
   for (const c of candidates) {
     try {
       const obj = JSON.parse(c);
-      if (obj && typeof obj === 'object') return obj as { reply?: string; suggestions?: unknown; image?: string };
+      if (obj && typeof obj === 'object' && !Array.isArray(obj)) return obj as Record<string, unknown>;
     } catch {
       // try next candidate
     }
   }
   return null;
+}
+
+function sanitizeStatusCard(rawCard: unknown, fallbackTitle: string, fallbackAffection: number): StatusCardData | undefined {
+  if (!rawCard || typeof rawCard !== 'object') return undefined;
+  const obj = rawCard as Record<string, unknown>;
+  const rawChars = Array.isArray(obj.characters) ? obj.characters : [];
+  const characters: StatusCharacter[] = rawChars
+    .filter((c): c is Record<string, unknown> => Boolean(c && typeof c === 'object'))
+    .slice(0, 3)
+    .map((c) => {
+      const aff = typeof c.affection === 'number' && Number.isFinite(c.affection)
+        ? Math.max(0, Math.min(100, Math.round(c.affection)))
+        : fallbackAffection;
+      return {
+        emoji: typeof c.emoji === 'string' && c.emoji.trim() ? c.emoji.trim().slice(0, 4) : '💜',
+        name: typeof c.name === 'string' && c.name.trim() ? c.name.trim() : fallbackTitle.slice(0, 24),
+        stage: typeof c.stage === 'string' && c.stage.trim() ? c.stage.trim() : 'Stage 1: Wary',
+        affection: aff,
+        action: typeof c.action === 'string' && c.action.trim() ? c.action.trim() : 'Watching your next move',
+        outfit: typeof c.outfit === 'string' && c.outfit.trim() ? c.outfit.trim() : 'Signature outfit',
+        schedule: typeof c.schedule === 'string' && c.schedule.trim() ? c.schedule.trim() : 'Current scene',
+      };
+    });
+  if (characters.length === 0) return undefined;
+  const env = Array.isArray(obj.environment)
+    ? obj.environment.map((e) => String(e).trim()).filter(Boolean).slice(0, 4)
+    : undefined;
+  return { characters, environment: env && env.length > 0 ? env : undefined };
+}
+
+function sanitizeDialogues(rawDialogues: unknown): DialogueLine[] {
+  if (!Array.isArray(rawDialogues)) return [];
+  return rawDialogues
+    .filter((d): d is Record<string, unknown> => Boolean(d && typeof d === 'object'))
+    .map((d) => ({
+      speaker: typeof d.speaker === 'string' ? d.speaker.trim() : 'Character',
+      text: typeof d.text === 'string' ? d.text.replace(/^[“"]|[”"]$/g, '').trim() : '',
+    }))
+    .filter((d) => d.speaker && d.text)
+    .slice(0, 3);
 }
 
 function buildSystemPrompt(session: StorySession, settings: AiSettings): string {
@@ -312,19 +427,26 @@ function buildSystemPrompt(session: StorySession, settings: AiSettings): string 
     id: 'Bahasa Indonesia',
     ar: 'Arabic',
     vi: 'Vietnamese',
+    pt: 'Portuguese',
+    it: 'Italian',
+    ru: 'Russian',
+    hi: 'Hindi',
   };
-  const targetLang = langMap[settings.language] || 'Bahasa Indonesia';
+  const targetLang =
+    settings.language && settings.language !== 'system'
+      ? (langMap[settings.language] || getLanguageLabel(settings.language))
+      : 'English (or match the player language if they write in Indonesian)';
 
   return [
-    `Kamu adalah penutur & karakter utama dalam cerita interaktif berjudul "${session.title}".`,
+    `Kamu adalah penutur RPG interaktif gaya BagelChat untuk cerita "${session.title}".`,
     `Premis cerita: ${session.description}`,
     session.customPrompt ? `Catatan dunia/karakter: ${session.customPrompt}` : '',
-    `Pemain berperan sebagai "${playerName}" (${playerBio}).`,
-    `Tulis narasi orang kedua yang hidup, singkat (2-4 kalimat) disertai dialog karakter yang jelas dalam bahasa ${targetLang} yang natural.`,
-    'Berikan tepat 3 opsi tindakan singkat berikutnya untuk pemain (array "suggestions").',
-    'Sertakan juga 1 prompt ilustrasi adegan singkat dalam bahasa Inggris untuk AI image generator (field "image").',
+    `Pemain berperan sebagai "${playerName}" (${playerBio}). Saat ini skor afeksi dasar sekitar ${session.affection}%.`,
+    `Tulis semua narasi, dialog, pilihan, dan statusCard dalam bahasa ${targetLang} yang hidup dan natural (kecuali prompt gambar tetap bahasa Inggris).`,
+    'Format output WAJIB JSON valid SAJA tanpa teks tambahan di luar JSON:',
+    '{"narration":"<narasi adegan orang kedua 2-3 kalimat, boleh memakai *penekanan*>","dialogues":[{"speaker":"<Nama Karakter>","text":"<ucapan langsung tanpa tanda kutip luar>"}],"statusCard":{"characters":[{"emoji":"💜","name":"<Nama Karakter>","stage":"<mis. Stage 1: Wary>","affection":15,"action":"<aksi/ekspresi saat ini>","outfit":"<pakaian saat ini>","schedule":"<jadwal/agenda adegan>"}],"environment":["📍 Location: <tempat> · 🕒 <waktu>","✨ Mood: <suasana adegan>"]},"suggestions":["<opsi A>","<opsi B>","<opsi C>"],"image":"<english anime/webtoon scene prompt>"}',
+    'Sertakan 1-2 karakter di "dialogues" dan "statusCard.characters", tepat 3 item singkat di "suggestions".',
     policy,
-    'WAJIB balas HANYA JSON valid tanpa teks tambahan: {"reply":"<narasi & dialog>","suggestions":["<opsi A>","<opsi B>","<opsi C>"],"image":"<english scene prompt>"}',
   ]
     .filter(Boolean)
     .join('\n');
@@ -332,23 +454,53 @@ function buildSystemPrompt(session: StorySession, settings: AiSettings): string 
 
 function buildFallbackTurn(session: StorySession, userInput: string, reason?: string): {
   reply: string;
+  narration: string;
+  dialogues: DialogueLine[];
+  statusCard: StatusCardData;
   suggestions: string[];
   imagePrompt: string;
   isFallback: boolean;
 } {
   const isOpening = userInput.includes('Mulai adegan pembuka');
-  const reply = isOpening
-    ? `Lampu temaram menyorot sekeliling saat kisah "${session.title}" dimulai. "${session.description}" Seseorang menoleh ke arahmu dengan tatapan penuh arti, menunggu langkah pertamamu.`
-    : `Merespons tindakanmu ("${userInput.slice(0, 80)}"), suasana di sekitar "${session.title}" langsung berubah tegang. Karakter di hadapanmu mendekat setengah langkah lalu berkata pelan, "Pilihan yang menarik... lalu apa rencanamu setelah ini?"`;
+  const shortChar = session.title.split(/[:\-–]/)[0].trim().slice(0, 22) || 'Protagonist';
+  const narration = isOpening
+    ? `Lampu temaram menyorot ruangan saat kisah *${session.title}* dimulai. ${session.description} Seseorang menoleh ke arahmu dengan tatapan tajam, menunggu langkah pertamamu.`
+    : `Merespons tindakanmu (*"${userInput.slice(0, 72)}"*), atmosfer di sekitar langsung berubah tegang namun penuh rasa penasaran.`;
+
+  const dialogueLine = isOpening
+    ? `Jadi kamu orang yang baru datang itu? Ayo lihat seberapa berani dirimu menghadapi situasi ini.`
+    : `Pilihan yang menarik... Aku ingin tahu apa rencanamu setelah ini.`;
+
+  const dialogues: DialogueLine[] = [{ speaker: shortChar, text: dialogueLine }];
+  const statusCard: StatusCardData = {
+    characters: [
+      {
+        emoji: '💜',
+        name: shortChar,
+        stage: session.affection >= 60 ? 'Stage 3: Close' : session.affection >= 30 ? 'Stage 2: Curious' : 'Stage 1: Wary',
+        affection: session.affection ?? 15,
+        action: isOpening ? 'Observing you from across the room' : 'Leaning closer to hear your answer',
+        outfit: 'Casual stylish evening wear',
+        schedule: 'Evening encounter',
+      },
+    ],
+    environment: [
+      `📍 ${session.title} · 🕒 Night`,
+      reason ? `⚠️ Local fallback: ${reason}` : '✨ Tension rising',
+    ],
+  };
 
   return {
-    reply: reason ? `${reply}\n\n[Mode lokal aktif: ${reason}]` : reply,
+    reply: `${narration}\n\n${shortChar}: "${dialogueLine}"`,
+    narration,
+    dialogues,
+    statusCard,
     suggestions: [
       'Dekati dia dan tanyakan maksud ucapannya barusan',
       'Amati keadaan sekitar dulu sebelum mengambil sikap',
       'Balas dengan senyum tenang dan tantang balik',
     ],
-    imagePrompt: `dramatic webtoon illustration for ${session.title}, ${session.description}, cinematic moody lighting, detailed character portrait`,
+    imagePrompt: `dramatic webtoon illustration for ${session.title}, ${session.description}, cinematic moody lighting, detailed anime character portrait`,
     isFallback: true,
   };
 }
@@ -359,6 +511,9 @@ export async function generateStoryTurn(params: {
   settings: AiSettings;
 }): Promise<{
   reply: string;
+  narration?: string;
+  dialogues?: DialogueLine[];
+  statusCard?: StatusCardData;
   suggestions: string[];
   imagePrompt: string;
   imageUrl?: string;
@@ -369,7 +524,7 @@ export async function generateStoryTurn(params: {
   const sysPrompt = buildSystemPrompt(session, settings);
   const history = session.messages.slice(-10).map((m) => ({
     role: m.role,
-    content: m.role === 'assistant' ? m.text : m.text,
+    content: m.text,
   }));
   const messages = [
     { role: 'system', content: sysPrompt },
@@ -392,10 +547,10 @@ export async function generateStoryTurn(params: {
         method: 'POST',
         headers,
         body: JSON.stringify({
-          model: settings.model || 'openrouter/free',
+          model: settings.model || 'gemini-3-flash-preview',
           messages,
           temperature: 0.85,
-          max_tokens: 1000,
+          max_tokens: 1600,
         }),
       });
       if (!res.ok) {
@@ -412,7 +567,7 @@ export async function generateStoryTurn(params: {
         body: JSON.stringify({
           messages,
           safe: settings.safeMode,
-          model: settings.model || 'openrouter/free',
+          model: settings.model || 'gemini-3-flash-preview',
         }),
       });
       const data = (await res.json()) as { content?: string; model?: string; error?: string };
@@ -424,7 +579,22 @@ export async function generateStoryTurn(params: {
     }
 
     const parsed = extractJsonObject(rawContent);
-    const reply = (parsed?.reply && typeof parsed.reply === 'string' ? parsed.reply : rawContent).trim();
+    const narration =
+      parsed && typeof parsed.narration === 'string' && parsed.narration.trim()
+        ? parsed.narration.trim()
+        : parsed && typeof parsed.reply === 'string' && parsed.reply.trim()
+          ? parsed.reply.trim()
+          : !parsed
+            ? rawContent.trim()
+            : '';
+    const dialogues = sanitizeDialogues(parsed?.dialogues);
+    const statusCard = sanitizeStatusCard(parsed?.statusCard, session.title, session.affection);
+
+    const legacyReply =
+      parsed && typeof parsed.reply === 'string' && parsed.reply.trim()
+        ? parsed.reply.trim()
+        : [narration, ...dialogues.map((d) => `${d.speaker}: "${d.text}"`)].filter(Boolean).join('\n\n') || rawContent.trim();
+
     const rawSug = Array.isArray(parsed?.suggestions) ? parsed.suggestions : [];
     const suggestions = rawSug
       .map((item) => String(item).trim())
@@ -433,19 +603,22 @@ export async function generateStoryTurn(params: {
     while (suggestions.length < 3) {
       suggestions.push(
         suggestions.length === 0
-          ? 'Lanjutkan percakapan lebih dalam'
+          ? 'Continue the conversation calmly'
           : suggestions.length === 1
-            ? 'Ubah topik dan amati reaksinya'
-            : 'Ambil langkah berani sekarang',
+            ? 'Observe the room and gauge their reaction'
+            : 'Take a bold step closer',
       );
     }
     const imagePrompt =
-      parsed?.image && typeof parsed.image === 'string' && parsed.image.trim()
+      parsed && typeof parsed.image === 'string' && parsed.image.trim()
         ? parsed.image.trim()
         : `webtoon scene illustration for ${session.title}, dramatic lighting`;
 
     return {
-      reply,
+      reply: legacyReply,
+      narration: narration || undefined,
+      dialogues: dialogues.length > 0 ? dialogues : undefined,
+      statusCard,
       suggestions,
       imagePrompt,
       imageUrl: settings.imageGen ? pollinationsImageUrl(imagePrompt) : undefined,
