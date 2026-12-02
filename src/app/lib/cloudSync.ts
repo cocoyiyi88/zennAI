@@ -22,6 +22,7 @@ type ProfileRow = {
   model?: string | null;
   story_preference?: number | null;
   display_name?: string | null;
+  updated_at?: string | null;
 };
 
 type StorySessionRow = {
@@ -158,32 +159,47 @@ export async function syncCloudOnLogin(): Promise<{
     const summary = toUserSummary(authUser);
     const localSettings = loadAiSettings();
 
-    // 1. Sync profile / settings
+    // 1. Sync profile / settings (newest timestamp wins so local edits aren't overwritten by stale cloud)
     const { data: profileRow, error: profileErr } = await client
       .from('profiles')
-      .select('persona_name, persona_bio, safe_mode, image_gen, model, story_preference, display_name')
+      .select('persona_name, persona_bio, safe_mode, image_gen, model, story_preference, display_name, updated_at')
       .eq('id', uid)
       .maybeSingle();
 
     if (!profileErr && profileRow) {
       const row = profileRow as ProfileRow;
-      const rawModel = row.model?.trim() || '';
-      const isLegacyModel = !rawModel || rawModel === 'recursive/flint-v1.0:free';
-      const cloudPref = row.story_preference === 0 || row.story_preference === 1 || row.story_preference === 2
-        ? row.story_preference
-        : localSettings.storyPreference;
-      const mergedSettings: AiSettings = {
-        ...localSettings,
-        personaName: row.persona_name?.trim() || row.display_name?.trim() || localSettings.personaName,
-        personaBio: row.persona_bio?.trim() || localSettings.personaBio,
-        safeMode: typeof row.safe_mode === 'boolean' ? row.safe_mode : localSettings.safeMode,
-        imageGen: typeof row.image_gen === 'boolean' ? row.image_gen : localSettings.imageGen,
-        model: isLegacyModel ? DEFAULT_AI_SETTINGS.model : rawModel,
-        storyPreference: cloudPref,
-      };
-      saveAiSettingsLocalOnly(mergedSettings);
-      if (!row.persona_name || isLegacyModel) {
-        await pushSettingsToCloud(mergedSettings);
+      const cloudUpdatedMs = row.updated_at ? Date.parse(row.updated_at) || 0 : 0;
+      const localUpdatedMs = localSettings.updatedAt || 0;
+
+      if (localUpdatedMs > cloudUpdatedMs) {
+        const cleanLocal: AiSettings = {
+          ...localSettings,
+          model: !localSettings.model || localSettings.model === 'recursive/flint-v1.0:free'
+            ? DEFAULT_AI_SETTINGS.model
+            : localSettings.model,
+        };
+        saveAiSettingsLocalOnly(cleanLocal, true);
+        await pushSettingsToCloud(cleanLocal);
+      } else {
+        const rawModel = row.model?.trim() || '';
+        const isLegacyModel = !rawModel || rawModel === 'recursive/flint-v1.0:free';
+        const cloudPref = row.story_preference === 0 || row.story_preference === 1 || row.story_preference === 2
+          ? row.story_preference
+          : localSettings.storyPreference;
+        const mergedSettings: AiSettings = {
+          ...localSettings,
+          personaName: row.persona_name?.trim() || row.display_name?.trim() || localSettings.personaName,
+          personaBio: row.persona_bio?.trim() || localSettings.personaBio,
+          safeMode: typeof row.safe_mode === 'boolean' ? row.safe_mode : localSettings.safeMode,
+          imageGen: typeof row.image_gen === 'boolean' ? row.image_gen : localSettings.imageGen,
+          model: isLegacyModel ? DEFAULT_AI_SETTINGS.model : rawModel,
+          storyPreference: cloudPref,
+          updatedAt: cloudUpdatedMs || localUpdatedMs || Date.now(),
+        };
+        saveAiSettingsLocalOnly(mergedSettings, true);
+        if (!row.persona_name || isLegacyModel) {
+          await pushSettingsToCloud(mergedSettings);
+        }
       }
     } else if (!profileErr) {
       await pushSettingsToCloud({

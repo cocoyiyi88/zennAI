@@ -365,12 +365,12 @@ export const homeShelvesBody: HomeShelf[] = [
 
 export function getFilteredHeroSlides(pref: StoryPreference): HeroSlide[] {
   if (pref === 0) {
-    const filtered = heroSlides.filter((s) => s.audience !== 'male');
-    return filtered.length >= 3 ? filtered : heroSlides;
+    return heroSlides.filter((s) => s.audience !== 'male');
   }
   if (pref === 1) {
-    const filtered = heroSlides.filter((s) => s.audience !== 'female');
-    return filtered.length >= 3 ? filtered : heroSlides;
+    const maleFirst = [...heroSlides].filter((s) => s.audience === 'male');
+    const shared = heroSlides.filter((s) => s.audience === 'all');
+    return [...maleFirst, ...shared];
   }
   return heroSlides;
 }
@@ -385,17 +385,16 @@ function orderByIds(ids: string[], pool: HomeShelf[]): HomeShelf[] {
 export function getFilteredHomeShelves(pref: StoryPreference): { top: HomeShelf[]; body: HomeShelf[] } {
   if (pref === 0) {
     const allowed = ALL_HOME_SHELVES.filter((s) => s.audience === 'female' || s.audience === 'all');
-    const topIds = ['arrivals', 'crush-on-me'];
+    const topIds = ['arrivals', 'training-survival'];
     const bodyIds = [
-      'ultimate-harem',
-      'harsh-soft',
       'limited-promo',
-      'next-door',
-      'training-survival',
+      'harsh-soft',
       'steady-sellers',
+      'ultimate-harem',
+      'next-door',
+      'crush-on-me',
       'strategy-fantasy',
       'cinematic',
-      'new-and-hot',
     ];
     return {
       top: orderByIds(topIds, allowed),
@@ -404,22 +403,17 @@ export function getFilteredHomeShelves(pref: StoryPreference): { top: HomeShelf[
   }
   if (pref === 1) {
     const allowed = ALL_HOME_SHELVES.filter((s) => s.audience === 'male' || s.audience === 'all');
-    const topIds = ['new-and-hot', 'dangerous'];
+    const topIds = ['new-and-hot', 'editor-spotlight'];
     const bodyIds = [
-      'bad-boy',
-      'editor-spotlight',
-      'taebeom-gu',
-      'younger-bolder',
-      'hottest-guys',
-      'off-the-field',
-      'fantasy-romance',
+      'dangerous',
       'too-many-choices',
+      'taebeom-gu',
+      'bad-boy',
+      'younger-bolder',
+      'off-the-field',
+      'hottest-guys',
+      'fantasy-romance',
       'feel-the-same',
-      'training-survival',
-      'strategy-fantasy',
-      'cinematic',
-      'steady-sellers',
-      'arrivals',
     ];
     return {
       top: orderByIds(topIds, allowed),
@@ -427,6 +421,14 @@ export function getFilteredHomeShelves(pref: StoryPreference): { top: HomeShelf[
     };
   }
   return { top: homeShelvesTop, body: homeShelvesBody };
+}
+
+export const STORY_PREVIEW_EVENT = 'open-story-preview';
+
+export function openStoryPreview(story: Story): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent<Story>(STORY_PREVIEW_EVENT, { detail: story }));
+  }
 }
 
 export const allStories: Story[] = [
@@ -438,7 +440,16 @@ export const allStories: Story[] = [
 export function StoryCard({ story }: { story: Story }) {
   const sessionHref = `/story-sessions/?title=${encodeURIComponent(story.title)}&desc=${encodeURIComponent(story.description)}&image=${encodeURIComponent(story.image)}`;
   return (
-    <a className="card" href={sessionHref}>
+    <a
+      className="card"
+      href={sessionHref}
+      onClick={(e) => {
+        if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+          e.preventDefault();
+          openStoryPreview(story);
+        }
+      }}
+    >
       <div className="cover">
         <img src={story.image} alt={story.title} width="320" height="480" loading="lazy" />
         {story.stats && (
@@ -503,6 +514,12 @@ export function StorySection({
               key={`${story.title}-${index}`}
               className={`feature${story.capturedCard ? ' captured' : ''}`}
               href={`/story-sessions/?title=${encodeURIComponent(story.title)}&desc=${encodeURIComponent(story.description)}&image=${encodeURIComponent(story.image)}`}
+              onClick={(e) => {
+                if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                  e.preventDefault();
+                  openStoryPreview(story);
+                }
+              }}
             >
               <img src={story.image} alt={story.title} width="320" height="480" loading="lazy" />
               {story.stats && (

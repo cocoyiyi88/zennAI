@@ -1,10 +1,20 @@
 'use client';
 
-import { useState } from 'react';
-import type { Story } from '../../components/StoryCatalog';
-import { StoryCard } from '../../components/StoryCatalog';
+import { useEffect, useState } from 'react';
+import {
+  allStories,
+  type Story,
+  StoryCard,
+} from '../../components/StoryCatalog';
 import { DiscoveryBar } from '../../components/SiteShell';
 import { featuredRankingImage, homeCoverImages, rankingCoverImages } from '../../components/storyAssets';
+import {
+  DEFAULT_AI_SETTINGS,
+  loadAiSettings,
+  SETTINGS_EVENT,
+  STORY_PREFERENCE_LABELS,
+  type StoryPreference,
+} from '../../lib/storyEngine';
 import styles from './Discovery.module.css';
 
 const stories: Array<[string, string]> = [
@@ -48,16 +58,6 @@ const stories: Array<[string, string]> = [
   ['[BL] Hyunjae Moon', 'How much for that pride of yours?'],
   ['Taeheon Joo', '“Just once. Just let me drink a little. Please give me permission.”'],
   ['My Dragon Husband Imprinted on the Wrong Girl', '“Do not misunderstand. I deliberately chose an empty vessel.”'],
-  ['Jungkook Choi', 'The dependable older man next door you can trust.'],
-  ['Gitae Beom', "Secretary to My Best Friend's Ex"],
-  ['[BL] Hyeokju Moon', 'I posed as a girl online and accidentally revealed my secret.'],
-  ['My Husband Changed After the Divorce', "Divorce? Don’t be ridiculous. Where are you going?"],
-  ['Geontae Ma', "What are you staring at? Like there’s something on my face?"],
-  ['The Captain Who Hates Only Me', 'My captain, who singled me out, is impossible to understand.'],
-  ['My Chubby Champion Girlfriend', 'Help her cut weight, or love every extra pound.'],
-  ['Living with My Sassy American Step-sister', 'A gentle giant with zero dating experience.'],
-  ["My 200lb Girlfriend's Diet", 'Will you help her lose weight, or fatten her up?'],
-  ['The Madam Who Came Alone', 'Three days without her husband, private life begins.'],
 ];
 
 const rankingCounts: Array<[string, string]> = [
@@ -69,43 +69,61 @@ const rankingCounts: Array<[string, string]> = [
   ['155', '3.6K'], ['226', '2.1K'], ['247', '1.8K'], ['27', '2.5K'], ['148', '2.5K'],
   ['120', '3.4K'], ['354', '1.8K'], ['441', '1.4K'], ['92', '1.9K'], ['617', '2.2K'],
   ['395', '1.8K'], ['200', '1.3K'], ['99', '1.6K'], ['26', '1.8K'], ['28', '1.3K'],
-  ['228', '1.2K'], ['249', '1.2K'], ['122', '2.3K'], ['30', '1.2K'], ['141', '727'],
-  ['40', '1.2K'], ['27', '2.7K'], ['30', '2.1K'], ['30', '975'], ['30', '1.8K'],
 ];
 
 const rankingTags: string[][] = [
-  ['Dating Show', 'Swimming Pool', 'Harem'], ['Childhood Friends', 'Drama', 'Slice of Life'], ['Brat', 'Dating Show'],
-  ['Childhood Friends', 'Unrequited Love', 'Friends'], ['Sim', 'Comedy', 'Slice of Life'], ['Romance', 'SeaStars', 'Mature'],
-  ['Thriller', 'Harem', 'Survival'], ['Childhood Friends', 'Neighbors', 'Flirtatious Male Lead'], ['Openworld', 'Slice of Life', 'Romance'],
-  ['Fantasy', 'Openworld', 'Coming of Age'], ['Flirtatious Male Lead', 'Sweet Male Lead'], ['College', 'College Student', 'EnemiesToLovers'],
-  ['Dating Show', 'Military'], ['Dating Show', 'Transmigration', 'EnemiesToLovers'], ['BL', 'EnemiesToLovers', 'Power Struggle'],
-  ['SeaStars', 'Older Woman', 'Romance'], ['Blind Date', 'Romance'], ['Survival', 'Battle', 'Sim'],
-  ['Military', 'Military Uniform', 'Hierarchical Relationship'], ['Cohabitation', 'Forbidden Love'], ['Dating Show', 'Older Man', 'Experienced Male Lead'],
-  ['EnemiesToLovers', 'Second Chance', 'Love-Hate'], ['Dating Show', 'Past-Life'], ['Survival', 'Battle'],
-  ['Older Man', 'Forbidden Love', 'Neighbors'], ['CEO', 'Boss'], ['BL', 'Mafia'], ['Husband and Wife', 'Contract Relationship'],
-  ['Broad Shoulders', 'Flirtatious Male Lead'], ['Military', 'Hierarchical Relationship'], ['Cohabitation', 'EstablishedRelationship'],
-  ['Forbidden Love', 'Doomed Relationship'], ['Romance', 'Openworld', 'Dating Show'], ['Older Man', 'Mafia', 'Mystery'],
-  ['Younger Male', 'Tsundere'], ['Amnesia', 'Cohabitation', 'EnemiesToLovers'], ['Dating Show', 'College Student'],
-  ['Tsundere', 'Comedy', 'Slice of Life'], ['Abs', 'Muscular'], ['BL', 'Contract Relationship', 'CEO'],
-  ['Vampire', 'EstablishedRelationship'], ['Husband and Wife', 'Contract Relationship'], ['Older Man', 'Forbidden Love'],
-  ['CEO', 'Boss'], ['BL', 'Mafia'], ['Husband and Wife', 'Contract Relationship'], ['Broad Shoulders', 'Flirtatious Male Lead'],
-  ['Cohabitation', 'EstablishedRelationship'], ['Cohabitation', 'Tsundere'], ['Cohabitation', 'EstablishedRelationship'],
-  ['Forbidden Love', 'Older Woman'],
+  ['Romance', 'Drama'], ['Dating Show', 'Harem'], ['Childhood Friends', 'Romance'],
+  ['Harem', 'School'], ['Friends', 'Slice of Life'], ['Romance', 'Comedy'],
+  ['Thriller', 'Drama'], ['Survival', 'Apocalypse'], ['Romance', 'College'],
+  ['Slice of Life', 'Neighbors'], ['Fantasy', 'Knights'], ['Dating Show', 'Drama'],
+  ['College', 'Romance'], ['Dating Show', 'Enemies to Lovers'], ['Military', 'Romance'],
+  ['Dating Show', 'Drama'], ['BL', 'Rivals'], ['Cohabitation', 'Harem'],
+  ['Blind Date', 'Romance'], ['Survival', 'Battle'], ['Military', 'Drama'],
+  ['Slice of Life', 'Romance'], ['Older Man', 'Romance'], ['Childhood Friends', 'Romance'],
+  ['Drama', 'Romance'], ['Survival', 'Battle'], ['Older Man', 'Neighbors'],
+  ['CEO', 'Office'], ['Romance', 'Slice of Life'], ['CEO', 'Office'],
+  ['Mystery', 'Dating Show'], ['Thriller', 'Neighbors'], ['Dating Show', 'Romance'],
+  ['Enemies to Lovers', 'Drama'], ['College', 'Dating Show'], ['Cohabitation', 'Romance'],
+  ['Neighbors', 'Romance'], ['BL', 'CEO'], ['Obsession', 'Romance'], ['Fantasy', 'Dragon'],
 ];
 
 const rankedStories: Story[] = stories.map(([title, description], index) => ({
   title,
   description,
-  image: index === 3 ? homeCoverImages[5] : rankingCoverImages[index] ?? homeCoverImages[index - rankingCoverImages.length],
+  image: index === 3 ? homeCoverImages[5] : rankingCoverImages[index] ?? homeCoverImages[index % homeCoverImages.length],
   stats: rankingCounts[index][0],
   comments: rankingCounts[index][1],
   tags: rankingTags[index],
 }));
 
+const GENRE_FILTERS = ['ALL', 'Romance', 'Slice of Life', 'College', 'Office', 'Fantasy', 'Survival'] as const;
+
+const POPULAR_TAGS = [
+  'All Tags',
+  'Romance',
+  'Survival',
+  'Dating Show',
+  'Fantasy',
+  'Harem',
+  'Childhood Friends',
+  'Neighbors',
+  'College',
+  'Office',
+  'CEO',
+  'Older Man',
+  'BL',
+  'Cohabitation',
+  'Thriller',
+  'Military',
+  'Mystery',
+  'Enemies to Lovers',
+  'Slice of Life',
+  'Obsession',
+] as const;
+
 const periodSlugs: Record<string, string> = {
   AgD2ZDAkAM5WCw: 'Weekly',
   AgFVm4MTABmYCw: 'Monthly',
-  AgFh8Vi2AGBNCw: 'New Releases',
 };
 
 function countValue(value?: string) {
@@ -114,50 +132,232 @@ function countValue(value?: string) {
   return Number.isNaN(parsed) ? 0 : parsed * (value.toLowerCase().includes('k') ? 1000 : 1);
 }
 
-function matchesGenre(story: Story, genre: string) {
-  if (genre === 'ALL') return true;
-  const text = `${story.title} ${story.description}`.toLocaleLowerCase();
-  const terms: Record<string, string[]> = {
-    Drama: ['love', 'friend', 'husband', 'wife', 'dating', 'roommate', 'romance', 'relationship'],
-    Fantasy: ['dragon', 'knight', 'apocalypse', 'zombie', 'island', 'battle', 'survival', 'idol'],
-    Mystery: ['secret', 'crime', 'enemy', 'mistook', 'villain', 'mystery', 'spy', 'stranger'],
-  };
-  return (terms[genre] ?? []).some((term) => text.includes(term));
+function matchesTerm(story: Story, term: string) {
+  const clean = term.trim().toLowerCase();
+  if (!clean || clean === 'all' || clean === 'all tags') return true;
+  const hay = `${story.title} ${story.description} ${(story.tags ?? []).join(' ')}`.toLowerCase();
+  if (clean === 'slice of life') {
+    return hay.includes('slice') || hay.includes('dorm') || hay.includes('village') || hay.includes('neighbor') || hay.includes('wife') || hay.includes('girlfriend');
+  }
+  if (clean === 'college') {
+    return hay.includes('college') || hay.includes('campus') || hay.includes('school') || hay.includes('dorm');
+  }
+  if (clean === 'office') {
+    return hay.includes('office') || hay.includes('ceo') || hay.includes('employer') || hay.includes('company') || hay.includes('secretary');
+  }
+  if (clean === 'romance') {
+    return hay.includes('love') || hay.includes('romance') || hay.includes('boyfriend') || hay.includes('girlfriend') || hay.includes('dating') || hay.includes('husband') || hay.includes('wife') || hay.includes('crush');
+  }
+  if (clean === 'fantasy') {
+    return hay.includes('dragon') || hay.includes('knight') || hay.includes('god') || hay.includes('wolf') || hay.includes('magic') || hay.includes('mythic') || hay.includes('sorcery') || hay.includes('joseon');
+  }
+  if (clean === 'survival') {
+    return hay.includes('surviv') || hay.includes('apocalypse') || hay.includes('zombie') || hay.includes('island') || hay.includes('battle') || hay.includes('prison');
+  }
+  return hay.includes(clean);
+}
+
+function scoreForPreference(story: Story, pref: StoryPreference): number {
+  if (pref === 2) return 0;
+  const hay = `${story.title} ${story.description}`.toLowerCase();
+  const femaleTerms = ['girl', 'woman', 'women', 'housewives', 'she ', 'her ', 'harem', 'blonde', 'sister', 'madam', 'idol', 'island'];
+  const maleTerms = ['boy', 'man', 'men', 'him', 'he ', 'ceo', 'husband', 'boyfriend', '[bl]', 'zaddy', 'taebeom', 'doyoung', 'taeheon', 'seojin'];
+  const fHits = femaleTerms.filter((t) => hay.includes(t)).length;
+  const mHits = maleTerms.filter((t) => hay.includes(t)).length;
+  return pref === 0 ? fHits - mHits : mHits - fHits;
 }
 
 export default function DiscoveryClient({ slug, initialGenre = 'ALL' }: { slug: string; initialGenre?: string }) {
+  const isNewTab = slug === 'AgFh8Vi2AGBNCw';
+  const isGenresTab = slug === 'AgD2ZWqFAM5WCw';
+  const isTagsTab = slug === 'tags';
+
   const [period, setPeriod] = useState(periodSlugs[slug] ?? 'New Releases');
   const [genre, setGenre] = useState(initialGenre);
-  const sortedStories = [...rankedStories];
-  if (period === 'Weekly') sortedStories.sort((a, b) => countValue(b.stats) - countValue(a.stats));
-  if (period === 'Monthly') sortedStories.sort((a, b) => countValue(b.comments) - countValue(a.comments));
-  const filteredStories = sortedStories.filter((story) => matchesGenre(story, genre));
+  const [selectedTag, setSelectedTag] = useState<string>('All Tags');
+  const [sortMode, setSortMode] = useState<'popular' | 'latest' | 'images'>('popular');
+  const [storyPreference, setStoryPreference] = useState<StoryPreference>(DEFAULT_AI_SETTINGS.storyPreference);
+
+  useEffect(() => {
+    const syncPref = () => setStoryPreference(loadAiSettings().storyPreference);
+    syncPref();
+    window.addEventListener(SETTINGS_EVENT, syncPref);
+    return () => window.removeEventListener(SETTINGS_EVENT, syncPref);
+  }, []);
+
+  if (isNewTab || isGenresTab || isTagsTab) {
+    const basePool = [...allStories];
+    const filtered = basePool.filter((story) => {
+      if (isGenresTab) return matchesTerm(story, genre);
+      if (isTagsTab) return matchesTerm(story, selectedTag);
+      return true;
+    });
+
+    filtered.sort((a, b) => {
+      const prefDiff = scoreForPreference(b, storyPreference) - scoreForPreference(a, storyPreference);
+      if (prefDiff !== 0) return prefDiff;
+      if (sortMode === 'images') return countValue(b.stats) - countValue(a.stats);
+      if (sortMode === 'latest') return basePool.indexOf(a) - basePool.indexOf(b);
+      return countValue(b.comments) - countValue(a.comments);
+    });
+
+    const pageTitle = isNewTab ? 'New Stories' : isGenresTab ? 'Genres' : 'Popular Tags';
+
+    return (
+      <main className={`width content ${styles.discoveryPage}`}>
+        <div className={styles.discoveryContent}>
+          <DiscoveryBar />
+
+          <div className={styles.discoveryHeader}>
+            <div>
+              <h1 style={{ margin: 0, fontSize: 22 }}>{pageTitle}</h1>
+              <button
+                type="button"
+                className={styles.prefPill}
+                onClick={() => window.dispatchEvent(new Event('open-preferences'))}
+              >
+                Feed: {STORY_PREFERENCE_LABELS[storyPreference]} · Change
+              </button>
+            </div>
+            <select
+              className="select"
+              aria-label="Sort stories"
+              value={sortMode}
+              onChange={(e) => setSortMode(e.target.value as 'popular' | 'latest' | 'images')}
+            >
+              <option value="popular">Popular</option>
+              <option value="latest">Latest</option>
+              <option value="images">Most Scenes</option>
+            </select>
+          </div>
+
+          {isGenresTab && (
+            <div className={styles.tagCloud} role="tablist" aria-label="Genre filters">
+              {GENRE_FILTERS.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  role="tab"
+                  aria-selected={genre === item}
+                  className={`${styles.tagPill} ${genre === item ? styles.tagPillActive : ''}`}
+                  onClick={() => setGenre(item)}
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {isTagsTab && (
+            <section style={{ marginBottom: 24 }}>
+              <h2 className={styles.sectionHeading}>Popular tags</h2>
+              <div className={styles.tagCloud} aria-label="Popular story tags">
+                {POPULAR_TAGS.map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    aria-pressed={selectedTag === tag}
+                    className={`${styles.tagPill} ${selectedTag === tag ? styles.tagPillActive : ''}`}
+                    onClick={() => setSelectedTag(tag)}
+                  >
+                    {tag === 'All Tags' ? tag : `#${tag}`}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <section aria-label={`${pageTitle} story grid`}>
+            <div className={styles.plainGrid}>
+              {filtered.map((story, idx) => (
+                <StoryCard key={`${story.title}-${idx}`} story={story} />
+              ))}
+            </div>
+            {filtered.length === 0 && (
+              <p className="muted" style={{ padding: '32px 0' }}>No stories match this filter.</p>
+            )}
+          </section>
+        </div>
+      </main>
+    );
+  }
+
+  // Rankings view (`AgD2Y4wXAQr7Cw`, `AgD2ZDAkAM5WCw`, `AgFVm4MTABmYCw`)
+  const sortedStories = [...rankedStories].sort((a, b) => {
+    const prefDiff = scoreForPreference(b, storyPreference) - scoreForPreference(a, storyPreference);
+    if (period === 'Weekly') return countValue(b.stats) - countValue(a.stats) || prefDiff;
+    if (period === 'Monthly') return countValue(b.comments) - countValue(a.comments) || prefDiff;
+    return prefDiff;
+  });
+
+  const filteredStories = sortedStories.filter((story) => matchesTerm(story, genre));
   const firstStory = filteredStories[0] ?? rankedStories[0];
   const featured = firstStory.title === rankedStories[0].title ? { ...firstStory, image: featuredRankingImage } : firstStory;
   const featuredHref = `/story-sessions/?title=${encodeURIComponent(featured.title)}&desc=${encodeURIComponent(featured.description)}&image=${encodeURIComponent(featured.image)}`;
 
-  return <main className={`width content ${styles.discoveryPage}`}>
-    <div className={styles.discoveryContent}>
-    <div className="ranking-tools">
-      <nav className="tabs" aria-label="Ranking period">{['New Releases', 'Weekly', 'Monthly'].map((item) => <button key={item} aria-pressed={period === item} onClick={() => setPeriod(item)}>{item}</button>)}</nav>
-      <select className="select" aria-label="Story category" value={genre} onChange={(event) => setGenre(event.target.value)}><option>ALL</option><option>Drama</option><option>Fantasy</option><option>Mystery</option></select>
-    </div>
-    <DiscoveryBar />
-    <a className="ranking-hero" href={featuredHref} aria-label={`Start story: ${featured.title}`}>
-      <span className="featured-rank">1</span>
-      <img className="rank-cover" src={featured.image} alt={featured.title} width="320" height="480" fetchPriority="high" />
-      <div><h1>{featured.title}</h1><p>{featured.description}</p><span className="story-stat"><span>▧ {featured.stats}</span><span>◌ {featured.comments}</span></span><div className="chips"><span className="chip">Cold Male Lead</span><span className="chip">Romance</span></div></div>
-    </a>
-    <section aria-label={`${period} story shelf`}>
-      <ol className={`ranking-grid ${styles.rankingGrid}`} aria-label={`${period} stories`}>
-        {filteredStories.slice(1).map((story, index) => <li className="rank-card" key={story.title}>
-          <span className="rank-number">{index + 2}</span>
-          <StoryCard story={story} />
-        </li>)}
-      </ol>
-      {filteredStories.length === 0 && <p className="muted">No stories match this category.</p>}
-    </section>
-    <div className={`ranking-skeletons ${styles.rankingSkeletons}`} aria-hidden="true">{Array.from({ length: 5 }, (_, index) => <div className="ranking-skeleton" key={index} />)}</div>
-    </div>
-  </main>;
+  return (
+    <main className={`width content ${styles.discoveryPage}`}>
+      <div className={styles.discoveryContent}>
+        <div className="ranking-tools">
+          <nav className="tabs" aria-label="Ranking period">
+            {['New Releases', 'Weekly', 'Monthly'].map((item) => (
+              <button key={item} aria-pressed={period === item} onClick={() => setPeriod(item)}>
+                {item}
+              </button>
+            ))}
+          </nav>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <button
+              type="button"
+              className={styles.prefPill}
+              onClick={() => window.dispatchEvent(new Event('open-preferences'))}
+            >
+              Feed: {STORY_PREFERENCE_LABELS[storyPreference]}
+            </button>
+            <select
+              className="select"
+              aria-label="Story category"
+              value={genre}
+              onChange={(event) => setGenre(event.target.value)}
+            >
+              <option>ALL</option>
+              <option>Romance</option>
+              <option>Fantasy</option>
+              <option>Survival</option>
+              <option>Mystery</option>
+            </select>
+          </div>
+        </div>
+        <DiscoveryBar />
+        <a className="ranking-hero" href={featuredHref} aria-label={`Start story: ${featured.title}`}>
+          <span className="featured-rank">1</span>
+          <img className="rank-cover" src={featured.image} alt={featured.title} width="320" height="480" fetchPriority="high" />
+          <div>
+            <h1>{featured.title}</h1>
+            <p>{featured.description}</p>
+            <span className="story-stat">
+              <span>▧ {featured.stats}</span>
+              <span>◌ {featured.comments}</span>
+            </span>
+            <div className="chips">
+              {(featured.tags ?? ['Romance', 'Popular']).map((t) => (
+                <span className="chip" key={t}>{t}</span>
+              ))}
+            </div>
+          </div>
+        </a>
+        <section aria-label={`${period} story shelf`}>
+          <ol className={`ranking-grid ${styles.rankingGrid}`} aria-label={`${period} stories`}>
+            {filteredStories.slice(1).map((story, index) => (
+              <li className="rank-card" key={`${story.title}-${index}`}>
+                <span className="rank-number">{index + 2}</span>
+                <StoryCard story={story} />
+              </li>
+            ))}
+          </ol>
+          {filteredStories.length === 0 && <p className="muted">No stories match this category.</p>}
+        </section>
+      </div>
+    </main>
+  );
 }

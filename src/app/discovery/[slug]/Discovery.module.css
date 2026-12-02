@@ -37,7 +37,82 @@
 .discoveryPage :global(.ranking-skeleton) { height: 240px; flex: 0 0 calc((100% - 48px) / 5); border-radius: 12px; background: #ffffff0f; }
 .discoveryPage :global(.rank-card) { background: transparent; }
 
+.discoveryHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 18px 0 18px;
+}
+
+.prefPill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  margin-top: 6px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid #ffffff1a;
+  background: #202024;
+  color: #c4b5fd;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.prefPill:hover {
+  background: #2b2b34;
+}
+
+.sectionHeading {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 650;
+  color: #fff;
+}
+
+.tagCloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 22px;
+}
+
+.tagPill {
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #ffffff1a;
+  background: #202024;
+  color: #ffffffbd;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tagPill:hover {
+  background: #ffffff1f;
+  color: #fff;
+}
+
+.tagPillActive {
+  border-color: #6751ff;
+  background: #4b36e6;
+  color: #fff;
+}
+
+.plainGrid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 24px 14px;
+}
+
 @media (min-width: 768px) and (max-width: 1279px) {
+  .plainGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px 12px;
+  }
   .discoveryPage { padding: 24px 32px 64px; font-size: 14px; }
   .discoveryPage :global(.ranking-tools) { flex-direction: row; align-items: center; }
   .discoveryPage :global(.topbar) { min-height: 56px; padding: 0; }
@@ -80,5 +155,10 @@
   .discoveryPage :global(.rank-card .chip) { padding: 3px 8px; font-size: 10px; }
   .discoveryPage :global(.ranking-skeletons) { gap: 8px; }
   .discoveryPage :global(.ranking-skeleton) { height: 150px; flex-basis: calc((100% - 32px) / 5); border-radius: 8px; }
+  .discoveryHeader,
+  .tagCloud,
+  .sectionHeading,
+  .plainGrid { margin-inline: 16px; }
+  .plainGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }
 }
 

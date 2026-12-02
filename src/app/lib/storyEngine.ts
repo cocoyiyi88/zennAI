@@ -15,6 +15,7 @@ export type AiSettings = {
   safeMode: boolean;
   imageGen: boolean;
   storyPreference: StoryPreference;
+  updatedAt: number;
 };
 
 export type ChatMessage = {
@@ -55,6 +56,7 @@ export const DEFAULT_AI_SETTINGS: AiSettings = {
   safeMode: true,
   imageGen: true,
   storyPreference: 2,
+  updatedAt: 0,
 };
 
 export function buildStoryChatHref(story: { title: string; description: string; image: string }): string {
@@ -87,17 +89,26 @@ export function loadAiSettings(): AiSettings {
   }
 }
 
-export function saveAiSettingsLocalOnly(settings: AiSettings): void {
-  if (typeof window === 'undefined') return;
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-  window.dispatchEvent(new CustomEvent(SETTINGS_EVENT));
+export function saveAiSettingsLocalOnly(settings: AiSettings, preserveTimestamp = false): AiSettings {
+  const stamped: AiSettings = {
+    ...settings,
+    updatedAt: preserveTimestamp ? (settings.updatedAt || 0) : Date.now(),
+  };
+  if (typeof window !== 'undefined') {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(stamped));
+    window.dispatchEvent(new CustomEvent(SETTINGS_EVENT));
+  }
+  return stamped;
 }
 
-export function saveAiSettings(settings: AiSettings): void {
-  saveAiSettingsLocalOnly(settings);
-  void import('./cloudSync')
-    .then((m) => m.pushSettingsToCloud(settings))
-    .catch(() => {});
+export async function saveAiSettings(settings: AiSettings): Promise<void> {
+  const stamped = saveAiSettingsLocalOnly(settings, false);
+  try {
+    const m = await import('./cloudSync');
+    await m.pushSettingsToCloud(stamped);
+  } catch {
+    // offline or unconfigured fallback is fine
+  }
 }
 
 export function loadSessions(): StorySession[] {

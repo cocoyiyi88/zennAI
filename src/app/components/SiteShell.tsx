@@ -3,6 +3,10 @@
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  STORY_PREVIEW_EVENT,
+  type Story,
+} from './StoryCatalog';
+import {
   loadAiSettings,
   loadSessions,
   saveAiSettings,
@@ -71,6 +75,9 @@ export default function SiteShell({ children }: { children: ReactNode }) {
   const path = normalizePath(usePathname());
   const [preference, setPreference] = useState<StoryPreference>(2);
   const [modal, setModal] = useState(false);
+  const [savingPref, setSavingPref] = useState(false);
+  const [previewStory, setPreviewStory] = useState<Story | null>(null);
+  const [previewTab, setPreviewTab] = useState<'about' | 'sample'>('about');
   const [notice, setNotice] = useState('');
   const [desktopCollapsed, setDesktopCollapsed] = useState(false);
   const [tabletExpanded, setTabletExpanded] = useState(false);
@@ -101,11 +108,22 @@ export default function SiteShell({ children }: { children: ReactNode }) {
       refreshPref();
       setModal(true);
     };
+    const openPreview = (event: Event) => {
+      const detail = (event as CustomEvent<Story>).detail;
+      if (detail) {
+        setPreviewStory(detail);
+        setPreviewTab('about');
+      }
+    };
     const toast = (event: Event) => { setNotice((event as CustomEvent<string>).detail); window.setTimeout(() => setNotice(''), 2800); };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setModal(false);
+      if (event.key === 'Escape') {
+        setModal(false);
+        setPreviewStory(null);
+      }
     };
     window.addEventListener('open-preferences', open);
+    window.addEventListener(STORY_PREVIEW_EVENT, openPreview);
     window.addEventListener('site-notice', toast);
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener(SESSIONS_EVENT, refreshChats);
@@ -128,6 +146,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
 
     return () => {
       window.removeEventListener('open-preferences', open);
+      window.removeEventListener(STORY_PREVIEW_EVENT, openPreview);
       window.removeEventListener('site-notice', toast);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener(SESSIONS_EVENT, refreshChats);
@@ -192,7 +211,103 @@ export default function SiteShell({ children }: { children: ReactNode }) {
     {path !== '/' && <MobileHeader />}
     <div className="main" role="main">{path === '/' && <DiscoveryBar />}{children}</div>
     <nav className="bottom-nav" aria-label="Main navigation" role="navigation"><div className="bottom-inner">{routes.map((item) => <a key={item.href} href={item.href} className="nav-link" aria-current={path === item.href ? 'page' : undefined}><span className="symbol" aria-hidden="true">{item.icon}</span><span className="nav-label">{item.label}</span></a>)}</div></nav>
-    {modal && <div className="backdrop" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) setModal(false); }}><section className="dialog" role="dialog" aria-modal="true" aria-labelledby="preference-title"><div className="dialog-body"><button className="sheet-grip" onClick={() => setModal(false)} aria-label="Close preferences" /><span className="eyebrow">Personalized story setup</span><h2 id="preference-title">What stories should we recommend?</h2><p className="muted" style={{ margin: 0 }}>You can easily change this from your profile.</p><div className="options">{recommendations.map((item, index) => <button key={item.name} className="option" aria-pressed={preference === index} onClick={() => setPreference(index as StoryPreference)}><span className="avatar">{item.image ? <img src={item.image} alt="" width="54" height="54" /> : item.mark}</span><span className="option-copy"><small>{item.tag}</small>{item.name}</span>{preference === index && <span aria-hidden="true">✓</span>}</button>)}</div><div className="dialog-actions"><button className="primary" onClick={() => { const latest = loadAiSettings(); saveAiSettings({ ...latest, storyPreference: preference }); setModal(false); sessionStorage.setItem('story-shelf-preference-set', 'true'); window.dispatchEvent(new CustomEvent('site-notice', { detail: `Story preference: ${STORY_PREFERENCE_LABELS[preference]}` })); }}>Done</button></div></div></section></div>}
+    {modal && <div className="backdrop" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) setModal(false); }}><section className="dialog" role="dialog" aria-modal="true" aria-labelledby="preference-title"><div className="dialog-body"><button className="sheet-grip" onClick={() => setModal(false)} aria-label="Close preferences" /><span className="eyebrow">Personalized story setup</span><h2 id="preference-title">What stories should we recommend?</h2><p className="muted" style={{ margin: 0 }}>You can easily change this from your profile.</p><div className="options">{recommendations.map((item, index) => <button key={item.name} className="option" aria-pressed={preference === index} onClick={() => setPreference(index as StoryPreference)}><span className="avatar">{item.image ? <img src={item.image} alt="" width="54" height="54" /> : item.mark}</span><span className="option-copy"><small>{item.tag}</small>{item.name}</span>{preference === index && <span aria-hidden="true">✓</span>}</button>)}</div><div className="dialog-actions"><button className="primary" disabled={savingPref} onClick={async () => { setSavingPref(true); const latest = loadAiSettings(); await saveAiSettings({ ...latest, storyPreference: preference }); setSavingPref(false); setModal(false); sessionStorage.setItem('story-shelf-preference-set', 'true'); window.dispatchEvent(new CustomEvent('site-notice', { detail: `Story preference: ${STORY_PREFERENCE_LABELS[preference]}` })); }}>{savingPref ? 'Saving...' : 'Done'}</button></div></div></section></div>}
+    {previewStory && (() => {
+      const chatHref = `/story-sessions/?title=${encodeURIComponent(previewStory.title)}&desc=${encodeURIComponent(previewStory.description)}&image=${encodeURIComponent(previewStory.image)}`;
+      return (
+        <div
+          className="backdrop"
+          role="presentation"
+          onClick={(e) => { if (e.target === e.currentTarget) setPreviewStory(null); }}
+        >
+          <section className="dialog story-preview-dialog" role="dialog" aria-modal="true" aria-labelledby="story-preview-title">
+            <button
+              type="button"
+              className="story-preview-close"
+              aria-label="Close story preview"
+              onClick={() => setPreviewStory(null)}
+            >
+              ×
+            </button>
+            <div className="story-preview-grid">
+              <div className="story-preview-left">
+                <div className="story-preview-cover">
+                  <img src={previewStory.image} alt={previewStory.title} width="320" height="480" />
+                  {(previewStory.stats || previewStory.comments) && (
+                    <span className="stats">
+                      {previewStory.stats && <span className="stat-item"><span aria-hidden="true">▧</span>{previewStory.stats}</span>}
+                      {previewStory.comments && <span className="stat-item"><span aria-hidden="true">◌</span>{previewStory.comments}</span>}
+                    </span>
+                  )}
+                </div>
+                <h2 id="story-preview-title">{previewStory.title}</h2>
+                <p className="muted" style={{ margin: 0, fontSize: 13 }}>{previewStory.description}</p>
+                {previewStory.tags?.length ? (
+                  <div className="story-preview-tags">
+                    {previewStory.tags.map((t) => (
+                      <a key={t} href={`/search/?q=${encodeURIComponent(t)}`} className="chip">
+                        #{t}
+                      </a>
+                    ))}
+                  </div>
+                ) : null}
+                <a className="primary story-preview-cta" href={chatHref}>
+                  Chat for free
+                </a>
+              </div>
+
+              <div className="story-preview-right">
+                <div className="story-preview-tabs" role="tablist">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={previewTab === 'about'}
+                    onClick={() => setPreviewTab('about')}
+                  >
+                    About
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={previewTab === 'sample'}
+                    onClick={() => setPreviewTab('sample')}
+                  >
+                    Sample chat
+                  </button>
+                </div>
+
+                {previewTab === 'about' ? (
+                  <div className="story-preview-panel">
+                    <h3>Details</h3>
+                    <p>{previewStory.subtitle || previewStory.description}</p>
+                    <p className="muted">
+                      Mulai percakapan AI interaktif dengan narasi orang kedua, 3 opsi alur cerita dinamis, skor afeksi, dan ilustrasi adegan otomatis. Progress tersimpan otomatis saat kamu login.
+                    </p>
+                    <div className="story-preview-meta">
+                      <span>Model Default: Gemini 3 Flash</span>
+                      <span>·</span>
+                      <span>Support Cloud Sync</span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="story-preview-panel">
+                    <h3>Sample conversation</h3>
+                    <div className="story-sample-bubble">
+                      Lampu redup menyorot suasana saat kisah <strong>{previewStory.title}</strong> dimulai. Karakter di hadapanmu menatapmu dengan penuh tanda tanya, menunggu langkah pertamamu...
+                    </div>
+                    <div className="story-sample-choices">
+                      <a href={chatHref}>A. Dekati dan sapa langsung dengan tenang</a>
+                      <a href={chatHref}>B. Amati situasinya dulu sebelum bicara</a>
+                      <a href={chatHref}>C. Buka percakapan dengan candaan berani</a>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+        </div>
+      );
+    })()}
     {notice && <div className="notice" role="status">{notice}</div>}
   </div>;
 }
