@@ -1,4 +1,5 @@
-﻿import { featuredRankingImage, homeCoverImages, homeHeroImages, rankingCoverImages } from './storyAssets';
+﻿import Link from 'next/link';
+import { featuredRankingImage, homeCoverImages, homeHeroImages, rankingCoverImages } from './storyAssets';
 import type { StoryPreference } from '../lib/storyEngine';
 
 import badBoyCard1 from '../assets/bad-boy-1.png';
@@ -440,7 +441,7 @@ export const allStories: Story[] = [
 export function StoryCard({ story }: { story: Story }) {
   const sessionHref = `/story-sessions/?title=${encodeURIComponent(story.title)}&desc=${encodeURIComponent(story.description)}&image=${encodeURIComponent(story.image)}`;
   return (
-    <a
+    <Link
       className="card"
       href={sessionHref}
       onClick={(e) => {
@@ -462,7 +463,7 @@ export function StoryCard({ story }: { story: Story }) {
       <strong className="card-title">{story.title}</strong>
       <p className="desc">{story.description}</p>
       {story.tags?.length ? <div className="chips">{story.tags.map((tag) => <span className="chip" key={tag}>{tag}</span>)}</div> : null}
-    </a>
+    </Link>
   );
 }
 
@@ -485,7 +486,7 @@ export function StorySection({
   return (
     <section className={`section ${variant === 'features' ? 'feature-section' : ''} ${sectionClass}`}>
       <div className="section-head">
-        <h2>{href ? <a href={href}>{title}</a> : title}</h2>
+        <h2>{href ? <Link href={href}>{title}</Link> : title}</h2>
         {showArrows && (
           <div className="arrows">
             <button

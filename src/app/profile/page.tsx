@@ -1,5 +1,6 @@
 ﻿'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import styles from './ProfilePage.module.css';
 import {
@@ -13,6 +14,7 @@ import {
 import {
   AUTH_EVENT,
   getCurrentUser,
+  loadCachedUser,
   signOutUser,
   type AuthUserSummary,
 } from '../lib/supabaseClient';
@@ -34,6 +36,7 @@ const MODEL_PRESETS = [
 
 export default function ProfilePage() {
   const [settings, setSettings] = useState<AiSettings>(DEFAULT_AI_SETTINGS);
+  const [hydrated, setHydrated] = useState(false);
   const [activeTab, setActiveTab] = useState<'persona' | 'ai'>('ai');
   const [activeGroup, setActiveGroup] = useState<string>('Chat');
   const [authUser, setAuthUser] = useState<AuthUserSummary | null>(null);
@@ -44,7 +47,9 @@ export default function ProfilePage() {
     const refreshAuth = () => {
       void getCurrentUser().then((u) => setAuthUser(u));
     };
+    setAuthUser(loadCachedUser());
     refreshSettings();
+    setHydrated(true);
     refreshAuth();
     window.addEventListener(SETTINGS_EVENT, refreshSettings);
     window.addEventListener(AUTH_EVENT, refreshAuth);
@@ -83,7 +88,11 @@ export default function ProfilePage() {
     <main className={`profile-grid ${styles.profileGrid}`}>
       <section className="profile-panel">
         <div className="signin">
-          {authUser ? (
+          {!hydrated ? (
+            <div className={styles.signinRow} style={{ minHeight: 74, opacity: 0.5 }}>
+              <span>Memuat akun...</span>
+            </div>
+          ) : authUser ? (
             <>
               <div className={styles.signinRow}>
                 <div className={styles.signinMeta}>
@@ -116,9 +125,9 @@ export default function ProfilePage() {
                 >
                   {syncBusy ? 'Syncing...' : 'Sync Now'}
                 </button>
-                <a className={styles.actionPrimary} href="/story-sessions/">
+                <Link className={styles.actionPrimary} href="/story-sessions/">
                   Open Chats
-                </a>
+                </Link>
                 <button
                   type="button"
                   className={styles.actionDanger}
@@ -140,12 +149,12 @@ export default function ProfilePage() {
                 </div>
               </div>
               <div className={styles.signinActions}>
-                <a className={styles.actionPrimary} href="/login/">
+                <Link className={styles.actionPrimary} href="/login/">
                   Sign In / Google
-                </a>
-                <a className={styles.actionGhost} href="/story-sessions/">
+                </Link>
+                <Link className={styles.actionGhost} href="/story-sessions/">
                   Open Chats
-                </a>
+                </Link>
               </div>
             </>
           )}

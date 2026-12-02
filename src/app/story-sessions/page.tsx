@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import styles from './StorySessions.module.css';
 import {
@@ -18,7 +19,7 @@ import {
   type ChatMessage,
   type StorySession,
 } from '../lib/storyEngine';
-import { AUTH_EVENT, getCurrentUser, type AuthUserSummary } from '../lib/supabaseClient';
+import { AUTH_EVENT, getCurrentUser, loadCachedUser, type AuthUserSummary } from '../lib/supabaseClient';
 
 export default function StorySessionsPage() {
   const [sessions, setSessions] = useState<StorySession[]>([]);
@@ -136,14 +137,21 @@ export default function StorySessionsPage() {
     const refreshAuth = () => {
       void getCurrentUser().then((u) => setAuthUser(u));
     };
+    const openSessionEvent = (event: Event) => {
+      const sid = (event as CustomEvent<string>).detail;
+      if (sid) setActiveId(sid);
+    };
+    setAuthUser(loadCachedUser());
     refreshAuth();
     window.addEventListener(SESSIONS_EVENT, refreshSessions);
     window.addEventListener(SETTINGS_EVENT, refreshSettings);
     window.addEventListener(AUTH_EVENT, refreshAuth);
+    window.addEventListener('zenn-open-session', openSessionEvent);
     return () => {
       window.removeEventListener(SESSIONS_EVENT, refreshSessions);
       window.removeEventListener(SETTINGS_EVENT, refreshSettings);
       window.removeEventListener(AUTH_EVENT, refreshAuth);
+      window.removeEventListener('zenn-open-session', openSessionEvent);
     };
   }, []);
 
@@ -202,13 +210,13 @@ export default function StorySessionsPage() {
         <h1 className="title" style={{ margin: 0 }}>Chat</h1>
         <div className={styles.topActions}>
           {authUser ? (
-            <a href="/profile/" className={styles.btnGhost} style={{ textDecoration: 'none', borderColor: '#22c55e55', color: '#86efac' }}>
+            <Link href="/profile/" className={styles.btnGhost} style={{ textDecoration: 'none', borderColor: '#22c55e55', color: '#86efac' }}>
               Cloud Sync ON
-            </a>
+            </Link>
           ) : (
-            <a href="/login/?next=/story-sessions/" className={styles.btnGhost} style={{ textDecoration: 'none', borderColor: '#6751ff66', color: '#c4b5fd' }}>
+            <Link href="/login/?next=/story-sessions/" className={styles.btnGhost} style={{ textDecoration: 'none', borderColor: '#6751ff66', color: '#c4b5fd' }}>
               Sign in to sync
-            </a>
+            </Link>
           )}
           <button type="button" className={styles.btnGhost} onClick={toggleImageGen}>
             {settings.imageGen ? 'Scene Images: ON' : 'Scene Images: OFF'}
@@ -216,9 +224,9 @@ export default function StorySessionsPage() {
           <button type="button" className={styles.btnPrimary} onClick={() => setShowCreator(!showCreator)}>
             {showCreator ? 'Close Creator' : '+ Create Custom Story'}
           </button>
-          <a href="/profile" className={styles.btnGhost} style={{ textDecoration: 'none' }}>
+          <Link href="/profile/" className={styles.btnGhost} style={{ textDecoration: 'none' }}>
             AI Settings
-          </a>
+          </Link>
         </div>
       </div>
 
@@ -263,7 +271,7 @@ export default function StorySessionsPage() {
             <h2>No chats yet</h2>
             <p className="muted">Pick any story on Home or create your own above to start AI chat + image generation.</p>
             <div className="empty-actions" style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
-              <a className="primary" href="/" style={{ padding: '10px 18px', borderRadius: 10, textDecoration: 'none' }}>Go to Home</a>
+              <Link className="primary" href="/" style={{ padding: '10px 18px', borderRadius: 10, textDecoration: 'none' }}>Go to Home</Link>
               <button type="button" className={styles.btnGhost} onClick={() => setShowCreator(true)}>Create Story</button>
             </div>
           </section>

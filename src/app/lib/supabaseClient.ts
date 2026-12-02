@@ -3,6 +3,7 @@ import { createClient, type Session, type SupabaseClient, type User } from '@sup
 export const SUPABASE_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
 export const SUPABASE_ANON_KEY = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '').trim();
 export const AUTH_EVENT = 'zenn-auth-updated';
+const AUTH_CACHE_KEY = 'zenn_auth_user_cache_v1';
 
 export type AuthUserSummary = {
   id: string;
@@ -11,6 +12,38 @@ export type AuthUserSummary = {
   avatarUrl: string;
   provider: string;
 };
+
+export function loadCachedUser(): AuthUserSummary | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(AUTH_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<AuthUserSummary>;
+    if (!parsed || !parsed.id) return null;
+    return {
+      id: String(parsed.id),
+      email: String(parsed.email || ''),
+      displayName: String(parsed.displayName || 'Player'),
+      avatarUrl: String(parsed.avatarUrl || ''),
+      provider: String(parsed.provider || 'email'),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveCachedUser(user: AuthUserSummary | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (user) {
+      localStorage.setItem(AUTH_CACHE_KEY, JSON.stringify(user));
+    } else {
+      localStorage.removeItem(AUTH_CACHE_KEY);
+    }
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 let cachedClient: SupabaseClient | null = null;
 
@@ -99,7 +132,11 @@ export async function getCurrentSession(): Promise<Session | null> {
 
 export async function getCurrentUser(): Promise<AuthUserSummary | null> {
   const session = await getCurrentSession();
-  return toUserSummary(session?.user ?? null);
+  const summary = toUserSummary(session?.user ?? null);
+  if (isSupabaseConfigured()) {
+    saveCachedUser(summary);
+  }
+  return summary;
 }
 
 export async function signInWithGoogle(nextPath?: string): Promise<void> {
@@ -135,8 +172,10 @@ export async function signInWithEmail(email: string, password: string): Promise<
   if (error) {
     throw new Error(formatSupabaseError(error));
   }
+  const summary = toUserSummary(data.user);
+  saveCachedUser(summary);
   emitAuthChanged();
-  return toUserSummary(data.user);
+  return summary;
 }
 
 export async function signUpWithEmail(
@@ -160,18 +199,24 @@ export async function signUpWithEmail(
   if (error) {
     throw new Error(formatSupabaseError(error));
   }
+  const summary = toUserSummary(data.user);
   if (data.session) {
+    saveCachedUser(summary);
     emitAuthChanged();
   }
   return {
-    user: toUserSummary(data.user),
+    user: summary,
     needsEmailConfirmation: !data.session,
   };
 }
 
 export async function signOutUser(): Promise<void> {
   const client = getSupabaseClient();
-  if (!client) return;
+  saveCachedUser(null);
+  if (!client) {
+    emitAuthChanged();
+    return;
+  }
   try {
     await client.auth.signOut();
   } finally {

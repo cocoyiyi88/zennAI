@@ -1,5 +1,7 @@
 ﻿'use client';
 
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
   getFilteredHeroSlides,
@@ -18,6 +20,7 @@ import {
 import styles from './HomePage.module.css';
 
 export default function HomePage() {
+  const router = useRouter();
   const [heroPage, setHeroPage] = useState(1);
   const [heroPaused, setHeroPaused] = useState(false);
   const [safeMode, setSafeMode] = useState(DEFAULT_AI_SETTINGS.safeMode);
@@ -86,7 +89,7 @@ export default function HomePage() {
           </button>
 
           <div className="hero">
-            <a
+            <Link
               className="hero-link"
               href={startHref}
               aria-label={`Start chatting: ${currentSlide.title}`}
@@ -99,13 +102,13 @@ export default function HomePage() {
                 height="463"
                 fetchPriority="high"
               />
-            </a>
+            </Link>
             <div className="hero-copy">
               <div className="hero-actions">
                 <button
                   type="button"
                   onClick={() => {
-                    window.location.href = startHref;
+                    router.push(startHref);
                   }}
                 >
                   Start chatting
@@ -113,7 +116,7 @@ export default function HomePage() {
                 <button
                   type="button"
                   onClick={() => {
-                    window.location.href = '/discovery/AgD2Y4wXAQr7Cw';
+                    router.push('/discovery/AgD2Y4wXAQr7Cw');
                   }}
                 >
                   Explore stories
@@ -218,11 +221,11 @@ export default function HomePage() {
 
           <footer className={styles.homeFooter} role="contentinfo">
             <nav className={styles.footerLinks} aria-label="Footer navigation">
-              <a href="/discovery/AgD2Y4wXAQr7Cw">Rankings</a>
-              <a href="/store/">Store</a>
-              <a href="/story-sessions/">Chat</a>
-              <a href="/profile/">Profile</a>
-              <a href="/login/">Sign In</a>
+              <Link href="/discovery/AgD2Y4wXAQr7Cw">Rankings</Link>
+              <Link href="/store/">Store</Link>
+              <Link href="/story-sessions/">Chat</Link>
+              <Link href="/profile/">Profile</Link>
+              <Link href="/login/">Sign In</Link>
             </nav>
             <p>© 2026 zennAI · Interactive AI Story &amp; Scene Platform</p>
           </footer>
