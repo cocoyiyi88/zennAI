@@ -67,7 +67,10 @@ export default function StorySessionsPage() {
   const [authUser, setAuthUser] = useState<AuthUserSummary | null>(null);
 
   const [suggestOpen, setSuggestOpen] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [rightPanelOpen, setRightPanelOpen] = useState(true);
+  const [leftRailHidden, setLeftRailHidden] = useState(false);
+  const [chatSearchOpen, setChatSearchOpen] = useState(false);
+  const [chatSearchQuery, setChatSearchQuery] = useState('');
   const [activeModal, setActiveModal] = useState<ActiveModal>(null);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [openMenuMsgId, setOpenMenuMsgId] = useState<string | null>(null);
@@ -90,6 +93,7 @@ export default function StorySessionsPage() {
 
   const listEndRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const activeSession = useMemo(
     () => sessions.find((s) => s.id === activeId) ?? sessions[0] ?? null,
@@ -207,6 +211,19 @@ export default function StorySessionsPage() {
       setActiveModal('newChat');
     }
 
+    try {
+      const savedPanel = localStorage.getItem('zenn_chat_right_panel_v1');
+      if (savedPanel === 'false') {
+        setRightPanelOpen(false);
+      } else if (savedPanel === 'true') {
+        setRightPanelOpen(true);
+      } else {
+        setRightPanelOpen(window.innerWidth > 1080);
+      }
+    } catch {
+      setRightPanelOpen(true);
+    }
+
     setReady(true);
 
     const refreshSessions = () => {
@@ -225,8 +242,14 @@ export default function StorySessionsPage() {
       const sid = (event as CustomEvent<string>).detail;
       if (sid) {
         setActiveId(sid);
-        setDrawerOpen(false);
+        if (window.innerWidth <= 1080) setRightPanelOpen(false);
         setOpenMenuMsgId(null);
+      }
+    };
+    const onLeftRailState = (event: Event) => {
+      const detail = (event as CustomEvent<{ collapsed?: boolean; hidden?: boolean }>).detail;
+      if (detail && typeof detail.hidden === 'boolean') {
+        setLeftRailHidden(detail.hidden);
       }
     };
     const handleGlobalClick = () => setOpenMenuMsgId(null);
@@ -235,7 +258,8 @@ export default function StorySessionsPage() {
         setOpenMenuMsgId(null);
         setLightboxUrl(null);
         setActiveModal(null);
-        setDrawerOpen(false);
+        if (window.innerWidth <= 1080) setRightPanelOpen(false);
+        setChatSearchOpen(false);
         setSuggestOpen(false);
       }
     };
@@ -246,6 +270,8 @@ export default function StorySessionsPage() {
     window.addEventListener(SETTINGS_EVENT, refreshSettings);
     window.addEventListener(AUTH_EVENT, refreshAuth);
     window.addEventListener('zenn-open-session', openSessionEvent);
+    window.addEventListener('zenn-left-rail-state', onLeftRailState);
+    window.dispatchEvent(new CustomEvent('zenn-request-left-rail-state'));
     window.addEventListener('click', handleGlobalClick);
     window.addEventListener('keydown', handleEsc);
     return () => {
@@ -253,6 +279,7 @@ export default function StorySessionsPage() {
       window.removeEventListener(SETTINGS_EVENT, refreshSettings);
       window.removeEventListener(AUTH_EVENT, refreshAuth);
       window.removeEventListener('zenn-open-session', openSessionEvent);
+      window.removeEventListener('zenn-left-rail-state', onLeftRailState);
       window.removeEventListener('click', handleGlobalClick);
       window.removeEventListener('keydown', handleEsc);
     };
@@ -363,6 +390,18 @@ export default function StorySessionsPage() {
     setSessions(upsertSession(updated));
   };
 
+  const toggleRightPanel = (nextVal?: boolean) => {
+    setRightPanelOpen((prev) => {
+      const next = typeof nextVal === 'boolean' ? nextVal : !prev;
+      try {
+        localStorage.setItem('zenn_chat_right_panel_v1', String(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+
   const handleCreateCustom = async (e: React.FormEvent) => {
     e.preventDefault();
     const title = customTitle.trim();
@@ -384,7 +423,7 @@ export default function StorySessionsPage() {
     setSessions(upsertSession(fresh));
     setActiveId(fresh.id);
     setActiveModal(null);
-    setDrawerOpen(false);
+    if (window.innerWidth <= 1080) toggleRightPanel(false);
     setCustomTitle('');
     setCustomDesc('');
     setCustomPrompt('');
@@ -402,7 +441,7 @@ export default function StorySessionsPage() {
     };
     setSessions(upsertSession(resetSession));
     setActiveModal(null);
-    setDrawerOpen(false);
+    if (window.innerWidth <= 1080) toggleRightPanel(false);
     await runTurn(resetSession, `Mulai adegan pembuka untuk cerita "${resetSession.title}".`, false, settings);
   };
 
@@ -482,6 +521,36 @@ export default function StorySessionsPage() {
   const sceneMaxWidth = `${35 + cd.imageSize * 13}%`;
   const totalAlbumSlots = Math.max(12, albumImages.length);
 
+  const normalizedSearch = chatSearchQuery.trim().toLowerCase();
+  const visibleMessages = useMemo(() => {
+    if (!activeSession) return [] as ChatMessage[];
+    if (!normalizedSearch) return activeSession.messages;
+    return activeSession.messages.filter((m) => {
+      if (m.text?.toLowerCase().includes(normalizedSearch)) return true;
+      if (m.narration?.toLowerCase().includes(normalizedSearch)) return true;
+      if (
+        m.dialogues?.some(
+          (d) =>
+            d.speaker.toLowerCase().includes(normalizedSearch) ||
+            d.text.toLowerCase().includes(normalizedSearch),
+        )
+      ) {
+        return true;
+      }
+      if (
+        m.statusCard?.characters?.some(
+          (c) =>
+            c.name.toLowerCase().includes(normalizedSearch) ||
+            c.action.toLowerCase().includes(normalizedSearch) ||
+            c.outfit.toLowerCase().includes(normalizedSearch),
+        )
+      ) {
+        return true;
+      }
+      return false;
+    });
+  }, [activeSession, normalizedSearch]);
+
   if (!ready) {
     return (
       <div className="width sessions-page">
@@ -535,7 +604,7 @@ export default function StorySessionsPage() {
         </div>
       ) : (
         activeSession && (
-          <div className={styles.roomShell}>
+          <div className={`${styles.roomShell} ${!rightPanelOpen ? styles.roomShellCollapsed : ''}`}>
             {/* Center Chat Stage */}
             <section className={styles.stage} aria-label="Active story chat">
               {cd.backgroundEffect && ambientBackdropUrl && (
@@ -551,26 +620,103 @@ export default function StorySessionsPage() {
                   <Link href="/" className={styles.backCircle} aria-label="Back to home">
                     ‹
                   </Link>
+                  {leftRailHidden && (
+                    <button
+                      type="button"
+                      className={styles.headerIconBtn}
+                      aria-label="Show navigation sidebar"
+                      title="Show navigation sidebar"
+                      onClick={() => window.dispatchEvent(new CustomEvent('zenn-toggle-left-rail'))}
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <rect x="3" y="4" width="18" height="16" rx="2" />
+                        <line x1="9" y1="4" x2="9" y2="20" />
+                      </svg>
+                    </button>
+                  )}
                   <div className={styles.titlePill}>
                     <span className={styles.titlePillText}>{activeSession.title}</span>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  className={styles.drawerToggleBtn}
-                  aria-label="Open story controls"
-                  onClick={() => setDrawerOpen(true)}
-                >
-                  ☰
-                </button>
+                <div className={styles.headerRight}>
+                  <button
+                    type="button"
+                    className={`${styles.headerIconBtn} ${chatSearchOpen ? styles.headerIconBtnActive : ''}`}
+                    aria-label="Search messages in chat"
+                    title="Search in chat"
+                    onClick={() => {
+                      setChatSearchOpen((prev) => {
+                        const next = !prev;
+                        if (next) {
+                          window.requestAnimationFrame(() => searchInputRef.current?.focus());
+                        } else {
+                          setChatSearchQuery('');
+                        }
+                        return next;
+                      });
+                    }}
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <circle cx="11" cy="11" r="7" />
+                      <line x1="16.5" y1="16.5" x2="21" y2="21" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    className={`${styles.headerIconBtn} ${rightPanelOpen ? styles.headerIconBtnActive : ''}`}
+                    aria-label={rightPanelOpen ? 'Hide story panel' : 'Show story panel'}
+                    aria-expanded={rightPanelOpen}
+                    title={rightPanelOpen ? 'Hide story panel' : 'Show story panel'}
+                    onClick={() => toggleRightPanel()}
+                  >
+                    ⋮
+                  </button>
+                </div>
               </header>
+
+              {chatSearchOpen && (
+                <div className={styles.chatSearchBar}>
+                  <div className={styles.chatSearchInner}>
+                    <span aria-hidden="true" style={{ opacity: 0.65, fontSize: 13 }}>⌕</span>
+                    <input
+                      ref={searchInputRef}
+                      type="text"
+                      className={styles.chatSearchInput}
+                      placeholder="Search dialogue, narration, or status..."
+                      value={chatSearchQuery}
+                      onChange={(e) => setChatSearchQuery(e.target.value)}
+                    />
+                    {normalizedSearch && (
+                      <span className={styles.chatSearchCount}>
+                        {visibleMessages.length} found
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      className={styles.chatSearchClose}
+                      aria-label="Close chat search"
+                      onClick={() => {
+                        setChatSearchOpen(false);
+                        setChatSearchQuery('');
+                      }}
+                    >
+                      ×
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {/* Scrollable Messages */}
               <div className={styles.messagesScroll}>
                 <div className={styles.messagesInner}>
-                  {activeSession.messages.map((m, msgIdx) => {
+                  {normalizedSearch && visibleMessages.length === 0 && (
+                    <div className={styles.narrationCard} style={{ textAlign: 'center', fontSize: 13 }}>
+                      No messages match &ldquo;{chatSearchQuery}&rdquo;.
+                    </div>
+                  )}
+                  {visibleMessages.map((m) => {
                     const isLastAssistant =
-                      m.role === 'assistant' && msgIdx === activeSession.messages.length - 1;
+                      m.role === 'assistant' && m.id === lastAssistant?.id;
                     const dateLabel = formatMessageDate(m.createdAt);
 
                     if (m.role === 'user') {
@@ -937,13 +1083,13 @@ export default function StorySessionsPage() {
             </section>
 
             {/* Drawer backdrop on tablet/mobile */}
-            {drawerOpen && (
-              <div className={styles.drawerBackdrop} onClick={() => setDrawerOpen(false)} />
+            {rightPanelOpen && (
+              <div className={styles.drawerBackdrop} onClick={() => toggleRightPanel(false)} />
             )}
 
             {/* Right Story Info & Settings Sidebar */}
             <aside
-              className={`${styles.rightSidebar} ${drawerOpen ? styles.rightSidebarOpen : ''}`}
+              className={`${styles.rightSidebar} ${rightPanelOpen ? styles.rightSidebarOpen : ''}`}
               aria-label="Story information and controls"
             >
               <div className={styles.sidebarStoryHead}>
@@ -963,6 +1109,15 @@ export default function StorySessionsPage() {
                   }}
                 >
                   ✎
+                </button>
+                <button
+                  type="button"
+                  className={styles.editTitleBtn}
+                  aria-label="Close story panel"
+                  title="Hide story panel"
+                  onClick={() => toggleRightPanel(false)}
+                >
+                  ×
                 </button>
               </div>
 
@@ -1073,7 +1228,7 @@ export default function StorySessionsPage() {
                   setSessions(remaining);
                   setActiveId(remaining[0]?.id || '');
                   setConfirmDelete(false);
-                  setDrawerOpen(false);
+                  if (window.innerWidth <= 1080) toggleRightPanel(false);
                 }}
               >
                 <span aria-hidden="true">🗑</span>

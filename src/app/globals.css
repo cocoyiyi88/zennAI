@@ -82,7 +82,7 @@ img { max-width: 100%; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; clip-path: inset(50%); font-size: 13px; line-height: 1.4; }
 
 .shell { min-height: 100vh; overflow: clip; }
-.rail { position: fixed; z-index: 20; top: 0; left: 0; display: flex; width: 280px; height: 100vh; flex-direction: column; border-right: 1px solid var(--line); background: #0b0b0cf2; transform: none; }
+.rail { position: fixed; z-index: 20; top: 0; left: 0; display: flex; width: 280px; height: 100vh; flex-direction: column; border-right: 1px solid var(--line); background: #0b0b0cf2; transform: none; transition: transform 0.2s ease, width 0.2s ease; }
 .sidebar-toggle { position: absolute; z-index: 1; top: 16px; right: 12px; display: grid; width: 22px; height: 22px; place-items: center; border: 1px solid var(--line); border-radius: 5px; background: transparent; color: var(--muted); font-size: 16px; line-height: 1; }
 .tablet-sidebar-toggle { display: none; }
 .rail.collapsed { width: 72px; }
@@ -90,6 +90,7 @@ img { max-width: 100%; }
 .rail.collapsed .brand-name, .rail.collapsed .nav-label, .rail.collapsed .store-offer, .rail.collapsed .rail-chats { display: none; }
 .rail.collapsed .rail-links .nav-link, .rail.collapsed .rail-bottom .nav-link { justify-content: center; margin-inline: 8px; padding-inline: 0; }
 .rail.collapsed .sidebar-toggle { right: 4px; }
+.shell.chat-rail-hidden .rail { width: 0; transform: translateX(-100%); border-right: 0; overflow: hidden; pointer-events: none; }
 .brand { display: flex; height: 72px; align-items: center; gap: 8px; padding: 0 22px; }
 .brand-mark { display: block; width: 26px; height: 26px; flex: none; border-radius: 9px 50% 50%; object-fit: cover; }
 .brand-name { color: white; font-size: 18px; font-weight: 700; letter-spacing: -.5px; }
@@ -119,8 +120,9 @@ img { max-width: 100%; }
 .rail-chat-time { font-size: 11px; color: #8e8e9a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rail-bottom { margin-top: auto; border-top: 1px solid var(--line); padding: 8px 12px; }
 .tablet-rail, .mobile-head, .bottom-nav { display: none; }
-.main { min-height: 100vh; margin-left: 280px; }
+.main { min-height: 100vh; margin-left: 280px; transition: margin-left 0.2s ease; }
 .shell.desktop-collapsed .main { margin-left: 72px; }
+.shell.chat-rail-hidden .main { margin-left: 0; }
 .width { width: min(100%, var(--max)); margin-inline: auto; padding-inline: 40px; }
 
 .topbar { position: relative; z-index: 12; display: flex; min-height: 56px; align-items: center; gap: 24px; border-bottom: 1px solid #ffffff0b; background: #0b0b0cf2; padding: 0 40px; }

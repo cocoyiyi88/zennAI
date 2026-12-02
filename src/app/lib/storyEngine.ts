@@ -160,7 +160,7 @@ export const DEFAULT_AI_SETTINGS: AiSettings = {
   personaBio: 'Cerdik, tenang, dan penuh rasa ingin tahu',
   endpoint: '',
   apiKey: '',
-  model: 'gemini-3-flash-preview',
+  model: 'gemini-3.1-flash-lite',
   safeMode: true,
   imageGen: true,
   storyPreference: 2,
@@ -438,14 +438,13 @@ function buildSystemPrompt(session: StorySession, settings: AiSettings): string 
       : 'English (or match the player language if they write in Indonesian)';
 
   return [
-    `Kamu adalah penutur RPG interaktif gaya BagelChat untuk cerita "${session.title}".`,
-    `Premis cerita: ${session.description}`,
-    session.customPrompt ? `Catatan dunia/karakter: ${session.customPrompt}` : '',
-    `Pemain berperan sebagai "${playerName}" (${playerBio}). Saat ini skor afeksi dasar sekitar ${session.affection}%.`,
-    `Tulis semua narasi, dialog, pilihan, dan statusCard dalam bahasa ${targetLang} yang hidup dan natural (kecuali prompt gambar tetap bahasa Inggris).`,
-    'Format output WAJIB JSON valid SAJA tanpa teks tambahan di luar JSON:',
-    '{"narration":"<narasi adegan orang kedua 2-3 kalimat, boleh memakai *penekanan*>","dialogues":[{"speaker":"<Nama Karakter>","text":"<ucapan langsung tanpa tanda kutip luar>"}],"statusCard":{"characters":[{"emoji":"💜","name":"<Nama Karakter>","stage":"<mis. Stage 1: Wary>","affection":15,"action":"<aksi/ekspresi saat ini>","outfit":"<pakaian saat ini>","schedule":"<jadwal/agenda adegan>"}],"environment":["📍 Location: <tempat> · 🕒 <waktu>","✨ Mood: <suasana adegan>"]},"suggestions":["<opsi A>","<opsi B>","<opsi C>"],"image":"<english anime/webtoon scene prompt>"}',
-    'Sertakan 1-2 karakter di "dialogues" dan "statusCard.characters", tepat 3 item singkat di "suggestions".',
+    `Kamu penutur RPG interaktif gaya BagelChat untuk "${session.title}".`,
+    `Premis: ${session.description}`,
+    session.customPrompt ? `Catatan dunia: ${session.customPrompt}` : '',
+    `Pemain: "${playerName}" (${playerBio}). Afeksi saat ini: ${session.affection}%.`,
+    `Bahasa narasi/dialog/pilihan/statusCard: ${targetLang} (field "image" tetap bahasa Inggris).`,
+    'Tulis ringkas namun hidup: narration 1-2 kalimat; dialogues 1-2 baris pendek; statusCard ringkas (2-6 kata per field); 3 suggestions singkat (4-8 kata); image prompt 12-16 kata anime/webtoon.',
+    'Balas HANYA JSON valid: {"narration":"<narasi 1-2 kalimat>","dialogues":[{"speaker":"<Nama>","text":"<dialog tanpa kutip>"}],"statusCard":{"characters":[{"emoji":"💜","name":"<Nama>","stage":"Stage 1: Wary","affection":15,"action":"<aksi>","outfit":"<outfit>","schedule":"<jadwal>"}],"environment":["📍 <tempat> · 🕒 <jam>","✨ <mood>"]},"suggestions":["<opsi A>","<opsi B>","<opsi C>"],"image":"<12-16 word anime scene prompt>"}',
     policy,
   ]
     .filter(Boolean)
@@ -522,9 +521,9 @@ export async function generateStoryTurn(params: {
 }> {
   const { session, userInput, settings } = params;
   const sysPrompt = buildSystemPrompt(session, settings);
-  const history = session.messages.slice(-10).map((m) => ({
+  const history = session.messages.slice(-6).map((m) => ({
     role: m.role,
-    content: m.text,
+    content: m.text.slice(0, 450),
   }));
   const messages = [
     { role: 'system', content: sysPrompt },
@@ -547,10 +546,10 @@ export async function generateStoryTurn(params: {
         method: 'POST',
         headers,
         body: JSON.stringify({
-          model: settings.model || 'gemini-3-flash-preview',
+          model: settings.model || 'gemini-3.1-flash-lite',
           messages,
           temperature: 0.85,
-          max_tokens: 1600,
+          max_tokens: 900,
         }),
       });
       if (!res.ok) {
@@ -567,7 +566,7 @@ export async function generateStoryTurn(params: {
         body: JSON.stringify({
           messages,
           safe: settings.safeMode,
-          model: settings.model || 'gemini-3-flash-preview',
+          model: settings.model || 'gemini-3.1-flash-lite',
         }),
       });
       const data = (await res.json()) as { content?: string; model?: string; error?: string };

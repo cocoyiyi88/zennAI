@@ -2,7 +2,7 @@
 // Keys disimpan aman di env var GEMINI_API_KEYS / OPENROUTER_API_KEY, tidak terekspos ke browser
 
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
-const GEMINI_MODELS = ["gemini-3-flash-preview", "gemini-3.1-flash-lite"];
+const GEMINI_MODELS = ["gemini-3.1-flash-lite", "gemini-2.5-flash", "gemini-3-flash-preview"];
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const OPENROUTER_FALLBACKS = [
@@ -62,7 +62,7 @@ function buildGeminiBody(finalMessages) {
     contents,
     generationConfig: {
       temperature: 0.85,
-      maxOutputTokens: 1600,
+      maxOutputTokens: 900,
       responseMimeType: "application/json",
     },
   };
@@ -72,13 +72,27 @@ function buildGeminiBody(finalMessages) {
   return body;
 }
 
+async function fetchWithTimeout(url, options, timeoutMs = 10000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function callGemini(apiKey, model, finalMessages) {
   const url = `${GEMINI_BASE}/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const r = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(buildGeminiBody(finalMessages)),
-  });
+  const r = await fetchWithTimeout(
+    url,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(buildGeminiBody(finalMessages)),
+    },
+    10000,
+  );
   const text = await r.text();
   if (!r.ok) {
     throw new Error(`gemini ${r.status}: ${text.slice(0, 140)}`);
@@ -97,20 +111,24 @@ async function callOpenRouter(apiKey, model, finalMessages) {
     model,
     messages: finalMessages,
     temperature: 0.85,
-    max_tokens: 1600,
+    max_tokens: 900,
     response_format: { type: "json_object" },
   };
 
-  const r = await fetch(OPENROUTER_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": "Bearer " + apiKey,
-      "HTTP-Referer": "https://khusus-jomblo.vercel.app/",
-      "X-Title": "zennAI",
+  const r = await fetchWithTimeout(
+    OPENROUTER_URL,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + apiKey,
+        "HTTP-Referer": "https://khusus-jomblo.vercel.app/",
+        "X-Title": "zennAI",
+      },
+      body: JSON.stringify(payload),
     },
-    body: JSON.stringify(payload),
-  });
+    10000,
+  );
   const text = await r.text();
   if (!r.ok) {
     throw new Error(`openrouter ${r.status}: ${text.slice(0, 140)}`);
@@ -169,28 +187,32 @@ Balas HANYA JSON valid: {"reply":"<dialog & narasi>","suggestions":["<opsi A>","
 
   let lastError = "unknown error";
 
-  // 1. Primary: multi-key Gemini rotation
+  // 1. Primary: fast multi-key Gemini rotation (max 2 keys/model, break early on 400/404)
   if (geminiKeys.length > 0) {
-    const requestedGemini = GEMINI_MODELS.includes(model) ? model : GEMINI_MODELS[0];
-    const secondaryGemini = GEMINI_MODELS.find((m) => m !== requestedGemini) || GEMINI_MODELS[1];
-    const primaryKeys = geminiKeys.slice(0, Math.min(4, geminiKeys.length));
-    const backupKeys = geminiKeys.length > 4 ? geminiKeys.slice(4) : geminiKeys;
+    const requested = typeof model === "string" ? model.trim() : "";
+    const modelOrder =
+      !requested || requested === "gemini-3-flash-preview" || !GEMINI_MODELS.includes(requested)
+        ? [...GEMINI_MODELS]
+        : [requested, ...GEMINI_MODELS.filter((m) => m !== requested)];
 
-    for (const k of primaryKeys) {
-      try {
-        const content = await callGemini(k, requestedGemini, finalMessages);
-        return res.status(200).json({ content, model: requestedGemini });
-      } catch (e) {
-        lastError = e instanceof Error ? e.message : String(e);
+    let keyOffset = 0;
+    for (const activeModel of modelOrder) {
+      const sliceKeys = [];
+      for (let i = 0; i < Math.min(2, geminiKeys.length); i++) {
+        sliceKeys.push(geminiKeys[(keyOffset + i) % geminiKeys.length]);
       }
-    }
+      keyOffset += sliceKeys.length;
 
-    for (const k of backupKeys) {
-      try {
-        const content = await callGemini(k, secondaryGemini, finalMessages);
-        return res.status(200).json({ content, model: secondaryGemini });
-      } catch (e) {
-        lastError = e instanceof Error ? e.message : String(e);
+      for (const k of sliceKeys) {
+        try {
+          const content = await callGemini(k, activeModel, finalMessages);
+          return res.status(200).json({ content, model: activeModel });
+        } catch (e) {
+          lastError = e instanceof Error ? e.message : String(e);
+          if (/\b40[04]:/.test(lastError)) {
+            break;
+          }
+        }
       }
     }
   }

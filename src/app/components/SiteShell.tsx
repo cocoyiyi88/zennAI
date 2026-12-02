@@ -170,6 +170,9 @@ export default function SiteShell({ children }: { children: ReactNode }) {
       const sid = (event as CustomEvent<string>).detail;
       if (typeof sid === 'string') setActiveSessionId(sid);
     };
+    const onToggleLeftRail = () => {
+      setDesktopCollapsed((current) => !current);
+    };
     window.addEventListener('open-preferences', open);
     window.addEventListener(STORY_PREVIEW_EVENT, openPreview);
     window.addEventListener('site-notice', toast);
@@ -178,6 +181,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
     window.addEventListener(SETTINGS_EVENT, refreshPref);
     window.addEventListener(AUTH_EVENT, refreshAuth);
     window.addEventListener('zenn-active-session', onActiveSession);
+    window.addEventListener('zenn-toggle-left-rail', onToggleLeftRail);
     window.addEventListener('storage', refreshChats);
 
     const client = getSupabaseClient();
@@ -203,11 +207,29 @@ export default function SiteShell({ children }: { children: ReactNode }) {
       window.removeEventListener(SETTINGS_EVENT, refreshPref);
       window.removeEventListener(AUTH_EVENT, refreshAuth);
       window.removeEventListener('zenn-active-session', onActiveSession);
+      window.removeEventListener('zenn-toggle-left-rail', onToggleLeftRail);
       window.removeEventListener('storage', refreshChats);
       authSub?.data.subscription.unsubscribe();
     };
   }, []);
-  return <div className={`shell${desktopCollapsed ? ' desktop-collapsed' : ''}${tabletExpanded ? ' tablet-expanded' : ''}`}>
+
+  const isChatPage = path === '/story-sessions';
+  const hideLeftRail = isChatPage && desktopCollapsed;
+
+  useEffect(() => {
+    const broadcast = () => {
+      window.dispatchEvent(
+        new CustomEvent('zenn-left-rail-state', {
+          detail: { collapsed: desktopCollapsed, hidden: hideLeftRail },
+        }),
+      );
+    };
+    broadcast();
+    window.addEventListener('zenn-request-left-rail-state', broadcast);
+    return () => window.removeEventListener('zenn-request-left-rail-state', broadcast);
+  }, [desktopCollapsed, hideLeftRail]);
+
+  return <div className={`shell${desktopCollapsed ? ' desktop-collapsed' : ''}${hideLeftRail ? ' chat-rail-hidden' : ''}${tabletExpanded ? ' tablet-expanded' : ''}`}>
     <header className={`rail${desktopCollapsed ? ' collapsed' : ''}`} role="banner">
       <Brand />
       <button className="sidebar-toggle desktop-sidebar-toggle" type="button" aria-label={desktopCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} onClick={() => setDesktopCollapsed((current) => !current)}>{desktopCollapsed ? '›' : '‹'}</button>

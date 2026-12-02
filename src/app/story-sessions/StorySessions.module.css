@@ -8,6 +8,10 @@
   position: relative;
 }
 
+.roomShellCollapsed {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 /* Center Stage */
 .stage {
   position: relative;
@@ -115,18 +119,100 @@
   white-space: nowrap;
 }
 
-.drawerToggleBtn {
-  display: none;
+.headerRight {
+  display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 8px;
+  pointer-events: auto;
+  flex-shrink: 0;
+}
+
+.headerIconBtn {
+  display: grid;
+  place-items: center;
   width: 34px;
   height: 34px;
   border-radius: 50%;
   background: rgba(18, 18, 22, 0.72);
   backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f4f4f6;
+  font-size: 16px;
+  line-height: 1;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.headerIconBtn:hover {
+  background: rgba(34, 34, 42, 0.9);
   color: #fff;
+}
+
+.headerIconBtnActive {
+  border-color: rgba(103, 81, 255, 0.72);
+  background: rgba(103, 81, 255, 0.24);
+  color: #e0e7ff;
+}
+
+.chatSearchBar {
+  position: absolute;
+  top: 56px;
+  left: 20px;
+  right: 20px;
+  z-index: 12;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.chatSearchInner {
   pointer-events: auto;
+  width: min(100%, 440px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(20, 20, 26, 0.94);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48);
+}
+
+.chatSearchInput {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #fff;
+  font-size: 13px;
+}
+
+.chatSearchInput:focus-visible {
+  outline: none;
+}
+
+.chatSearchCount {
+  font-size: 11.5px;
+  color: #a5b4fc;
+  white-space: nowrap;
+}
+
+.chatSearchClose {
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.65);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+}
+
+.chatSearchClose:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
 }
 
 /* Message Stream */
@@ -959,10 +1045,20 @@
 :root[data-theme="light"] .composerBox,
 :root[data-theme="light"] .suggestTray,
 :root[data-theme="light"] .backCircle,
-:root[data-theme="light"] .titlePill {
-  background: rgba(255, 255, 255, 0.88);
+:root[data-theme="light"] .titlePill,
+:root[data-theme="light"] .headerIconBtn,
+:root[data-theme="light"] .chatSearchInner {
+  background: rgba(255, 255, 255, 0.9);
   border-color: rgba(0, 0, 0, 0.12);
   color: #14141a;
+}
+
+:root[data-theme="light"] .chatSearchInput {
+  color: #14141a;
+}
+
+:root[data-theme="light"] .chatSearchClose {
+  color: #5a5a68;
 }
 
 :root[data-theme="light"] .speakerName,
@@ -1003,13 +1099,16 @@
   border-color: rgba(0, 0, 0, 0.14);
 }
 
+@media (min-width: 1081px) {
+  .roomShellCollapsed .rightSidebar {
+    display: none;
+  }
+}
+
 /* Tablet / Narrow Desktop drawer for right sidebar */
 @media (max-width: 1080px) {
   .roomShell {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .drawerToggleBtn {
-    display: inline-flex;
   }
   .rightSidebar {
     position: fixed;

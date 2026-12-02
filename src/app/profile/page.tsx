@@ -40,8 +40,9 @@ type PanelKey =
   | 'about';
 
 const MODEL_PRESETS = [
-  'gemini-3-flash-preview',
   'gemini-3.1-flash-lite',
+  'gemini-2.5-flash',
+  'gemini-3-flash-preview',
   'openrouter/free',
   'FAST-COMBO',
 ];
@@ -1074,7 +1075,7 @@ export default function ProfilePage() {
                         className={styles.input}
                         value={settings.model}
                         onChange={(e) => setSettings({ ...settings, model: e.target.value })}
-                        placeholder="gemini-3-flash-preview"
+                        placeholder="gemini-3.1-flash-lite"
                       />
                       <div className={styles.chipRow} style={{ marginTop: 4 }}>
                         {MODEL_PRESETS.map((preset) => (
