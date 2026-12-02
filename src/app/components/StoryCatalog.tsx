@@ -1,11 +1,80 @@
-﻿import { homeCoverImages, rankingCoverImages } from './storyAssets';
+﻿import { featuredRankingImage, homeCoverImages, homeHeroImages, rankingCoverImages } from './storyAssets';
 
 import badBoyCard1 from '../assets/bad-boy-1.png';
 import badBoyCard2 from '../assets/bad-boy-2.png';
 import badBoyCard3 from '../assets/bad-boy-3.png';
 import badBoyCard4 from '../assets/bad-boy-4.png';
 
-export type Story = { title: string; description: string; image: string; stats?: string; comments?: string; subtitle?: string; tags?: string[]; capturedCard?: boolean };
+export type Story = {
+  title: string;
+  description: string;
+  image: string;
+  stats?: string;
+  comments?: string;
+  subtitle?: string;
+  tags?: string[];
+  capturedCard?: boolean;
+};
+
+export type HeroSlide = {
+  title: string;
+  description: string;
+  image: string;
+};
+
+export type HomeShelf = {
+  id: string;
+  title: string;
+  variant: 'stories' | 'features';
+  href?: string;
+  stories: Story[];
+};
+
+const hImg = (idx: number) => homeCoverImages[((idx % homeCoverImages.length) + homeCoverImages.length) % homeCoverImages.length];
+const rImg = (idx: number) => rankingCoverImages[((idx % rankingCoverImages.length) + rankingCoverImages.length) % rankingCoverImages.length];
+
+export const heroSlides: HeroSlide[] = [
+  {
+    title: 'Into the Apocalypse',
+    description: 'Surviving the Apocalypse — lead the last refuge before the city falls.',
+    image: homeHeroImages[0],
+  },
+  {
+    title: 'Castaway Island: Stranded with Three',
+    description: 'A cruise sinks. Survive on an uncharted desert island together.',
+    image: homeHeroImages[1],
+  },
+  {
+    title: 'The Heavenly Oracle, Myunghee Baek',
+    description: 'Every whispered prophecy turns into fate the moment you meet her eyes.',
+    image: homeHeroImages[2],
+  },
+  {
+    title: 'Divine Company',
+    description: "Win a god's heart, win forever. Office romance with a supernatural secret.",
+    image: homeHeroImages[3],
+  },
+  {
+    title: 'Surviving Joseon',
+    description: 'Born a slave, climb over the walls of caste and intrigue.',
+    image: homeHeroImages[4],
+  },
+  {
+    title: 'Ryokan Crime Romance',
+    description: 'A snowbound hot spring ryokan where dangerous singles clash every night.',
+    image: homeHeroImages[5],
+  },
+  {
+    title: 'Deserted Island: Survival',
+    description: 'Stranded on an uncharted island with six unpredictable companions.',
+    image: homeHeroImages[6],
+  },
+  {
+    title: 'Doyoung Woo',
+    description: "Is It Okay to Like My Best Friend's Boyfriend?",
+    image: homeHeroImages[7],
+  },
+];
 
 const arrivals = [
   ['Picked Up a Sly Blonde', 'Found a woman on the run on a rainy night.'],
@@ -52,9 +121,9 @@ function makeStories(items: string[][], start: number): Story[] {
     return {
       title,
       description,
-      image: homeCoverImages[start + index] ?? homeCoverImages[index],
-      stats: counts?.[0] ?? ['0k', '3k', '4k', '5k', '8k', '45', '6k', '7k', '9k', '120', '148', '155'][index % 12],
-      comments: counts?.[1],
+      image: hImg(start + index),
+      stats: counts?.[0] ?? ['120', '245', '312', '418', '189', '276', '390', '512'][index % 8],
+      comments: counts?.[1] ?? ['2.1K', '4.6K', '8.9K', '12.4K', '3.2K', '5.7K', '1.9K', '14.0K'][index % 8],
     };
   });
 }
@@ -62,6 +131,7 @@ function makeStories(items: string[][], start: number): Story[] {
 export const arrivalsStories = makeStories(arrivals, 0);
 export const hotStories = makeStories(newAndHot, 8);
 export const survivalStories = makeStories(survival, 16);
+
 const dangerous = [
   ['Doyoung Woo', "Is It Okay to Like My Best Friend's Boyfriend?"],
   ['Heart Island', "You've joined a dating reality show."],
@@ -76,11 +146,13 @@ const dangerous = [
   ['A Drifter Becomes a Knight', 'From the backstreets to knighthood.'],
   ['Love on the Line', 'Pick a partner. Share a bed. Every night.'],
 ];
+
 export const dangerousStories: Story[] = dangerous.map(([title, description], index) => ({
   title,
   description,
-  image: rankingCoverImages[index],
-  stats: ['0k', '3k', '4k', '5k', '8k', '45', '6k', '7k', '9k', '120', '148', '155'][index],
+  image: rImg(index),
+  stats: ['106', '226', '357', '329', '223', '250', '326', '234', '285', '203', '417', '555'][index],
+  comments: ['103.8K', '23.0K', '10.7K', '19.4K', '7.9K', '15.9K', '13.9K', '17.0K', '9.2K', '10.0K', '6.7K', '6.8K'][index],
 }));
 
 export const badBoyStories: Story[] = [
@@ -88,50 +160,297 @@ export const badBoyStories: Story[] = [
   { title: 'Taeyang Nam', subtitle: 'Taming the CEO', description: 'Taming the CEO', image: badBoyCard2.src, capturedCard: true },
   { title: '[BL] Dohoon Kwon', subtitle: 'VIP Tipping Male Dealers Only', description: 'VIP Tipping Male Dealers Only', image: badBoyCard3.src, capturedCard: true },
   { title: 'Geona Kim', subtitle: "Sister's BF Is My Crush?!", description: "Sister's BF Is My Crush?!", image: badBoyCard4.src, capturedCard: true },
-  { title: "Can't Resist a Bad Boy", description: "Can't Resist a Bad Boy", image: 'https://image-edge.bagelchat-apis.com/width=640/78167499689955679?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwYXRoIjoiL3dpZHRoPTY0MC83ODE2NzQ5OTY4OTk1NTY3OSIsImhvc3QiOiJpbWFnZS1lZGdlLmJhZ2VsY2hhdC1hcGlzLmNvbSIsImV4cCI6MTc5NjI1NjAwMH0.w_xQHW1BO31k1CIYyzTNv6X_k_aWb2UB_S2ovWrdKJM', capturedCard: true },
-  { title: "Can't Resist a Bad Boy", description: "Can't Resist a Bad Boy", image: 'https://image-edge.bagelchat-apis.com/width=640/78167525476588216?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwYXRoIjoiL3dpZHRoPTY0MC83ODE2NzUyNTQ3NjU4ODIxNiIsImhvc3QiOiJpbWFnZS1lZGdlLmJhZ2VsY2hhdC1hcGlzLmNvbSIsImV4cCI6MTc5NjI1NjAwMH0.XWgrW988YGdORfdEuZ9UHd6Bzttrg_UWJBzuEnla5SY', capturedCard: true },
+  { title: 'Jaejun Park', subtitle: 'Hey neighbor, close your curtains.', description: 'Late-night tension across the balcony.', image: hImg(43), capturedCard: true },
+  { title: 'Taeheon Joo', subtitle: 'Just let me stay tonight.', description: 'A dangerous pact behind closed doors.', image: hImg(44), capturedCard: true },
 ];
 
-export const allStories: Story[] = [...arrivalsStories, ...hotStories, ...survivalStories, ...dangerousStories]
-  .filter((story, index, collection) => collection.findIndex((item) => item.title === story.title) === index);
+const editorSpotlightStories: Story[] = [
+  { title: 'My Stepbrother Beomgyu Crosses the Line', subtitle: 'Forbidden Tension', description: 'Forbidden tension under the same roof.', image: hImg(39), stats: '412', comments: '18.2K', tags: ['HOT', 'Romance'] },
+  { title: 'Haseong Baek', subtitle: 'After Hours Pact', description: 'A cold heir who only drops his guard around you.', image: hImg(40), stats: '328', comments: '14.5K', tags: ['HOT', 'Office'] },
+  { title: 'Taeheon Joo', subtitle: 'Dangerous Promise', description: 'Once the clock hits midnight, the rules change.', image: hImg(41), stats: '295', comments: '9.8K', tags: ['HOT', 'Dark'] },
+  { title: 'Ren', subtitle: 'Midnight Deal', description: 'One secret contract binds both of your fates.', image: hImg(42), stats: '364', comments: '11.4K', tags: ['BL', 'Drama'] },
+  { title: 'Doyoung Woo', subtitle: 'Hidden Crush', description: "Is it okay to fall for your best friend's boyfriend?", image: featuredRankingImage, stats: '510', comments: '103.8K', tags: ['HOT', 'Romance'] },
+  { title: 'Seojin Kim', subtitle: 'CEO Sponsor', description: 'Could there be a better deal than staying by his side?', image: rImg(27), stats: '247', comments: '6.3K', tags: ['HOT', 'CEO'] },
+];
+
+const limitedPromoStories: Story[] = [
+  { title: 'Saerom Lee', subtitle: 'Rooftop Secret', description: 'She hides a softer side beneath her cold reputation.', image: rImg(17), stats: '389', comments: '15.4K', tags: ['HOT', 'Campus'] },
+  { title: "Woman Next Door's Secret", subtitle: 'Thin Walls', description: 'Every midnight knock pulls you deeper into her world.', image: rImg(28), stats: '422', comments: '21.0K', tags: ['HOT', 'Neighbors'] },
+  { title: 'Taming the Bad Girl', subtitle: 'Detention Bet', description: 'Who breaks first when the rebel catches feelings?', image: rImg(15), stats: '274', comments: '8.7K', tags: ['HOT', 'School'] },
+  { title: 'Dabin Jo', subtitle: 'After-School Signal', description: 'Caught in the rain with the most popular girl on campus.', image: rImg(1), stats: '345', comments: '12.9K', tags: ['HOT', 'Romance'] },
+  { title: 'Campus House', subtitle: 'Roommate Roulette', description: 'Five roommates, zero boundaries, endless confessionals.', image: hImg(9), stats: '617', comments: '24.2K', tags: ['HOT', 'Ensemble'] },
+  { title: 'Transit X Romance 2', subtitle: 'Exes Reunited', description: 'Watch me move on right in front of your eyes.', image: rImg(13), stats: '701', comments: '19.1K', tags: ['HOT', 'Drama'] },
+];
+
+const tooManyGoodChoices: Story[] = [
+  ['The Little Woman and Big Gentlemen', 'Surrounded by towering protectors inside an aristocratic estate.', rImg(11), '412', '12.4K'],
+  ["The Married Men's Mansion", 'Four mysterious guests trapped in a stormy cliffside villa.', rImg(6), '368', '14.9K'],
+  ["The Pharaoh's Sacrifice", 'Chosen by an ancient ruler beneath golden desert sands.', rImg(10), '295', '9.3K'],
+  ['The Real Agenda: Class Reunion', 'Ten years after graduation, old crushes return bolder.', rImg(34), '518', '22.1K'],
+  ["Singles' Island", 'Come for the tropical sun, stay for the secret confessions.', rImg(32), '441', '16.4K'],
+  ['Their Secret Hideout 2', 'Three delinquent guys separated from you by just one thin wall.', rImg(35), '395', '11.8K'],
+  ['Heart Island', 'Cameras roll 24/7 while alliances shift every night.', rImg(1), '226', '23.0K'],
+  ['Love on the Line', 'Pick a new partner and gamble everything before dawn.', rImg(11), '555', '6.8K'],
+].map(([title, description, image, stats, comments]) => ({ title, description, image, stats, comments }));
+
+const taebeomGuStories: Story[] = [
+  ['The Older Man Next Door, Taebeom Gu', 'He knows you are hiding in the hallway—and unlocks his door.', hImg(24), '482', '19.5K'],
+  ['My Older Boss Next Door: Taebeom Gu', 'Strict team leader by day, dangerous neighbor after 8 PM.', rImg(26), '364', '14.2K'],
+  ['Taebeom Gu: Late-Night Spin-Off', 'An unexpected blackout leaves only candlelight between you two.', rImg(31), '319', '11.6K'],
+  ['Doctor Taebeom Gu', '"Stay still while I check your pulse—why is it racing so fast?"', rImg(27), '405', '17.8K'],
+].map(([title, description, image, stats, comments]) => ({ title, description, image, stats, comments }));
+
+const harshToEveryoneStories: Story[] = [
+  ['My Chubby Champion Girlfriend', 'Help her win the championship, or adore every extra hug.', rImg(28), '278', '8.4K'],
+  ['Living with My Sassy American Stepsister', 'A chaotic housemate who steals your hoodies and your peace.', rImg(2), '310', '9.7K'],
+  ['Taming the Delinquent Girl', 'She threatens everyone—except when you patch her knuckles.', rImg(19), '266', '7.2K'],
+  ['Gangster Girlfriend', 'Feared across the district, impossibly clumsy around you.', hImg(25), '392', '15.1K'],
+  ['Ihyun Cha', 'A childhood friend who acts more protective than a real spouse.', rImg(2), '357', '10.7K'],
+  ['Jihoon Cha', '"You look even prettier than in your photos."', rImg(18), '214', '5.7K'],
+  ['Yigeon Seo', 'Cold to every stranger, soft-spoken only when you call his name.', rImg(8), '285', '9.2K'],
+  ['Taeho Geum', 'The boy who once leaned on your shoulder returned twice as bold.', rImg(23), '285', '6.9K'],
+].map(([title, description, image, stats, comments]) => ({ title, description, image, stats, comments }));
+
+const steadySellersStories: Story[] = [
+  ["The Delinquent Girls' Hideout", 'An abandoned rooftop club where three tough girls claim you as theirs.', hImg(26), '520', '34.2K'],
+  ['Bunny House', 'A plush-themed sharehouse hiding late-night flirtations.', hImg(27), '412', '18.9K'],
+  ['Villain Haven Gym', 'Late-night personal training with dangerously intense coaches.', rImg(5), '250', '15.9K'],
+  ["The Secret Housewives' Lounge", 'Elegant afternoons give way to whispered confessions at dusk.', rImg(6), '326', '13.9K'],
+  ['Country Village Story', 'Stranded in a tranquil countryside cottage after a sudden storm.', rImg(9), '203', '10.0K'],
+  ['Zaddy House', 'The man who pulled you out of danger refuses to let you leave.', rImg(22), '658', '19.0K'],
+  ['I Became the Dating Show Villain', 'Play the villainess role to steal the spotlight and every heart.', rImg(15), '480', '13.7K'],
+].map(([title, description, image, stats, comments]) => ({ title, description, image, stats, comments }));
+
+const ultimateHaremStories: Story[] = [
+  { title: "The Delinquent Girls' Hideout", subtitle: '3-on-1 Turf War', description: 'Only one rooftop key—and all three claim your seat.', image: hImg(28), stats: '520', comments: '34.2K', tags: ['HOT', 'Harem'] },
+  { title: 'Spike Girls', subtitle: 'Varsity Locker Room', description: 'Survive summer training camp as the team manager.', image: hImg(29), stats: '410', comments: '16.5K', tags: ['HOT', 'Sports'] },
+  { title: 'The Club', subtitle: 'VIP Velvet Room', description: 'An invitation-only lounge where every glance has a price.', image: hImg(30), stats: '388', comments: '22.3K', tags: ['HOT', 'VIP'] },
+  { title: 'Arise of the Dead', subtitle: 'Bunker Squad', description: 'Scavenge ruined streets with fierce allies.', image: hImg(23), stats: '233', comments: '45.5K', tags: ['HOT', 'Survival'] },
+  { title: 'Underground Idols', subtitle: 'Backstage Heat', description: 'Produce a runaway girl group before the final showcase.', image: hImg(19), stats: '225', comments: '78.3K', tags: ['HOT', 'Idol'] },
+  { title: 'Operation: LOVE', subtitle: 'Special Ops Villa', description: 'Elite veterans compete over one protected VIP: you.', image: rImg(14), stats: '509', comments: '14.3K', tags: ['HOT', 'Action'] },
+];
+
+const youngerBolderStories: Story[] = [
+  ['Dojin Baek', 'Your quiet junior suddenly blocks the stairwell after class.', hImg(31), '341', '12.0K'],
+  ['Chihuahua Younger Husband, Isol Yoon', 'Acts fierce in public, melts the moment you pat his hair.', hImg(32), '298', '9.6K'],
+  ['Sian Ryu', '"Don\'t call me kid anymore—I am taller than you now."', hImg(33), '377', '14.8K'],
+  ['Joowon Seo', 'A runaway trainee hiding out in your studio apartment.', hImg(34), '264', '8.1K'],
+  ['Minwoo Song', "My brother's best friend insists on babysitting me tonight.", rImg(21), '116', '4.7K'],
+  ['[BL] Logan Kim', '"Think I will back off just because we are rivals?"', rImg(16), '396', '4.3K'],
+  ['[BL] Hyunjae Moon', 'He bought out your studio debt with one condition.', rImg(37), '99', '5.6K'],
+].map(([title, description, image, stats, comments]) => ({ title, description, image, stats, comments }));
+
+const offTheFieldStories: Story[] = [
+  ['Gijun Sung', 'The ace striker demands private recovery sessions after every match.', hImg(35), '402', '15.7K'],
+  ['Hyuksoo Cha', 'Team captain who never loses his cool—until you enter the dugout.', hImg(36), '334', '11.2K'],
+  ['Taewon Choi', 'Pro swimmer whose post-race glance is only meant for you.', hImg(37), '289', '9.4K'],
+  ['Jaeho Kang', 'Rookie pitcher chasing both the championship and your answer.', hImg(38), '315', '10.8K'],
+  ['Era of the Manager: Soccer Boss', 'Take a struggling club all the way to the Champions Trophy.', hImg(21), '248', '24.8K'],
+  ['82nd Fighter Wing', '"We heard everything on the comms, Chickie. Explain yourself."', rImg(20), '501', '6.6K'],
+  ['Taeha Seong', 'He confessed during a reckless game of Truth or Dare.', rImg(12), '256', '6.0K'],
+  ['Hanseong Choi', '"I thought we were just friends—why are you blushing?"', rImg(4), '223', '7.9K'],
+].map(([title, description, image, stats, comments]) => ({ title, description, image, stats, comments }));
+
+const hottestGuysStories: Story[] = [
+  { title: 'A Killer Lives Upstairs', subtitle: 'Penthouse Noir', description: 'Footsteps above your ceiling—and a note slipped under your door.', image: rImg(26), stats: '465', comments: '21.7K', tags: ['HOT', 'Thriller'] },
+  { title: 'Errand Agency, Mr. Kim', subtitle: 'On-Demand Fixer', description: 'Any favor done cleanly, no questions asked.', image: rImg(29), stats: '382', comments: '14.4K', tags: ['HOT', 'Noir'] },
+  { title: 'Youngwoo Gu', subtitle: 'Secret Bodyguard', description: '24-hour protection in a penthouse suite.', image: rImg(31), stats: '418', comments: '17.1K', tags: ['HOT', 'Bodyguard'] },
+  { title: 'Chanhyuk Woo', subtitle: 'Late-Night Barista', description: 'He locks the cafe early whenever storm clouds gather.', image: rImg(36), stats: '309', comments: '11.9K', tags: ['HOT', 'Cafe'] },
+  { title: 'Taehyuk Kwon', subtitle: 'Dangerous Regular', description: 'The intimidating regular who watches only you.', image: rImg(31), stats: '354', comments: '12.8K', tags: ['HOT', 'Mystery'] },
+];
+
+const nextDoorStories: Story[] = [
+  ['The Madam Who Came Alone', 'Three quiet nights in a secluded suite with her unexpected neighbor.', rImg(33), '310', '13.2K'],
+  ['Welcome to the Bagol', 'A quirky alley guesthouse full of charm and late-night talks.', rImg(38), '244', '8.9K'],
+  ['The Noise Next Door', 'One shared wall, endless whispers past midnight.', rImg(39), '388', '16.1K'],
+  ["Woman Next Door's Secret", 'She only drops her disguise when the hallway lights go out.', rImg(28), '422', '21.0K'],
+  ['Geonhyuk Park', "My best friend's dad mistook me in the dark hallway.", rImg(26), '226', '5.1K'],
+  ['Muwon Jin', 'My employer kept calling me his wife in front of the guests.', rImg(29), '148', '7.5K'],
+  ['Ihyeon Beom', 'Picked up my former rival stranded in the pouring rain.', rImg(33), '192', '6.9K'],
+  ['Jaejun Park', '"Hey neighbor, close your curtains before you change."', rImg(36), '200', '5.3K'],
+].map(([title, description, image, stats, comments]) => ({ title, description, image, stats, comments }));
+
+const crushOnMeStories: Story[] = [
+  ["My 200lb Girlfriend's Diet", 'Train together at dawn—or spoil her with midnight snacks.', hImg(12), '315', '12.7K'],
+  ['My Plump Live-in Girlfriend', 'Should I help her slim down or pamper her endlessly?', rImg(28), '270', '14.5K'],
+  ["Her Corset's About to Burst", 'A royal tailor caught in an awkward palace fitting.', hImg(18), '245', '9.1K'],
+  ["College Girls' Dorm", 'A pipe burst flooded the women-only dorm—and you got assigned a room.', hImg(1), '398', '18.6K'],
+  ['Picked Up a Sly Blonde', 'She promised to repay the favor by morning.', hImg(0), '100', '15.7K'],
+  ['Bad Girl Signal', 'Three mischievous girls compete for your vote every evening.', hImg(5), '329', '19.4K'],
+  ['Divine Company', 'An immortal CEO insists you sit right next to his desk.', hImg(8), '488', '16.4K'],
+  ['Love or Money', 'Find out whether his confession is genuine or part of the prize.', hImg(14), '465', '12.0K'],
+].map(([title, description, image, stats, comments]) => ({ title, description, image, stats, comments }));
+
+const strategyFantasyStories: Story[] = [
+  ['War Room: State of Emergency', 'Command a midnight crisis cabinet while traitors lurk within.', rImg(19), '412', '15.2K'],
+  ['Sorcery Control Bureau', 'Hunt rogue mages with an icy partner who hides a forbidden seal.', rImg(10), '367', '13.8K'],
+  ['I Acquired a Mythic Skill at the Academy', 'Ranked dead last yesterday—now every faction wants you.', rImg(3), '495', '22.4K'],
+  ['The Traitor Within', 'Seven knights around the war table. Only one tells the truth.', rImg(15), '328', '11.9K'],
+  ['A Drifter Becomes a Knight', 'Carve a legend out of iron and loyalty from the slums.', hImg(3), '417', '16.7K'],
+  ['Random Weapon Battle Royale', 'Adapt fast when your weapon mutates every three minutes.', hImg(6), '184', '14.8K'],
+  ['Cellblock Conqueror', 'Forge unlikely alliances inside an impenetrable fortress prison.', hImg(22), '267', '62.4K'],
+  ['Game of Chicken', '100 contenders enter the zone; only one crew walks out.', hImg(4), '155', '13.6K'],
+].map(([title, description, image, stats, comments]) => ({ title, description, image, stats, comments }));
+
+const fantasyRomanceStories: Story[] = [
+  ['Discarded and Bought by the Dragon Archduke', 'Sold at a winter auction—only to become his prized obsession.', rImg(39), '524', '28.9K'],
+  ["The Tiger Shifter's True Mate", 'Marked in a bamboo grove by the fierce clan guardian.', hImg(11), '410', '17.3K'],
+  ['How to Care for a Sealed Wolf God', 'Tame an ancient deity chained beneath the shrine.', hImg(13), '378', '15.6K'],
+  ['My Dragon Husband Imprinted on the Wrong Girl', '"Do not misunderstand—I chose an empty vessel deliberately."', rImg(39), '280', '11.3K'],
+  ['Surviving Joseon', 'Rewrite court history from the palace shadows.', hImg(18), '208', '45.3K'],
+  ['Ryokan Crime Romance', 'Secret identities collide inside a mist-shrouded hot spring inn.', hImg(2), '120', '13.4K'],
+  ['Into the Apocalypse', 'Protect your sanctuary when the sirens wail across the skyline.', hImg(16), '251', '304.8K'],
+  ['Apocalypse Seoul', 'Negotiate between rival factions in a crumbling metropolis.', hImg(17), '328', '247.9K'],
+].map(([title, description, image, stats, comments]) => ({ title, description, image, stats, comments }));
+
+const cinematicStories: Story[] = [
+  ['Apocalypse Seoul', 'Widescreen survival drama across flooded subway tunnels.', hImg(17), '328', '247.9K'],
+  ['Welcome to the Bagol', 'Slice-of-life drama brimming with warm lantern light.', hImg(10), '244', '8.9K'],
+  ['The Kept Husband of the North Sea Ice Palace', 'Frost-kissed court intrigue beneath the aurora sky.', rImg(25), '352', '14.1K'],
+  ['The Last One', 'One final round of high-stakes truth before dawn breaks.', rImg(24), '419', '19.3K'],
+  ['Deserted Island: Survival', 'Ration supplies, spark a campfire, and uncover island secrets.', hImg(20), '533', '357.0K'],
+  ['Zombie Campus', 'Barricade the lecture hall with classmates turned allies.', hImg(7), '234', '17.0K'],
+  ['The International Dorm', 'Cultural chaos and unexpected sparks across four hallways.', hImg(1), '336', '18.5K'],
+  ['Operation: LOVE', 'Helicopters inbound—protect the safehouse at all costs.', hImg(10), '509', '14.3K'],
+].map(([title, description, image, stats, comments]) => ({ title, description, image, stats, comments }));
+
+const feelTheSameStories: Story[] = [
+  ['The Heavenly Oracle, Myunghee Baek', 'She foresaw everyone else’s fate—except meeting you.', featuredRankingImage, '492', '26.4K'],
+  ['Our Bedroom Chemistry', 'Late-night honesty after years of pretending to be just friends.', rImg(4), '341', '14.8K'],
+  ['What They Truly Feel', 'Read between the silence during a rainy car ride home.', rImg(8), '287', '11.2K'],
+  ['Slump, Breakup & Reunion Counseling', 'One late-night session rekindles everything you left unsaid.', rImg(13), '316', '12.5K'],
+  ['Taeha Seong', '"Was that Truth or Dare answer actually a joke?"', rImg(12), '256', '6.0K'],
+  ['Doyoung Woo', "He watches only you whenever your best friend turns away.", rImg(0), '106', '103.8K'],
+].map(([title, description, image, stats, comments]) => ({ title, description, image, stats, comments }));
+
+export const homeShelvesTop: HomeShelf[] = [
+  { id: 'arrivals', title: 'The New Arrivals', variant: 'stories', href: '/discovery/AgFh8Vi2AGBNCw', stories: arrivalsStories },
+  { id: 'new-and-hot', title: 'NEW & HOT', variant: 'stories', href: '/discovery/AgD2Y4wXAQr7Cw', stories: hotStories },
+];
+
+export const homeShelvesBody: HomeShelf[] = [
+  { id: 'editor-spotlight', title: "Editor's Spotlight · Featured Picks", variant: 'features', href: '/discovery/AgD2Y4wXAQr7Cw', stories: editorSpotlightStories },
+  { id: 'training-survival', title: '#Training #Survival', variant: 'stories', href: '/search/?q=survival', stories: survivalStories },
+  { id: 'dangerous', title: "Dangerous, and That's Why He's Irresistible", variant: 'stories', href: '/discovery/AgD2Y4wXAQr7Cw', stories: dangerousStories.slice(0, 8) },
+  { id: 'limited-promo', title: 'Limited Time · Trending Spotlight', variant: 'features', href: '/discovery/AgD2ZDAkAM5WCw', stories: limitedPromoStories },
+  { id: 'too-many-choices', title: 'Too Many Good Choices', variant: 'stories', href: '/discovery/AgD2ZWqFAM5WCw', stories: tooManyGoodChoices },
+  { id: 'taebeom-gu', title: 'Everything About Taebeom Gu', variant: 'stories', stories: taebeomGuStories },
+  { id: 'bad-boy', title: "Can't Resist a Bad Boy", variant: 'features', href: '/discovery/AgD2Y4wXAQr7Cw', stories: badBoyStories },
+  { id: 'harsh-soft', title: 'Harsh to Everyone, Soft for Me', variant: 'stories', href: '/discovery/AgD2ZWqFAM5WCw', stories: harshToEveryoneStories },
+  { id: 'steady-sellers', title: 'The Steady Sellers: Always Trending', variant: 'stories', href: '/discovery/AgD2ZDAkAM5WCw', stories: steadySellersStories },
+  { id: 'ultimate-harem', title: 'The Ultimate Harem', variant: 'features', href: '/discovery/tags', stories: ultimateHaremStories },
+  { id: 'younger-bolder', title: 'Younger but Bolder', variant: 'stories', href: '/discovery/AgD2Y4wXAQr7Cw', stories: youngerBolderStories },
+  { id: 'off-the-field', title: 'Off the Field, Into Your Heart', variant: 'stories', href: '/discovery/AgFVm4MTABmYCw', stories: offTheFieldStories },
+  { id: 'hottest-guys', title: 'The Hottest Guys', variant: 'features', href: '/discovery/AgD2Y4wXAQr7Cw', stories: hottestGuysStories },
+  { id: 'next-door', title: 'Whispers from the Woman Next Door', variant: 'stories', href: '/discovery/AgD2ZWqFAM5WCw', stories: nextDoorStories },
+  { id: 'crush-on-me', title: 'Everyone Has a Crush on Me?', variant: 'stories', href: '/discovery/AgFh8Vi2AGBNCw', stories: crushOnMeStories },
+  { id: 'strategy-fantasy', title: '#Strategy #Fantasy', variant: 'stories', href: '/search/?q=fantasy', stories: strategyFantasyStories },
+  { id: 'fantasy-romance', title: 'Into the Fantasy Romance', variant: 'stories', href: '/search/?q=dragon', stories: fantasyRomanceStories },
+  { id: 'cinematic', title: 'Cinematic Stories in Every Chat', variant: 'stories', href: '/discovery/AgFVm4MTABmYCw', stories: cinematicStories },
+  { id: 'feel-the-same', title: 'Does He Feel the Same?', variant: 'stories', href: '/discovery/AgD2Y4wXAQr7Cw', stories: feelTheSameStories },
+];
+
+export const allStories: Story[] = [
+  ...homeShelvesTop.flatMap((s) => s.stories),
+  ...homeShelvesBody.flatMap((s) => s.stories),
+  ...dangerousStories,
+].filter((story, index, collection) => collection.findIndex((item) => item.title === story.title) === index);
 
 export function StoryCard({ story }: { story: Story }) {
   const sessionHref = `/story-sessions/?title=${encodeURIComponent(story.title)}&desc=${encodeURIComponent(story.description)}&image=${encodeURIComponent(story.image)}`;
-  return <a className="card" href={sessionHref}>
-    <div className="cover">
-      <img src={story.image} alt={story.title} width="320" height="480" loading="lazy" />
-      {story.stats && <span className="stats"><span className="stat-item"><span aria-hidden="true">▧</span>{story.stats}</span>{story.comments && <span className="stat-item"><span aria-hidden="true">◌</span>{story.comments}</span>}</span>}
-    </div>
-    <strong className="card-title">{story.title}</strong>
-    <p className="desc">{story.description}</p>
-    {story.tags?.length ? <div className="chips">{story.tags.map((tag) => <span className="chip" key={tag}>{tag}</span>)}</div> : null}
-  </a>;
+  return (
+    <a className="card" href={sessionHref}>
+      <div className="cover">
+        <img src={story.image} alt={story.title} width="320" height="480" loading="lazy" />
+        {story.stats && (
+          <span className="stats">
+            <span className="stat-item"><span aria-hidden="true">▧</span>{story.stats}</span>
+            {story.comments && <span className="stat-item"><span aria-hidden="true">◌</span>{story.comments}</span>}
+          </span>
+        )}
+      </div>
+      <strong className="card-title">{story.title}</strong>
+      <p className="desc">{story.description}</p>
+      {story.tags?.length ? <div className="chips">{story.tags.map((tag) => <span className="chip" key={tag}>{tag}</span>)}</div> : null}
+    </a>
+  );
 }
 
-export function StorySection({ title, stories, variant = 'stories', gridClass = '', sectionClass = '' }: {
+export function StorySection({
+  title,
+  stories,
+  variant = 'stories',
+  gridClass = '',
+  sectionClass = '',
+  href,
+}: {
   title: string;
   stories: Story[];
   variant?: 'stories' | 'features';
   gridClass?: string;
   sectionClass?: string;
+  href?: string;
 }) {
-  return <section className={`section ${variant === 'features' ? 'feature-section' : ''} ${sectionClass}`}>
-    <div className="section-head">
-      <h2>{title}</h2>
-      <div className="arrows">
-        <button className="icon-button" aria-label={`Scroll ${title} left`} onClick={(event) => event.currentTarget.closest('.section')?.querySelector('.row')?.scrollBy({ left: -340, behavior: 'smooth' })}>‹</button>
-        <button className="icon-button" aria-label={`Scroll ${title} right`} onClick={(event) => event.currentTarget.closest('.section')?.querySelector('.row')?.scrollBy({ left: 340, behavior: 'smooth' })}>›</button>
+  const showArrows = stories.length > 4;
+  return (
+    <section className={`section ${variant === 'features' ? 'feature-section' : ''} ${sectionClass}`}>
+      <div className="section-head">
+        <h2>{href ? <a href={href}>{title}</a> : title}</h2>
+        {showArrows && (
+          <div className="arrows">
+            <button
+              type="button"
+              className="icon-button"
+              aria-label={`Scroll ${title} left`}
+              onClick={(event) => event.currentTarget.closest('.section')?.querySelector('.row')?.scrollBy({ left: -340, behavior: 'smooth' })}
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label={`Scroll ${title} right`}
+              onClick={(event) => event.currentTarget.closest('.section')?.querySelector('.row')?.scrollBy({ left: 340, behavior: 'smooth' })}
+            >
+              ›
+            </button>
+          </div>
+        )}
       </div>
-    </div>
-    <div className={`row ${variant === 'features' ? 'feature-row' : ''} ${gridClass}`}>
-      {stories.map((story) => variant === 'features'
-        ? <a key={story.title} className={`feature${story.capturedCard ? ' captured' : ''}`} href={`/story-sessions/?title=${encodeURIComponent(story.title)}&desc=${encodeURIComponent(story.description)}&image=${encodeURIComponent(story.image)}`}>
-          <img src={story.image} alt={story.title} width="320" height="480" loading="lazy" />
-          {story.stats && <span className="stats"><span className="stat-item"><span aria-hidden="true">▧</span>{story.stats}</span>{story.comments && <span className="stat-item"><span aria-hidden="true">◌</span>{story.comments}</span>}</span>}
-          {!story.capturedCard && <div className="feature-caption"><span>{story.subtitle ?? story.description}</span><strong>{story.title}</strong><div className="chips">{(story.tags ?? ['HOT', 'Romance']).map((tag) => <span key={tag} className={`chip${tag === 'HOT' || tag === 'BL' ? ' hot' : ''}`}>{tag}</span>)}</div></div>}
-        </a>
-        : <StoryCard key={story.title} story={story} />)}
-    </div>
-  </section>;
+      <div className={`row ${variant === 'features' ? 'feature-row' : ''} ${gridClass}`}>
+        {stories.map((story, index) =>
+          variant === 'features' ? (
+            <a
+              key={`${story.title}-${index}`}
+              className={`feature${story.capturedCard ? ' captured' : ''}`}
+              href={`/story-sessions/?title=${encodeURIComponent(story.title)}&desc=${encodeURIComponent(story.description)}&image=${encodeURIComponent(story.image)}`}
+            >
+              <img src={story.image} alt={story.title} width="320" height="480" loading="lazy" />
+              {story.stats && (
+                <span className="stats">
+                  <span className="stat-item"><span aria-hidden="true">▧</span>{story.stats}</span>
+                  {story.comments && <span className="stat-item"><span aria-hidden="true">◌</span>{story.comments}</span>}
+                </span>
+              )}
+              {!story.capturedCard && (
+                <div className="feature-caption">
+                  <span>{story.subtitle ?? story.description}</span>
+                  <strong>{story.title}</strong>
+                  <div className="chips">
+                    {(story.tags ?? ['HOT', 'Romance']).map((tag) => (
+                      <span key={tag} className={`chip${tag === 'HOT' || tag === 'BL' ? ' hot' : ''}`}>
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </a>
+          ) : (
+            <StoryCard key={`${story.title}-${index}`} story={story} />
+          ),
+        )}
+      </div>
+    </section>
+  );
 }
-
