@@ -1,23 +1,37 @@
 ﻿'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { arrivalsStories, hotStories, survivalStories, dangerousStories, badBoyStories, StorySection } from './components/StoryCatalog';
 import { DiscoveryBar, MobileHeader } from './components/SiteShell';
-import { featuredRankingImage, homeHeroImages } from './components/storyAssets';
+import { homeHeroImages } from './components/storyAssets';
 import styles from './HomePage.module.css';
 
 export default function HomePage() {
-  const [heroPage, setHeroPage] = useState(7);
+  const [heroPage, setHeroPage] = useState(1);
   const [heroPaused, setHeroPaused] = useState(false);
-  const heroImage = homeHeroImages[(heroPage + 2) % homeHeroImages.length];
+  const totalHeroes = homeHeroImages.length;
+
+  useEffect(() => {
+    if (heroPaused) return;
+    const timer = window.setInterval(() => {
+      setHeroPage((page) => (page >= totalHeroes ? 1 : page + 1));
+    }, 6000);
+    return () => window.clearInterval(timer);
+  }, [heroPaused, totalHeroes]);
+
+  const heroImage = homeHeroImages[(heroPage - 1) % totalHeroes];
   return <>
     <section className="hero-wrap" aria-label="Featured stories">
       <div className="hero">
-        <img className="hero-art" src={heroImage} alt="Castaway Island story artwork" width="1080" height="463" fetchPriority="high" />
-        <div className="hero-copy"><h1>Castaway Island: Stranded with Three</h1><p>A cruise sinks. Survive on a desert island.</p><div className="hero-tags">#DesertIsland&nbsp; #Survival&nbsp; #Ensemble</div><div className="hero-actions"><button onClick={() => { window.location.href = `/story-sessions/?title=${encodeURIComponent('Castaway Island: Stranded with Three')}&desc=${encodeURIComponent('A cruise sinks. Survive on a desert island.')}&image=${encodeURIComponent(heroImage)}`; }}>Start chatting</button><button onClick={() => { window.location.href = '/discovery/AgD2Y4wXAQr7Cw'; }}>Explore stories</button></div></div>
-        <div className="count"><button aria-label="Previous featured story" className="hero-step" onClick={() => setHeroPage((page) => page === 1 ? 8 : page - 1)}>&lt;</button><button type="button" className="hero-counter" aria-label={`${heroPage} / 8, ${heroPaused ? 'Resume' : 'Pause'} auto-advance`} aria-pressed={heroPaused} onClick={() => setHeroPaused((paused) => !paused)}>{heroPage} / 8</button><button aria-label="Next featured story" className="hero-step" onClick={() => setHeroPage((page) => page === 8 ? 1 : page + 1)}>&gt;</button></div>
+        <img className="hero-art" src={heroImage} alt="Featured zennAI story banner" width="1080" height="463" fetchPriority="high" />
+        <div className="hero-copy">
+          <div className="hero-actions">
+            <button type="button" onClick={() => { window.location.href = `/story-sessions/?title=${encodeURIComponent('Featured Story')}&desc=${encodeURIComponent('Mulai petualangan interaktif dari cerita pilihan unggulan zennAI.')}&image=${encodeURIComponent(heroImage)}`; }}>Start chatting</button>
+            <button type="button" onClick={() => { window.location.href = '/discovery/AgD2Y4wXAQr7Cw'; }}>Explore stories</button>
+          </div>
+        </div>
+        <div className="count"><button type="button" aria-label="Previous featured story" className="hero-step" onClick={() => setHeroPage((page) => page === 1 ? totalHeroes : page - 1)}>&lt;</button><button type="button" className="hero-counter" aria-label={`${heroPage} / ${totalHeroes}, ${heroPaused ? 'Resume' : 'Pause'} auto-advance`} aria-pressed={heroPaused} onClick={() => setHeroPaused((paused) => !paused)}>{heroPage} / {totalHeroes}</button><button type="button" aria-label="Next featured story" className="hero-step" onClick={() => setHeroPage((page) => page === totalHeroes ? 1 : page + 1)}>&gt;</button></div>
       </div>
-      <div className="hero-peek" aria-hidden="true"><img src={featuredRankingImage} alt="" width="320" height="480" /></div>
     </section>
     <main className={`width content home-page ${styles.homePage}`} aria-label="zennAI - Watch Your Story Unfold">
       <div className={styles.homeSections}>

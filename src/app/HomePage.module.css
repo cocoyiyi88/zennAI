@@ -69,7 +69,6 @@
 
 @media (min-width: 768px) and (max-width: 1279px) {
   .homePage { padding: 24px 32px 64px; }
-  :global(.shell:has(.home-page) .hero-wrap) { margin-inline: 32px; padding: 0; }
   .storyGrid { grid-auto-columns: 126px; gap: 12px; }
   .homePage :global(.loading-grid) { grid-auto-columns: 126px; }
   .homePage :global(.section) { margin-top: 13px; }
@@ -107,6 +106,4 @@
   .loadingShelf .loading-skeleton i:first-child { height: 220px; }
   .homePage { display: block; }
   :global(.shell:has(.home-page) > .main > .topbar) { display: none; }
-  :global(.shell:has(.home-page) .hero-wrap) { margin: 56px 16px 0; padding: 0; }
-  :global(.shell:has(.home-page) .hero) { min-height: 153px; }
 }
