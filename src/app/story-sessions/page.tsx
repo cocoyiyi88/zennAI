@@ -8,6 +8,7 @@ import {
   deleteSession,
   formatMessageDate,
   generateStoryTurn,
+  getOpeningPrompt,
   loadAiSettings,
   loadSessions,
   makeSessionId,
@@ -21,6 +22,7 @@ import {
   type ChatMessage,
   type StorySession,
 } from '../lib/storyEngine';
+import { ui, useAppLanguage } from '../lib/i18n';
 import { AUTH_EVENT, getCurrentUser, loadCachedUser, type AuthUserSummary } from '../lib/supabaseClient';
 
 type ActiveModal =
@@ -72,6 +74,7 @@ function toneClassForSpeaker(speaker: string, idx: number): string {
 }
 
 export default function StorySessionsPage() {
+  const lang = useAppLanguage();
   const [sessions, setSessions] = useState<StorySession[]>([]);
   const [activeId, setActiveId] = useState<string>('');
   const [settings, setSettings] = useState<AiSettings>(DEFAULT_AI_SETTINGS);
@@ -217,7 +220,7 @@ export default function StorySessionsPage() {
         };
         setSessions(upsertSession(fresh));
         setActiveId(fresh.id);
-        void runTurn(fresh, `Mulai adegan pembuka untuk cerita "${titleParam}".`, false, loadedSettings);
+        void runTurn(fresh, getOpeningPrompt(titleParam, loadedSettings.language), false, loadedSettings);
       }
       window.history.replaceState({}, '', '/story-sessions/');
     } else if (existing.length > 0) {
@@ -340,7 +343,7 @@ export default function StorySessionsPage() {
     if (!last || last.role !== 'assistant') return;
     const trimmedMsgs = msgs.slice(0, -1);
     const prevUser = [...trimmedMsgs].reverse().find((m) => m.role === 'user');
-    const promptInput = prevUser ? prevUser.text : `Mulai adegan pembuka untuk cerita "${activeSession.title}".`;
+    const promptInput = prevUser ? prevUser.text : getOpeningPrompt(activeSession.title, settings.language);
     const baseSession: StorySession = {
       ...activeSession,
       messages: trimmedMsgs,
@@ -512,7 +515,7 @@ export default function StorySessionsPage() {
     setCustomTitle('');
     setCustomDesc('');
     setCustomPrompt('');
-    await runTurn(fresh, `Mulai adegan pembuka untuk cerita "${title}".`, false, settings);
+    await runTurn(fresh, getOpeningPrompt(title, settings.language), false, settings);
   };
 
   const handleRestartStory = async () => {
@@ -527,7 +530,7 @@ export default function StorySessionsPage() {
     setSessions(upsertSession(resetSession));
     setActiveModal(null);
     if (window.innerWidth <= 1080) toggleRightPanel(false);
-    await runTurn(resetSession, `Mulai adegan pembuka untuk cerita "${resetSession.title}".`, false, settings);
+    await runTurn(resetSession, getOpeningPrompt(resetSession.title, settings.language), false, settings);
   };
 
   const handleSaveEdit = (e: React.FormEvent) => {
@@ -654,11 +657,11 @@ export default function StorySessionsPage() {
         onClick={(e) => e.stopPropagation()}
       >
         <button type="button" onClick={() => handleBranchFromMessage(m.id)}>
-          <span>Start new chat from here</span>
-          <small>Start a new chat up to this message</small>
+          <span>{ui(lang, 'branchFromHere')}</span>
+          <small>{ui(lang, 'branchSub')}</small>
         </button>
         <button type="button" onClick={() => void handleCopyMessage(m)}>
-          <span>Copy text</span>
+          <span>{ui(lang, 'copyText')}</span>
         </button>
         {isLastAssistant && (
           <button
@@ -669,7 +672,7 @@ export default function StorySessionsPage() {
               void handleRegenerateLast();
             }}
           >
-            <span>Regenerate reply</span>
+            <span>{ui(lang, 'regenerateReply')}</span>
           </button>
         )}
         <button
@@ -677,8 +680,8 @@ export default function StorySessionsPage() {
           className={styles.msgPopoverDanger}
           onClick={() => handleDeleteFromMessage(m.id)}
         >
-          <span>Delete</span>
-          <small>Delete this and replies below</small>
+          <span>{ui(lang, 'deleteLabel')}</span>
+          <small>{ui(lang, 'deleteSub')}</small>
         </button>
       </div>
     );
@@ -687,7 +690,7 @@ export default function StorySessionsPage() {
   if (!ready) {
     return (
       <div className="width sessions-page">
-        <h1 className="title">Chat</h1>
+        <h1 className="title">{ui(lang, 'chat')}</h1>
       </div>
     );
   }
@@ -697,7 +700,7 @@ export default function StorySessionsPage() {
       {sessions.length === 0 ? (
         <div className="width sessions-page">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 22 }}>
-            <h1 className="title" style={{ margin: 0 }}>Chat</h1>
+            <h1 className="title" style={{ margin: 0 }}>{ui(lang, 'chat')}</h1>
             <button
               type="button"
               className={styles.btnPrimary}
@@ -706,7 +709,7 @@ export default function StorySessionsPage() {
                 setActiveModal('newChat');
               }}
             >
-              + Create Custom Story
+              {ui(lang, 'createCustomStory')}
             </button>
           </div>
           <main className="center" role="main">
@@ -715,11 +718,11 @@ export default function StorySessionsPage() {
                 <path d="M8 5h32l7 13v18H1V18L8 5Z" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" />
                 <path d="m2 18 10 1 4 6h16l4-6 10-1" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" />
               </svg>
-              <h2>No chats yet</h2>
-              <p className="muted">Pick any story on Home or create your own story to begin interactive AI chat.</p>
+              <h2>{ui(lang, 'noChatsTitle')}</h2>
+              <p className="muted">{ui(lang, 'noChatsSub')}</p>
               <div className="empty-actions" style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 8 }}>
                 <Link className="primary" href="/" style={{ display: 'inline-flex', alignItems: 'center', padding: '10px 18px', borderRadius: 12, textDecoration: 'none' }}>
-                  Explore Home
+                  {ui(lang, 'exploreHome')}
                 </Link>
                 <button
                   type="button"
@@ -729,7 +732,7 @@ export default function StorySessionsPage() {
                     setActiveModal('newChat');
                   }}
                 >
-                  Create Story
+                  {ui(lang, 'createStory')}
                 </button>
               </div>
             </section>
@@ -815,7 +818,7 @@ export default function StorySessionsPage() {
                       ref={searchInputRef}
                       type="text"
                       className={styles.chatSearchInput}
-                      placeholder="Search messages"
+                      placeholder={ui(lang, 'searchMessages')}
                       value={chatSearchQuery}
                       onChange={(e) => setChatSearchQuery(e.target.value)}
                       onKeyDown={(e) => {
@@ -977,11 +980,11 @@ export default function StorySessionsPage() {
                                 {statusChars.map((ch, cIdx) => (
                                   <div key={cIdx} className={styles.statusCharBlock}>
                                     <div className={styles.statusCharHeader}>
-                                      {ch.emoji || '💜'} {ch.name} [{ch.stage}] Affection {ch.affection}%
+                                      {ch.emoji || '💜'} {ch.name} [{ch.stage}] {ui(lang, 'affection')} {ch.affection}%
                                     </div>
                                     <div className={styles.statusLine}>📌 {ch.action}</div>
-                                    <div className={styles.statusLine}>👕 Outfit: {ch.outfit}</div>
-                                    <div className={styles.statusLine}>⏰ Today&apos;s Schedule: {ch.schedule}</div>
+                                    <div className={styles.statusLine}>👕 {ui(lang, 'outfitLabel')} {ch.outfit}</div>
+                                    <div className={styles.statusLine}>⏰ {ui(lang, 'scheduleLabel')} {ch.schedule}</div>
                                   </div>
                                 ))}
                                 {statusEnv.length > 0 && (
@@ -1068,11 +1071,11 @@ export default function StorySessionsPage() {
                             {statusChars.map((ch, cIdx) => (
                               <div key={cIdx} className={styles.statusCharBlock}>
                                 <div className={styles.statusCharHeader}>
-                                  {ch.emoji || '💜'} {ch.name} [{ch.stage}] Affection {ch.affection}%
+                                  {ch.emoji || '💜'} {ch.name} [{ch.stage}] {ui(lang, 'affection')} {ch.affection}%
                                 </div>
                                 <div className={styles.statusLine}>📌 {ch.action}</div>
-                                <div className={styles.statusLine}>👕 Outfit: {ch.outfit}</div>
-                                <div className={styles.statusLine}>⏰ Today&apos;s Schedule: {ch.schedule}</div>
+                                <div className={styles.statusLine}>👕 {ui(lang, 'outfitLabel')} {ch.outfit}</div>
+                                <div className={styles.statusLine}>⏰ {ui(lang, 'scheduleLabel')} {ch.schedule}</div>
                               </div>
                             ))}
                             {statusEnv.length > 0 && (
@@ -1098,7 +1101,7 @@ export default function StorySessionsPage() {
                             ⋮
                           </button>
                           {dateLabel && <span className={styles.msgTime}>{dateLabel}</span>}
-                          {m.isFallback && <span className={styles.msgTime}>· Offline fallback</span>}
+                          {m.isFallback && <span className={styles.msgTime}>{ui(lang, 'offlineFallback')}</span>}
                           {renderMsgPopover(m, isLastAssistant, false)}
                         </div>
                       </article>
@@ -1112,7 +1115,7 @@ export default function StorySessionsPage() {
                         <span />
                         <span />
                       </span>
-                      <span>Generating scene &amp; dialogue...</span>
+                      <span>{ui(lang, 'generatingScene')}</span>
                     </div>
                   )}
                   <div ref={listEndRef} />
@@ -1124,7 +1127,7 @@ export default function StorySessionsPage() {
                 {suggestOpen && lastAssistant?.suggestions && lastAssistant.suggestions.length > 0 && (
                   <div className={styles.suggestTray}>
                     <div className={styles.suggestTrayHead}>
-                      <span>✨ Suggested responses for {playerDisplayName}</span>
+                      <span>✨ {ui(lang, 'suggestReply')} ({playerDisplayName})</span>
                       <button
                         type="button"
                         onClick={() => setSuggestOpen(false)}
@@ -1167,21 +1170,21 @@ export default function StorySessionsPage() {
                         void handleSend();
                       }
                     }}
-                    placeholder="Message · Enter to send"
+                    placeholder={ui(lang, 'msgPlaceholder')}
                     disabled={busy}
                   />
                   <div className={styles.composerToolbar}>
                     <div className={styles.composerToolsLeft}>
                       <div className={styles.suggestWrap}>
-                        <span className={styles.suggestTooltip} role="tooltip">Suggest a reply</span>
+                        <span className={styles.suggestTooltip} role="tooltip">{ui(lang, 'suggestReply')}</span>
                         <button
                           type="button"
                           className={`${styles.suggestBtn} ${suggestOpen ? styles.suggestBtnActive : ''}`}
                           onClick={() => setSuggestOpen((prev) => !prev)}
-                          aria-label="Suggest a reply"
+                          aria-label={ui(lang, 'suggestReply')}
                         >
                           <span aria-hidden="true">✨</span>
-                          <span>Suggest</span>
+                          <span>{ui(lang, 'suggest')}</span>
                         </button>
                       </div>
                       <button
@@ -1283,7 +1286,7 @@ export default function StorySessionsPage() {
                     <span style={{ color: activeSession.favorite ? '#facc15' : 'inherit', fontSize: 16 }}>
                       {activeSession.favorite ? '★' : '☆'}
                     </span>
-                    <span>Favorite</span>
+                    <span>{ui(lang, 'favorite')}</span>
                   </span>
                   <span className={`${styles.switchTrack} ${activeSession.favorite ? styles.switchTrackOn : ''}`}>
                     <span className={styles.switchThumb} />
@@ -1300,7 +1303,7 @@ export default function StorySessionsPage() {
                 >
                   <span className={styles.sidebarRowLeft}>
                     <span aria-hidden="true">🖼</span>
-                    <span>Collection album</span>
+                    <span>{ui(lang, 'collectionAlbum')}</span>
                   </span>
                   <span className={styles.sidebarCount}>
                     {albumImages.length}/{totalAlbumSlots}
@@ -1314,7 +1317,7 @@ export default function StorySessionsPage() {
                 >
                   <span className={styles.sidebarRowLeft}>
                     <span aria-hidden="true">ⓘ</span>
-                    <span>Story description</span>
+                    <span>{ui(lang, 'storyDescription')}</span>
                   </span>
                   <span className={styles.sidebarChevron}>›</span>
                 </button>
@@ -1327,9 +1330,9 @@ export default function StorySessionsPage() {
                   <span className={styles.sidebarRowLeft}>
                     <span aria-hidden="true">⚙</span>
                     <span>
-                      <span>Chat display settings</span>
+                      <span>{ui(lang, 'chatDisplaySettings')}</span>
                       <span className={styles.sidebarSubText}>
-                        {cd.style === 'novel' ? 'Novel' : 'Chat'} · Text size {cd.textSize}
+                        {cd.style === 'novel' ? 'Novel' : 'Chat'} · {cd.textSize}
                       </span>
                     </span>
                   </span>
@@ -1346,7 +1349,7 @@ export default function StorySessionsPage() {
                 >
                   <span className={styles.sidebarRowLeft}>
                     <span aria-hidden="true">+</span>
-                    <span>Start new chat</span>
+                    <span>{ui(lang, 'startNewChat')}</span>
                   </span>
                   <span className={styles.sidebarChevron}>›</span>
                 </button>
@@ -1358,7 +1361,7 @@ export default function StorySessionsPage() {
                 >
                   <span className={styles.sidebarRowLeft}>
                     <span aria-hidden="true">⚑</span>
-                    <span>Report</span>
+                    <span>{ui(lang, 'report')}</span>
                   </span>
                   <span className={styles.sidebarChevron}>›</span>
                 </button>
@@ -1381,7 +1384,7 @@ export default function StorySessionsPage() {
                 }}
               >
                 <span aria-hidden="true">🗑</span>
-                <span>{confirmDelete ? 'Click again to confirm delete' : 'Delete chat'}</span>
+                <span>{confirmDelete ? ui(lang, 'confirmDeleteChat') : ui(lang, 'deleteChat')}</span>
               </button>
             </aside>
           </div>

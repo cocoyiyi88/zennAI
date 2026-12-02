@@ -18,6 +18,7 @@ import {
   type StoryPreference,
   type ThemePreference,
 } from '../lib/storyEngine';
+import { ui, useAppLanguage } from '../lib/i18n';
 import {
   AUTH_EVENT,
   getCurrentUser,
@@ -199,6 +200,7 @@ function MenuIcon({ name }: { name: string }) {
 }
 
 export default function ProfilePage() {
+  const lang = useAppLanguage();
   const [settings, setSettings] = useState<AiSettings>(DEFAULT_AI_SETTINGS);
   const [hydrated, setHydrated] = useState(false);
   const [authUser, setAuthUser] = useState<AuthUserSummary | null>(null);
@@ -419,7 +421,7 @@ export default function ProfilePage() {
           </div>
 
           <section className={styles.group}>
-            <h2 className={styles.groupHeading}>Chat</h2>
+            <h2 className={styles.groupHeading}>{ui(lang, 'chat')}</h2>
             <ul className={styles.settingList}>
               <li>
                 <button
@@ -429,7 +431,7 @@ export default function ProfilePage() {
                 >
                   <span className={styles.settingIcon}><MenuIcon name="profiles" /></span>
                   <span className={styles.settingCopy}>
-                    Chat profiles
+                    {ui(lang, 'chatProfiles')}
                     <small className={styles.settingSub}>{profileCountLabel}</small>
                   </span>
                   <span className={styles.settingChevron} aria-hidden="true">›</span>
@@ -438,7 +440,7 @@ export default function ProfilePage() {
               <li>
                 <button type="button" className={styles.settingBtn} onClick={() => void handleToggleSafeMode()}>
                   <span className={styles.settingIcon}><MenuIcon name="safe" /></span>
-                  <span className={styles.settingCopy}>Safe Mode</span>
+                  <span className={styles.settingCopy}>{ui(lang, 'safeMode')}</span>
                   <span className={styles.toggle} role="switch" aria-checked={settings.safeMode} aria-label="Safe Mode" />
                 </button>
               </li>
@@ -450,7 +452,7 @@ export default function ProfilePage() {
                 >
                   <span className={styles.settingIcon}><MenuIcon name="pref" /></span>
                   <span className={styles.settingCopy}>
-                    Story preference
+                    {ui(lang, 'storyPreference')}
                     <small className={styles.settingSub}>{STORY_PREFERENCE_LABELS[settings.storyPreference ?? 2]}</small>
                   </span>
                   <span className={styles.settingChevron} aria-hidden="true">›</span>
@@ -464,7 +466,7 @@ export default function ProfilePage() {
                 >
                   <span className={styles.settingIcon}><MenuIcon name="display" /></span>
                   <span className={styles.settingCopy}>
-                    Chat display
+                    {ui(lang, 'chatDisplay')}
                     <small className={styles.settingSub}>{chatDisplayLabel}</small>
                   </span>
                   <span className={styles.settingChevron} aria-hidden="true">›</span>
@@ -498,7 +500,7 @@ export default function ProfilePage() {
                 >
                   <span className={styles.settingIcon}><MenuIcon name="lang" /></span>
                   <span className={styles.settingCopy}>
-                    Language
+                    {ui(lang, 'languageLabel')}
                     <small className={styles.settingSub}>{getLanguageLabel(settings.language)}</small>
                   </span>
                   <span className={styles.settingChevron} aria-hidden="true">›</span>
@@ -512,7 +514,7 @@ export default function ProfilePage() {
                 >
                   <span className={styles.settingIcon}><MenuIcon name="theme" /></span>
                   <span className={styles.settingCopy}>
-                    Display theme
+                    {ui(lang, 'displayTheme')}
                     <small className={styles.settingSub}>{themeLabel}</small>
                   </span>
                   <span className={styles.settingChevron} aria-hidden="true">›</span>
@@ -531,7 +533,7 @@ export default function ProfilePage() {
                   onClick={() => openPanel('notice')}
                 >
                   <span className={styles.settingIcon}><MenuIcon name="notice" /></span>
-                  <span className={styles.settingCopy}>Notice</span>
+                  <span className={styles.settingCopy}>{ui(lang, 'notice')}</span>
                   <span className={styles.settingChevron} aria-hidden="true">›</span>
                 </button>
               </li>
@@ -542,7 +544,7 @@ export default function ProfilePage() {
                   onClick={() => openPanel('faq')}
                 >
                   <span className={styles.settingIcon}><MenuIcon name="faq" /></span>
-                  <span className={styles.settingCopy}>FAQ</span>
+                  <span className={styles.settingCopy}>{ui(lang, 'faq')}</span>
                   <span className={styles.settingChevron} aria-hidden="true">›</span>
                 </button>
               </li>
@@ -553,7 +555,7 @@ export default function ProfilePage() {
                   onClick={() => openPanel('contact')}
                 >
                   <span className={styles.settingIcon}><MenuIcon name="contact" /></span>
-                  <span className={styles.settingCopy}>Contact Us</span>
+                  <span className={styles.settingCopy}>{ui(lang, 'contactUs')}</span>
                   <span className={styles.settingChevron} aria-hidden="true">›</span>
                 </button>
               </li>
@@ -564,7 +566,7 @@ export default function ProfilePage() {
                   onClick={() => openPanel('terms')}
                 >
                   <span className={styles.settingIcon}><MenuIcon name="terms" /></span>
-                  <span className={styles.settingCopy}>Terms &amp; Policies</span>
+                  <span className={styles.settingCopy}>{ui(lang, 'termsPolicies')}</span>
                   <span className={styles.settingChevron} aria-hidden="true">›</span>
                 </button>
               </li>
@@ -575,7 +577,7 @@ export default function ProfilePage() {
                   onClick={() => openPanel('about')}
                 >
                   <span className={styles.settingIcon}><MenuIcon name="about" /></span>
-                  <span className={styles.settingCopy}>About zennAI</span>
+                  <span className={styles.settingCopy}>{ui(lang, 'aboutZennAi')}</span>
                   <span className={styles.settingChevron} aria-hidden="true">›</span>
                 </button>
               </li>
@@ -590,7 +592,7 @@ export default function ProfilePage() {
                 <path d="M5 3l14 7-6 2-2 6-6-15z" />
                 <path d="M16 16l3 3M19 11h3M11 19v3" />
               </svg>
-              <p>Pick an item on the left to open it here</p>
+              <p>{ui(lang, 'pickItem')}</p>
             </div>
           ) : (
             <div className={styles.panelWrap}>

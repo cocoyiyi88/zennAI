@@ -17,9 +17,11 @@ import {
   STORY_PREFERENCE_LABELS,
   type StoryPreference,
 } from './lib/storyEngine';
+import { localizeStoryDescription, ui, useAppLanguage } from './lib/i18n';
 import styles from './HomePage.module.css';
 
 export default function HomePage() {
+  const lang = useAppLanguage();
   const [heroPage, setHeroPage] = useState(1);
   const [heroPaused, setHeroPaused] = useState(false);
   const [safeMode, setSafeMode] = useState(DEFAULT_AI_SETTINGS.safeMode);
@@ -60,7 +62,8 @@ export default function HomePage() {
   const goPrev = () => setHeroPage((page) => (page <= 1 ? totalHeroes : page - 1));
   const goNext = () => setHeroPage((page) => (page >= totalHeroes ? 1 : page + 1));
 
-  const startHref = `/story-sessions/?title=${encodeURIComponent(currentSlide.title)}&desc=${encodeURIComponent(currentSlide.description)}&image=${encodeURIComponent(currentSlide.image)}`;
+  const currentHeroDesc = localizeStoryDescription(currentSlide.title, currentSlide.description, lang);
+  const startHref = `/story-sessions/?title=${encodeURIComponent(currentSlide.title)}&desc=${encodeURIComponent(currentHeroDesc)}&image=${encodeURIComponent(currentSlide.image)}`;
 
   const toggleSafeMode = () => {
     const latest = loadAiSettings();
@@ -97,7 +100,7 @@ export default function HomePage() {
                   e.preventDefault();
                   openStoryPreview({
                     title: currentSlide.title,
-                    description: currentSlide.description,
+                    description: currentHeroDesc,
                     image: currentSlide.image,
                     tags: ['Featured', currentSlide.audience === 'female' ? 'Romance' : currentSlide.audience === 'male' ? 'Handsome' : 'Interactive'],
                   });
@@ -183,8 +186,8 @@ export default function HomePage() {
               aria-pressed={safeMode}
             >
               <span aria-hidden="true">♧</span>
-              <strong>{safeMode ? 'Safe Mode is currently on' : 'Safe Mode is currently off (21+)'}</strong>
-              <span className={styles.safeArrow} aria-hidden="true">Change ›</span>
+              <strong>{safeMode ? ui(lang, 'safeOn') : ui(lang, 'safeOff')}</strong>
+              <span className={styles.safeArrow} aria-hidden="true">{ui(lang, 'change')} ›</span>
             </button>
             <button
               type="button"
@@ -193,8 +196,8 @@ export default function HomePage() {
               onClick={() => window.dispatchEvent(new Event('open-preferences'))}
             >
               <span aria-hidden="true">♡</span>
-              <strong>Feed: {STORY_PREFERENCE_LABELS[storyPreference]}</strong>
-              <span className={styles.safeArrow} aria-hidden="true">Edit ›</span>
+              <strong>{ui(lang, 'feed')}: {STORY_PREFERENCE_LABELS[storyPreference]}</strong>
+              <span className={styles.safeArrow} aria-hidden="true">{ui(lang, 'edit')} ›</span>
             </button>
           </div>
 
@@ -211,11 +214,11 @@ export default function HomePage() {
 
           <footer className={styles.homeFooter} role="contentinfo">
             <nav className={styles.footerLinks} aria-label="Footer navigation">
-              <Link href="/discovery/AgD2Y4wXAQr7Cw">Rankings</Link>
-              <Link href="/store/">Store</Link>
-              <Link href="/story-sessions/">Chat</Link>
-              <Link href="/profile/">Profile</Link>
-              <Link href="/login/">Sign In</Link>
+              <Link href="/discovery/AgD2Y4wXAQr7Cw">{ui(lang, 'rankings')}</Link>
+              <Link href="/store/">{ui(lang, 'store')}</Link>
+              <Link href="/story-sessions/">{ui(lang, 'chat')}</Link>
+              <Link href="/profile/">{ui(lang, 'profile')}</Link>
+              <Link href="/login/">{ui(lang, 'signIn')}</Link>
             </nav>
             <p>© 2026 zennAI · Interactive AI Story &amp; Scene Platform</p>
           </footer>

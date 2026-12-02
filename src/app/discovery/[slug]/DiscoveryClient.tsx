@@ -16,6 +16,7 @@ import {
   SETTINGS_EVENT,
   type StoryPreference,
 } from '../../lib/storyEngine';
+import { localizeStoryDescription, ui, useAppLanguage } from '../../lib/i18n';
 import styles from './Discovery.module.css';
 
 const stories: Array<[string, string]> = [
@@ -180,6 +181,7 @@ function scoreForPreference(story: Story, pref: StoryPreference): number {
 }
 
 export default function DiscoveryClient({ slug, initialGenre = 'All' }: { slug: string; initialGenre?: string }) {
+  const lang = useAppLanguage();
   const isNewTab = slug === 'AgFh8Vi2AGBNCw';
   const isGenresTab = slug === 'AgD2ZWqFAM5WCw';
   const isTagsTab = slug === 'tags';
@@ -234,9 +236,9 @@ export default function DiscoveryClient({ slug, initialGenre = 'All' }: { slug: 
                 value={storyPreference}
                 onChange={(e) => handlePreferenceChange(Number(e.target.value) as StoryPreference)}
               >
-                <option value={0}>Men&apos;s Latest</option>
-                <option value={1}>Women&apos;s Latest</option>
-                <option value={2}>All Latest</option>
+                <option value={0}>{ui(lang, 'mensLatest')}</option>
+                <option value={1}>{ui(lang, 'womensLatest')}</option>
+                <option value={2}>{ui(lang, 'allLatest')}</option>
               </select>
             </div>
           )}
@@ -253,7 +255,7 @@ export default function DiscoveryClient({ slug, initialGenre = 'All' }: { slug: 
                     className={`${styles.tagPill} ${genre === item ? styles.tagPillActive : ''}`}
                     onClick={() => setGenre(item)}
                   >
-                    {item}
+                    {item === 'All' ? ui(lang, 'all') : item}
                   </button>
                 ))}
               </div>
@@ -263,16 +265,16 @@ export default function DiscoveryClient({ slug, initialGenre = 'All' }: { slug: 
                 value={sortMode}
                 onChange={(e) => setSortMode(e.target.value as 'popular' | 'latest' | 'images')}
               >
-                <option value="popular">Popular</option>
-                <option value="latest">Latest</option>
-                <option value="images">Most Scenes</option>
+                <option value="popular">{ui(lang, 'popular')}</option>
+                <option value="latest">{ui(lang, 'latest')}</option>
+                <option value="images">{ui(lang, 'mostScenes')}</option>
               </select>
             </div>
           )}
 
           {isTagsTab && (
             <section style={{ margin: '18px 0 24px' }}>
-              <h2 className={styles.sectionHeading}>Popular tags</h2>
+              <h2 className={styles.sectionHeading}>{ui(lang, 'popularTags')}</h2>
               <div className={styles.tagCloud} aria-label="Popular story tags">
                 {POPULAR_TAGS.map((tag) => (
                   <button
@@ -282,11 +284,11 @@ export default function DiscoveryClient({ slug, initialGenre = 'All' }: { slug: 
                     className={`${styles.tagPill} ${selectedTag === tag ? styles.tagPillActive : ''}`}
                     onClick={() => setSelectedTag(tag)}
                   >
-                    {tag === 'All' ? 'All' : `#${tag}`}
+                    {tag === 'All' ? ui(lang, 'all') : `#${tag}`}
                   </button>
                 ))}
               </div>
-              <h2 className={styles.sectionHeading} style={{ marginTop: 22 }}>Popular stories</h2>
+              <h2 className={styles.sectionHeading} style={{ marginTop: 22 }}>{ui(lang, 'popularStoriesTitle')}</h2>
             </section>
           )}
 
@@ -297,7 +299,7 @@ export default function DiscoveryClient({ slug, initialGenre = 'All' }: { slug: 
               ))}
             </div>
             {filtered.length === 0 && (
-              <p className="muted" style={{ padding: '32px 0' }}>No stories match this filter.</p>
+              <p className="muted" style={{ padding: '32px 0' }}>{ui(lang, 'noStoriesMatch')}</p>
             )}
           </section>
         </div>
@@ -316,7 +318,8 @@ export default function DiscoveryClient({ slug, initialGenre = 'All' }: { slug: 
   const filteredStories = sortedStories.filter((story) => matchesTerm(story, genre));
   const firstStory = filteredStories[0] ?? rankedStories[0];
   const featured = firstStory.title === rankedStories[0].title ? { ...firstStory, image: featuredRankingImage } : firstStory;
-  const featuredHref = `/story-sessions/?title=${encodeURIComponent(featured.title)}&desc=${encodeURIComponent(featured.description)}&image=${encodeURIComponent(featured.image)}`;
+  const featuredDesc = localizeStoryDescription(featured.title, featured.description, lang);
+  const featuredHref = `/story-sessions/?title=${encodeURIComponent(featured.title)}&desc=${encodeURIComponent(featuredDesc)}&image=${encodeURIComponent(featured.image)}`;
 
   return (
     <main className={`width content ${styles.discoveryPage}`}>
@@ -324,9 +327,13 @@ export default function DiscoveryClient({ slug, initialGenre = 'All' }: { slug: 
         <DiscoveryBar />
         <div className="ranking-tools">
           <nav className="tabs" aria-label="Ranking period">
-            {['New Releases', 'Weekly', 'Monthly'].map((item) => (
-              <button key={item} aria-pressed={period === item} onClick={() => setPeriod(item)}>
-                {item}
+            {[
+              { key: 'New Releases', label: ui(lang, 'newReleases') },
+              { key: 'Weekly', label: ui(lang, 'weekly') },
+              { key: 'Monthly', label: ui(lang, 'monthly') },
+            ].map((item) => (
+              <button key={item.key} aria-pressed={period === item.key} onClick={() => setPeriod(item.key)}>
+                {item.label}
               </button>
             ))}
           </nav>
@@ -336,9 +343,9 @@ export default function DiscoveryClient({ slug, initialGenre = 'All' }: { slug: 
             value={storyPreference}
             onChange={(e) => handlePreferenceChange(Number(e.target.value) as StoryPreference)}
           >
-            <option value={0}>Men&apos;s Choice</option>
-            <option value={1}>Women&apos;s Choice</option>
-            <option value={2}>All</option>
+            <option value={0}>{ui(lang, 'mensChoice')}</option>
+            <option value={1}>{ui(lang, 'womensChoice')}</option>
+            <option value={2}>{ui(lang, 'all')}</option>
           </select>
         </div>
         <a
@@ -348,7 +355,7 @@ export default function DiscoveryClient({ slug, initialGenre = 'All' }: { slug: 
           onClick={(e) => {
             if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
               e.preventDefault();
-              openStoryPreview(featured);
+              openStoryPreview({ ...featured, description: featuredDesc });
             }
           }}
         >
@@ -356,7 +363,7 @@ export default function DiscoveryClient({ slug, initialGenre = 'All' }: { slug: 
           <img className="rank-cover" src={featured.image} alt={featured.title} width="320" height="480" fetchPriority="high" />
           <div>
             <h1>{featured.title}</h1>
-            <p>{featured.description}</p>
+            <p>{featuredDesc}</p>
             <span className="story-stat">
               <span>▧ {featured.stats}</span>
               <span>◌ {featured.comments}</span>

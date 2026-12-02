@@ -1,6 +1,9 @@
-﻿import Link from 'next/link';
+﻿'use client';
+
+import Link from 'next/link';
 import { featuredRankingImage, homeCoverImages, homeHeroImages, rankingCoverImages } from './storyAssets';
 import type { StoryPreference } from '../lib/storyEngine';
+import { localizeShelfTitle, localizeStoryDescription, useAppLanguage } from '../lib/i18n';
 
 import badBoyCard1 from '../assets/bad-boy-1.png';
 import badBoyCard2 from '../assets/bad-boy-2.png';
@@ -439,7 +442,9 @@ export const allStories: Story[] = [
 ].filter((story, index, collection) => collection.findIndex((item) => item.title === story.title) === index);
 
 export function StoryCard({ story }: { story: Story }) {
-  const sessionHref = `/story-sessions/?title=${encodeURIComponent(story.title)}&desc=${encodeURIComponent(story.description)}&image=${encodeURIComponent(story.image)}`;
+  const lang = useAppLanguage();
+  const localizedDesc = localizeStoryDescription(story.title, story.description, lang);
+  const sessionHref = `/story-sessions/?title=${encodeURIComponent(story.title)}&desc=${encodeURIComponent(localizedDesc)}&image=${encodeURIComponent(story.image)}`;
   return (
     <Link
       className="card"
@@ -447,7 +452,7 @@ export function StoryCard({ story }: { story: Story }) {
       onClick={(e) => {
         if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
           e.preventDefault();
-          openStoryPreview(story);
+          openStoryPreview({ ...story, description: localizedDesc });
         }
       }}
     >
@@ -461,7 +466,7 @@ export function StoryCard({ story }: { story: Story }) {
         )}
       </div>
       <strong className="card-title">{story.title}</strong>
-      <p className="desc">{story.description}</p>
+      <p className="desc">{localizedDesc}</p>
       {story.tags?.length ? <div className="chips">{story.tags.map((tag) => <span className="chip" key={tag}>{tag}</span>)}</div> : null}
     </Link>
   );
@@ -482,11 +487,13 @@ export function StorySection({
   sectionClass?: string;
   href?: string;
 }) {
+  const lang = useAppLanguage();
+  const localizedTitle = localizeShelfTitle(title, lang);
   const showArrows = stories.length > 4;
   return (
     <section className={`section ${variant === 'features' ? 'feature-section' : ''} ${sectionClass}`}>
       <div className="section-head">
-        <h2>{href ? <Link href={href}>{title}</Link> : title}</h2>
+        <h2>{href ? <Link href={href}>{localizedTitle}</Link> : localizedTitle}</h2>
         {showArrows && (
           <div className="arrows">
             <button
@@ -510,40 +517,43 @@ export function StorySection({
       </div>
       <div className={`row ${variant === 'features' ? 'feature-row' : ''} ${gridClass}`}>
         {stories.map((story, index) =>
-          variant === 'features' ? (
-            <a
-              key={`${story.title}-${index}`}
-              className={`feature${story.capturedCard ? ' captured' : ''}`}
-              href={`/story-sessions/?title=${encodeURIComponent(story.title)}&desc=${encodeURIComponent(story.description)}&image=${encodeURIComponent(story.image)}`}
-              onClick={(e) => {
-                if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
-                  e.preventDefault();
-                  openStoryPreview(story);
-                }
-              }}
-            >
-              <img src={story.image} alt={story.title} width="320" height="480" loading="lazy" />
-              {story.stats && (
-                <span className="stats">
-                  <span className="stat-item"><span aria-hidden="true">▧</span>{story.stats}</span>
-                  {story.comments && <span className="stat-item"><span aria-hidden="true">◌</span>{story.comments}</span>}
-                </span>
-              )}
-              {!story.capturedCard && (
-                <div className="feature-caption">
-                  <span>{story.subtitle ?? story.description}</span>
-                  <strong>{story.title}</strong>
-                  <div className="chips">
-                    {(story.tags ?? ['HOT', 'Romance']).map((tag) => (
-                      <span key={tag} className={`chip${tag === 'HOT' || tag === 'BL' ? ' hot' : ''}`}>
-                        {tag}
-                      </span>
-                    ))}
+          variant === 'features' ? (() => {
+            const localizedDesc = localizeStoryDescription(story.title, story.description, lang);
+            return (
+              <a
+                key={`${story.title}-${index}`}
+                className={`feature${story.capturedCard ? ' captured' : ''}`}
+                href={`/story-sessions/?title=${encodeURIComponent(story.title)}&desc=${encodeURIComponent(localizedDesc)}&image=${encodeURIComponent(story.image)}`}
+                onClick={(e) => {
+                  if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                    e.preventDefault();
+                    openStoryPreview({ ...story, description: localizedDesc });
+                  }
+                }}
+              >
+                <img src={story.image} alt={story.title} width="320" height="480" loading="lazy" />
+                {story.stats && (
+                  <span className="stats">
+                    <span className="stat-item"><span aria-hidden="true">▧</span>{story.stats}</span>
+                    {story.comments && <span className="stat-item"><span aria-hidden="true">◌</span>{story.comments}</span>}
+                  </span>
+                )}
+                {!story.capturedCard && (
+                  <div className="feature-caption">
+                    <span>{story.subtitle ?? localizedDesc}</span>
+                    <strong>{story.title}</strong>
+                    <div className="chips">
+                      {(story.tags ?? ['HOT', 'Romance']).map((tag) => (
+                        <span key={tag} className={`chip${tag === 'HOT' || tag === 'BL' ? ' hot' : ''}`}>
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              )}
-            </a>
-          ) : (
+                )}
+              </a>
+            );
+          })() : (
             <StoryCard key={`${story.title}-${index}`} story={story} />
           ),
         )}

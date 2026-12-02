@@ -20,6 +20,7 @@ import {
   type StoryPreference,
   type StorySession,
 } from '../lib/storyEngine';
+import { isIndonesian, localizeStoryDescription, ui, useAppLanguage, type UiKey } from '../lib/i18n';
 import {
   AUTH_EVENT,
   emitAuthChanged,
@@ -32,11 +33,11 @@ import {
 } from '../lib/supabaseClient';
 import { syncCloudOnLogin } from '../lib/cloudSync';
 
-const routes = [
-  { href: '/', label: 'Home', icon: '⌂' },
-  { href: '/store', label: 'Store', icon: '✦' },
-  { href: '/story-sessions', label: 'Chat', icon: '◌' },
-  { href: '/profile', label: 'Profile', icon: '○' },
+const routeMeta: Array<{ href: string; key: UiKey; icon: string }> = [
+  { href: '/', key: 'home', icon: '⌂' },
+  { href: '/store', key: 'store', icon: '✦' },
+  { href: '/story-sessions', key: 'chat', icon: '◌' },
+  { href: '/profile', key: 'profile', icon: '○' },
 ];
 const recommendations = [
   { name: 'Stories with female characters', tag: 'Popular with male users', image: 'https://bagelchat.ai/illustrations/story-preference-female.jpg' },
@@ -51,10 +52,10 @@ function normalizePath(path: string) {
 function Brand() {
   return <Link className="brand" href="/" aria-label="zennAI home"><img className="brand-mark" src="https://bagelchat.ai/icons/logo-app.png" alt="" width="26" height="26" /><span className="brand-name" style={{ color: '#fff' }}>zennAI</span></Link>;
 }
-function Links({ compact = false }: { compact?: boolean }) {
+function Links({ compact = false, lang }: { compact?: boolean; lang: string }) {
   const path = normalizePath(usePathname());
-  const visibleRoutes = compact ? routes.slice(0, 3) : routes.slice(0, 2);
-  return <nav className="rail-links" aria-label="Main navigation">{visibleRoutes.map((item) => <Link key={item.href} href={item.href} className="nav-link" aria-current={path === item.href ? 'page' : undefined}><span className="symbol" aria-hidden="true">{item.icon}</span><span className="nav-label">{item.label}</span>{item.href === '/store' && path !== '/store' && <span className="store-offer">Offer</span>}</Link>)}</nav>;
+  const visibleRoutes = compact ? routeMeta.slice(0, 3) : routeMeta.slice(0, 2);
+  return <nav className="rail-links" aria-label="Main navigation">{visibleRoutes.map((item) => <Link key={item.href} href={item.href} className="nav-link" aria-current={path === item.href ? 'page' : undefined}><span className="symbol" aria-hidden="true">{item.icon}</span><span className="nav-label">{ui(lang, item.key)}</span>{item.href === '/store' && path !== '/store' && <span className="store-offer">{ui(lang, 'offer')}</span>}</Link>)}</nav>;
 }
 const TRENDING_SEARCHES = [
   'Fantasy',
@@ -69,7 +70,7 @@ const TRENDING_SEARCHES = [
   'Slice of Life',
 ];
 
-function Search() {
+function Search({ lang }: { lang: string }) {
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -117,10 +118,10 @@ function Search() {
         }}
       >
         <span aria-hidden="true">⌕</span>
-        {!query && <span className="search-placeholder" aria-hidden="true">Search stories...</span>}
+        {!query && <span className="search-placeholder" aria-hidden="true">{ui(lang, 'searchPlaceholder')}</span>}
         <input
           name="q"
-          aria-label="Search stories"
+          aria-label={ui(lang, 'searchPlaceholder')}
           placeholder=" "
           autoComplete="off"
           value={query}
@@ -138,7 +139,7 @@ function Search() {
           {!trimmed ? (
             <>
               <div className="search-dd-section">
-                <div className="search-dd-title">Trending searches</div>
+                <div className="search-dd-title">{ui(lang, 'trendingSearches')}</div>
                 <div className="search-trending-grid">
                   {TRENDING_SEARCHES.map((term, idx) => (
                     <button
@@ -157,56 +158,62 @@ function Search() {
                 </div>
               </div>
               <div className="search-dd-section">
-                <div className="search-dd-title">Popular stories</div>
+                <div className="search-dd-title">{ui(lang, 'popularStories')}</div>
                 <div className="search-pop-list">
-                  {matchedStories.map((story) => (
+                  {matchedStories.map((story) => {
+                    const desc = localizeStoryDescription(story.title, story.description, lang);
+                    return (
+                      <button
+                        key={story.title}
+                        type="button"
+                        className="search-pop-item"
+                        onClick={() => {
+                          setOpen(false);
+                          openStoryPreview({ ...story, description: desc });
+                        }}
+                      >
+                        <img src={story.image} alt="" width="40" height="56" />
+                        <div className="search-pop-copy">
+                          <strong>{story.title}</strong>
+                          <p>{desc}</p>
+                          {(story.stats || story.comments) && (
+                            <span className="search-pop-stats">
+                              {story.stats ? `▧ ${story.stats}` : ''}{story.stats && story.comments ? ' · ' : ''}{story.comments ? `◌ ${story.comments}` : ''}
+                            </span>
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="search-dd-section">
+              <div className="search-dd-title">{ui(lang, 'matchingStories')}</div>
+              <div className="search-pop-list">
+                {matchedStories.map((story) => {
+                  const desc = localizeStoryDescription(story.title, story.description, lang);
+                  return (
                     <button
                       key={story.title}
                       type="button"
                       className="search-pop-item"
                       onClick={() => {
                         setOpen(false);
-                        openStoryPreview(story);
+                        openStoryPreview({ ...story, description: desc });
                       }}
                     >
                       <img src={story.image} alt="" width="40" height="56" />
                       <div className="search-pop-copy">
                         <strong>{story.title}</strong>
-                        <p>{story.description}</p>
-                        {(story.stats || story.comments) && (
-                          <span className="search-pop-stats">
-                            {story.stats ? `▧ ${story.stats}` : ''}{story.stats && story.comments ? ' · ' : ''}{story.comments ? `◌ ${story.comments}` : ''}
-                          </span>
-                        )}
+                        <p>{desc}</p>
                       </div>
                     </button>
-                  ))}
-                </div>
-              </div>
-            </>
-          ) : (
-            <div className="search-dd-section">
-              <div className="search-dd-title">Matching stories</div>
-              <div className="search-pop-list">
-                {matchedStories.map((story) => (
-                  <button
-                    key={story.title}
-                    type="button"
-                    className="search-pop-item"
-                    onClick={() => {
-                      setOpen(false);
-                      openStoryPreview(story);
-                    }}
-                  >
-                    <img src={story.image} alt="" width="40" height="56" />
-                    <div className="search-pop-copy">
-                      <strong>{story.title}</strong>
-                      <p>{story.description}</p>
-                    </div>
-                  </button>
-                ))}
+                  );
+                })}
                 {matchedStories.length === 0 && (
-                  <p className="muted" style={{ margin: '6px 4px', fontSize: 12.5 }}>No instant match.</p>
+                  <p className="muted" style={{ margin: '6px 4px', fontSize: 12.5 }}>{ui(lang, 'noInstantMatch')}</p>
                 )}
               </div>
               <button
@@ -217,7 +224,7 @@ function Search() {
                   router.push(`/search/?q=${encodeURIComponent(query.trim())}`);
                 }}
               >
-                Search all results for &ldquo;{query.trim()}&rdquo; ›
+                {ui(lang, 'searchAllFor')} &ldquo;{query.trim()}&rdquo; ›
               </button>
             </div>
           )}
@@ -228,8 +235,15 @@ function Search() {
 }
 export function DiscoveryBar() {
   const path = normalizePath(usePathname());
-  const links = [{ label: 'Featured', href: '/' }, { label: 'Rankings', href: '/discovery/AgD2Y4wXAQr7Cw' }, { label: 'New', href: '/discovery/AgFh8Vi2AGBNCw' }, { label: 'Genres', href: '/discovery/AgD2ZWqFAM5WCw' }, { label: '#Tags', href: '/discovery/tags' }];
-  return <div className="topbar"><nav className="toplinks" aria-label="Story sections">{links.map((item) => <Link key={item.label} href={item.href} aria-current={item.href === '/' ? (path === '/' ? 'page' : undefined) : (path.startsWith(item.href) ? 'page' : undefined)}>{item.label}</Link>)}</nav><Search /></div>;
+  const lang = useAppLanguage();
+  const links = [
+    { label: ui(lang, 'featured'), href: '/' },
+    { label: ui(lang, 'rankings'), href: '/discovery/AgD2Y4wXAQr7Cw' },
+    { label: ui(lang, 'newTab'), href: '/discovery/AgFh8Vi2AGBNCw' },
+    { label: ui(lang, 'genres'), href: '/discovery/AgD2ZWqFAM5WCw' },
+    { label: ui(lang, 'tags'), href: '/discovery/tags' },
+  ];
+  return <div className="topbar"><nav className="toplinks" aria-label="Story sections">{links.map((item) => <Link key={item.href} href={item.href} aria-current={item.href === '/' ? (path === '/' ? 'page' : undefined) : (path.startsWith(item.href) ? 'page' : undefined)}>{item.label}</Link>)}</nav><Search lang={lang} /></div>;
 }
 export function MobileHeader() {
   const [authUser, setAuthUser] = useState<AuthUserSummary | null>(null);
@@ -249,6 +263,7 @@ export function MobileHeader() {
 
 export default function SiteShell({ children }: { children: ReactNode }) {
   const path = normalizePath(usePathname());
+  const lang = useAppLanguage();
   const [hydrated, setHydrated] = useState(false);
   const [preference, setPreference] = useState<StoryPreference>(2);
   const [modal, setModal] = useState(false);
@@ -410,16 +425,16 @@ export default function SiteShell({ children }: { children: ReactNode }) {
     <header className={`rail${desktopCollapsed ? ' collapsed' : ''}`} role="banner">
       <Brand />
       <button className="sidebar-toggle desktop-sidebar-toggle" type="button" aria-label={desktopCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} onClick={() => setDesktopCollapsed((current) => !current)}>{desktopCollapsed ? '›' : '‹'}</button>
-      <Links />
+      <Links lang={lang} />
       <div className="rail-chats">
         <div className="rail-chats-title">
-          <span className="rail-chats-head"><span className="symbol" aria-hidden="true">◌</span><span>Chat</span></span>
-          <Link href="/story-sessions">See all</Link>
+          <span className="rail-chats-head"><span className="symbol" aria-hidden="true">◌</span><span>{ui(lang, 'chat')}</span></span>
+          <Link href="/story-sessions">{ui(lang, 'seeAll')}</Link>
         </div>
         {!hydrated ? (
-          <span className="rail-chats-empty" style={{ opacity: 0.45 }}>Loading...</span>
+          <span className="rail-chats-empty" style={{ opacity: 0.45 }}>{ui(lang, 'loading')}</span>
         ) : recentChats.length === 0 ? (
-          <span className="rail-chats-empty">No chats yet</span>
+          <span className="rail-chats-empty">{ui(lang, 'noChats')}</span>
         ) : (
           <div className="rail-chat-list">
             {recentChats.map((s) => {
@@ -460,18 +475,19 @@ export default function SiteShell({ children }: { children: ReactNode }) {
         ) : (
           <Link className="nav-link" href="/profile" aria-current={path === '/profile' ? 'page' : undefined}>
             <span className="symbol">○</span>
-            <span className="nav-label">Profile</span>
+            <span className="nav-label">{ui(lang, 'profile')}</span>
           </Link>
         )}
       </div>
     </header>
-    <aside className={`tablet-rail${tabletExpanded ? ' expanded' : ''}`} role="complementary"><Brand /><button className="sidebar-toggle tablet-sidebar-toggle" type="button" aria-label={tabletExpanded ? 'Collapse sidebar' : 'Expand sidebar'} onClick={() => setTabletExpanded((current) => !current)}>{tabletExpanded ? '‹' : '›'}</button><Links compact /><div className="rail-bottom">{hydrated && !authUser && <Link className="nav-link" href="/login" aria-current={path === '/login' ? 'page' : undefined}><span className="symbol" aria-hidden="true">↗</span><span className="nav-label">Sign In</span></Link>}<Link className="nav-link" href="/profile" aria-current={path === '/profile' ? 'page' : undefined}><span className="symbol">○</span><span className="nav-label">Profile</span></Link></div></aside>
+    <aside className={`tablet-rail${tabletExpanded ? ' expanded' : ''}`} role="complementary"><Brand /><button className="sidebar-toggle tablet-sidebar-toggle" type="button" aria-label={tabletExpanded ? 'Collapse sidebar' : 'Expand sidebar'} onClick={() => setTabletExpanded((current) => !current)}>{tabletExpanded ? '‹' : '›'}</button><Links compact lang={lang} /><div className="rail-bottom">{hydrated && !authUser && <Link className="nav-link" href="/login" aria-current={path === '/login' ? 'page' : undefined}><span className="symbol" aria-hidden="true">↗</span><span className="nav-label">{ui(lang, 'signIn')}</span></Link>}<Link className="nav-link" href="/profile" aria-current={path === '/profile' ? 'page' : undefined}><span className="symbol">○</span><span className="nav-label">{ui(lang, 'profile')}</span></Link></div></aside>
     {path !== '/' && <MobileHeader />}
     <div className="main" role="main">{path === '/' && <DiscoveryBar />}{children}</div>
-    <nav className="bottom-nav" aria-label="Main navigation" role="navigation"><div className="bottom-inner">{routes.map((item) => <Link key={item.href} href={item.href} className="nav-link" aria-current={path === item.href ? 'page' : undefined}><span className="symbol" aria-hidden="true">{item.icon}</span><span className="nav-label">{item.label}</span></Link>)}</div></nav>
+    <nav className="bottom-nav" aria-label="Main navigation" role="navigation"><div className="bottom-inner">{routeMeta.map((item) => <Link key={item.href} href={item.href} className="nav-link" aria-current={path === item.href ? 'page' : undefined}><span className="symbol" aria-hidden="true">{item.icon}</span><span className="nav-label">{ui(lang, item.key)}</span></Link>)}</div></nav>
     {modal && <div className="backdrop" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) setModal(false); }}><section className="dialog" role="dialog" aria-modal="true" aria-labelledby="preference-title"><div className="dialog-body"><button className="sheet-grip" onClick={() => setModal(false)} aria-label="Close preferences" /><span className="eyebrow">Personalized story setup</span><h2 id="preference-title">What stories should we recommend?</h2><p className="muted" style={{ margin: 0 }}>You can easily change this from your profile.</p><div className="options">{recommendations.map((item, index) => <button key={item.name} className="option" aria-pressed={preference === index} onClick={() => setPreference(index as StoryPreference)}><span className="avatar">{item.image ? <img src={item.image} alt="" width="54" height="54" /> : item.mark}</span><span className="option-copy"><small>{item.tag}</small>{item.name}</span>{preference === index && <span aria-hidden="true">✓</span>}</button>)}</div><div className="dialog-actions"><button className="primary" disabled={savingPref} onClick={async () => { setSavingPref(true); const latest = loadAiSettings(); await saveAiSettings({ ...latest, storyPreference: preference }); setSavingPref(false); setModal(false); sessionStorage.setItem('story-shelf-preference-set', 'true'); window.dispatchEvent(new CustomEvent('site-notice', { detail: `Story preference: ${STORY_PREFERENCE_LABELS[preference]}` })); }}>{savingPref ? 'Saving...' : 'Done'}</button></div></div></section></div>}
     {previewStory && (() => {
-      const chatHref = `/story-sessions/?title=${encodeURIComponent(previewStory.title)}&desc=${encodeURIComponent(previewStory.description)}&image=${encodeURIComponent(previewStory.image)}`;
+      const previewDesc = localizeStoryDescription(previewStory.title, previewStory.description, lang);
+      const chatHref = `/story-sessions/?title=${encodeURIComponent(previewStory.title)}&desc=${encodeURIComponent(previewDesc)}&image=${encodeURIComponent(previewStory.image)}`;
       return (
         <div
           className="backdrop"
@@ -499,7 +515,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
                   )}
                 </div>
                 <h2 id="story-preview-title">{previewStory.title}</h2>
-                <p className="muted" style={{ margin: 0, fontSize: 13 }}>{previewStory.description}</p>
+                <p className="muted" style={{ margin: 0, fontSize: 13 }}>{previewDesc}</p>
                 {previewStory.tags?.length ? (
                   <div className="story-preview-tags">
                     {previewStory.tags.map((t) => (
@@ -510,7 +526,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
                   </div>
                 ) : null}
                 <Link className="primary story-preview-cta" href={chatHref} onClick={() => setPreviewStory(null)}>
-                  Chat for free
+                  {ui(lang, 'chatForFree')}
                 </Link>
               </div>
 
@@ -522,7 +538,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
                     aria-selected={previewTab === 'about'}
                     onClick={() => setPreviewTab('about')}
                   >
-                    About
+                    {ui(lang, 'about')}
                   </button>
                   <button
                     type="button"
@@ -530,33 +546,31 @@ export default function SiteShell({ children }: { children: ReactNode }) {
                     aria-selected={previewTab === 'sample'}
                     onClick={() => setPreviewTab('sample')}
                   >
-                    Sample chat
+                    {ui(lang, 'sampleChat')}
                   </button>
                 </div>
 
                 {previewTab === 'about' ? (
                   <div className="story-preview-panel">
-                    <h3>Details</h3>
-                    <p>{previewStory.subtitle || previewStory.description}</p>
-                    <p className="muted">
-                      Mulai percakapan AI interaktif dengan narasi orang kedua, 3 opsi alur cerita dinamis, skor afeksi, dan ilustrasi adegan otomatis. Progress tersimpan otomatis saat kamu login.
-                    </p>
+                    <h3>{ui(lang, 'details')}</h3>
+                    <p>{isIndonesian(lang) ? previewDesc : (previewStory.subtitle || previewDesc)}</p>
+                    <p className="muted">{ui(lang, 'sampleDetailsNote')}</p>
                     <div className="story-preview-meta">
-                      <span>Model Default: Gemini 3 Flash</span>
+                      <span>{ui(lang, 'modelDefault')}</span>
                       <span>·</span>
-                      <span>Support Cloud Sync</span>
+                      <span>{ui(lang, 'cloudSyncSupport')}</span>
                     </div>
                   </div>
                 ) : (
                   <div className="story-preview-panel">
-                    <h3>Sample conversation</h3>
+                    <h3>{ui(lang, 'sampleConversation')}</h3>
                     <div className="story-sample-bubble">
-                      Lampu redup menyorot suasana saat kisah <strong>{previewStory.title}</strong> dimulai. Karakter di hadapanmu menatapmu dengan penuh tanda tanya, menunggu langkah pertamamu...
+                      {ui(lang, 'sampleIntroPrefix')} <strong>{previewStory.title}</strong> {ui(lang, 'sampleIntroSuffix')}
                     </div>
                     <div className="story-sample-choices">
-                      <Link href={chatHref} onClick={() => setPreviewStory(null)}>A. Dekati dan sapa langsung dengan tenang</Link>
-                      <Link href={chatHref} onClick={() => setPreviewStory(null)}>B. Amati situasinya dulu sebelum bicara</Link>
-                      <Link href={chatHref} onClick={() => setPreviewStory(null)}>C. Buka percakapan dengan candaan berani</Link>
+                      <Link href={chatHref} onClick={() => setPreviewStory(null)}>{ui(lang, 'sampleChoiceA')}</Link>
+                      <Link href={chatHref} onClick={() => setPreviewStory(null)}>{ui(lang, 'sampleChoiceB')}</Link>
+                      <Link href={chatHref} onClick={() => setPreviewStory(null)}>{ui(lang, 'sampleChoiceC')}</Link>
                     </div>
                   </div>
                 )}

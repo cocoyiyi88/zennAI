@@ -1,3 +1,5 @@
+import { isIndonesian, resolveLanguage } from './i18n';
+
 export type StoryPreference = 0 | 1 | 2;
 
 export const STORY_PREFERENCE_LABELS: Record<StoryPreference, string> = {
@@ -405,7 +407,15 @@ function sanitizeDialogues(rawDialogues: unknown): DialogueLine[] {
     .slice(0, 3);
 }
 
+export function getOpeningPrompt(title: string, langCode?: string): string {
+  if (isIndonesian(langCode)) {
+    return `Mulai adegan pembuka yang hidup untuk cerita "${title}" dalam Bahasa Indonesia.`;
+  }
+  return `Start a vivid opening scene for the story "${title}".`;
+}
+
 function buildSystemPrompt(session: StorySession, settings: AiSettings): string {
+  const effectiveLang = resolveLanguage(settings.language);
   const policy = settings.safeMode
     ? 'SAFE MODE: jaga cerita aman untuk semua umur, hindari konten seksual eksplisit atau kekerasan ekstrem.'
     : 'MODE 21+: narasi romantis/dewasa diperbolehkan secara elegan sesuai arah pemain.';
@@ -432,26 +442,38 @@ function buildSystemPrompt(session: StorySession, settings: AiSettings): string 
     ru: 'Russian',
     hi: 'Hindi',
   };
-  const targetLang =
-    settings.language && settings.language !== 'system'
-      ? (langMap[settings.language] || getLanguageLabel(settings.language))
-      : 'English (or match the player language if they write in Indonesian)';
+  const targetLang = langMap[effectiveLang] || getLanguageLabel(effectiveLang) || 'English';
+
+  if (effectiveLang === 'id') {
+    return [
+      '[WAJIB 100% BAHASA INDONESIA] Tulis SELURUH isi "narration", "dialogues", "statusCard" (stage, action, outfit, schedule, environment), dan 3 "suggestions" dalam Bahasa Indonesia yang alami dan ekspresif. DILARANG memakai bahasa Inggris pada narasi, dialog, maupun status meskipun judul cerita, premis, atau riwayat pesan sebelumnya berbahasa Inggris! HANYA field "image" yang ditulis dalam bahasa Inggris.',
+      `Kamu penutur RPG interaktif gaya BagelChat untuk cerita "${session.title}".`,
+      `Premis: ${session.description}`,
+      session.customPrompt ? `Catatan dunia: ${session.customPrompt}` : '',
+      `Pemain: "${playerName}" (${playerBio}). Afeksi saat ini: ${session.affection}%.`,
+      'Tulis ringkas namun hidup: narration 1-2 kalimat; dialogues 1-2 baris pendek; statusCard ringkas (2-6 kata per field dalam Bahasa Indonesia); 3 suggestions singkat dalam Bahasa Indonesia; image prompt 12-16 kata anime/webtoon (Inggris).',
+      'Balas HANYA JSON valid: {"narration":"<narasi 1-2 kalimat Bahasa Indonesia>","dialogues":[{"speaker":"<Nama>","text":"<dialog Bahasa Indonesia tanpa kutip>"}],"statusCard":{"characters":[{"emoji":"💜","name":"<Nama>","stage":"Tahap 1: Waspada","affection":15,"action":"<aksi Bahasa Indonesia>","outfit":"<pakaian Bahasa Indonesia>","schedule":"<jadwal Bahasa Indonesia>"}],"environment":["📍 <lokasi> · 🕒 <jam>","✨ <suasana>"]},"suggestions":["<opsi A Indonesia>","<opsi B Indonesia>","<opsi C Indonesia>"],"image":"<12-16 word English anime scene prompt>"}',
+      policy,
+    ]
+      .filter(Boolean)
+      .join('\n');
+  }
 
   return [
-    `Kamu penutur RPG interaktif gaya BagelChat untuk "${session.title}".`,
-    `Premis: ${session.description}`,
-    session.customPrompt ? `Catatan dunia: ${session.customPrompt}` : '',
-    `Pemain: "${playerName}" (${playerBio}). Afeksi saat ini: ${session.affection}%.`,
-    `Bahasa narasi/dialog/pilihan/statusCard: ${targetLang} (field "image" tetap bahasa Inggris).`,
-    'Tulis ringkas namun hidup: narration 1-2 kalimat; dialogues 1-2 baris pendek; statusCard ringkas (2-6 kata per field); 3 suggestions singkat (4-8 kata); image prompt 12-16 kata anime/webtoon.',
-    'Balas HANYA JSON valid: {"narration":"<narasi 1-2 kalimat>","dialogues":[{"speaker":"<Nama>","text":"<dialog tanpa kutip>"}],"statusCard":{"characters":[{"emoji":"💜","name":"<Nama>","stage":"Stage 1: Wary","affection":15,"action":"<aksi>","outfit":"<outfit>","schedule":"<jadwal>"}],"environment":["📍 <tempat> · 🕒 <jam>","✨ <mood>"]},"suggestions":["<opsi A>","<opsi B>","<opsi C>"],"image":"<12-16 word anime scene prompt>"}',
+    `[STRICT LANGUAGE RULE] Write 100% in ${targetLang} for "narration", "dialogues", "statusCard", and all 3 "suggestions", regardless of story title, premise, or prior message history. Only the "image" field must stay in English.`,
+    `Interactive RPG narrator in BagelChat style for "${session.title}".`,
+    `Premise: ${session.description}`,
+    session.customPrompt ? `World notes: ${session.customPrompt}` : '',
+    `Player: "${playerName}" (${playerBio}). Current affection: ${session.affection}%.`,
+    'Keep output concise and vivid: narration 1-2 sentences; dialogues 1-2 short lines; statusCard 2-6 words per field; 3 short suggestions; image prompt 12-16 words English anime/webtoon style.',
+    'Reply ONLY valid JSON: {"narration":"<1-2 sentence narration>","dialogues":[{"speaker":"<Name>","text":"<spoken dialogue without quotes>"}],"statusCard":{"characters":[{"emoji":"💜","name":"<Name>","stage":"Stage 1: Wary","affection":15,"action":"<action>","outfit":"<outfit>","schedule":"<schedule>"}],"environment":["📍 <location> · 🕒 <time>","✨ <mood>"]},"suggestions":["<option A>","<option B>","<option C>"],"image":"<12-16 word anime scene prompt>"}',
     policy,
   ]
     .filter(Boolean)
     .join('\n');
 }
 
-function buildFallbackTurn(session: StorySession, userInput: string, reason?: string): {
+function buildFallbackTurn(session: StorySession, userInput: string, langCode?: string, reason?: string): {
   reply: string;
   narration: string;
   dialogues: DialogueLine[];
@@ -460,45 +482,80 @@ function buildFallbackTurn(session: StorySession, userInput: string, reason?: st
   imagePrompt: string;
   isFallback: boolean;
 } {
-  const isOpening = userInput.includes('Mulai adegan pembuka');
+  const isOpening =
+    userInput.includes('Mulai adegan pembuka') || userInput.includes('Start a vivid opening scene');
   const shortChar = session.title.split(/[:\-–]/)[0].trim().slice(0, 22) || 'Protagonist';
-  const narration = isOpening
-    ? `Lampu temaram menyorot ruangan saat kisah *${session.title}* dimulai. ${session.description} Seseorang menoleh ke arahmu dengan tatapan tajam, menunggu langkah pertamamu.`
-    : `Merespons tindakanmu (*"${userInput.slice(0, 72)}"*), atmosfer di sekitar langsung berubah tegang namun penuh rasa penasaran.`;
+  const idMode = isIndonesian(langCode);
 
-  const dialogueLine = isOpening
-    ? `Jadi kamu orang yang baru datang itu? Ayo lihat seberapa berani dirimu menghadapi situasi ini.`
-    : `Pilihan yang menarik... Aku ingin tahu apa rencanamu setelah ini.`;
+  const narration = idMode
+    ? isOpening
+      ? `Lampu temaram menyorot ruangan saat kisah *${session.title}* dimulai. Seseorang menoleh ke arahmu dengan tatapan penuh arti, menantikan langkah pertamamu.`
+      : `Merespons tindakanmu (*"${userInput.slice(0, 72)}"*), suasana di sekitar langsung berubah tegang namun penuh rasa penasaran.`
+    : isOpening
+      ? `Dim light fills the room as *${session.title}* begins. Someone turns toward you with an unreadable gaze, waiting for your first move.`
+      : `Reacting to your move (*"${userInput.slice(0, 72)}"*), the air shifts noticeably with tension and curiosity.`;
+
+  const dialogueLine = idMode
+    ? isOpening
+      ? `Jadi kamu orang yang baru datang itu? Ayo lihat seberapa berani dirimu menghadapi situasi ini.`
+      : `Pilihan yang menarik... Aku ingin tahu apa rencanamu setelah ini.`
+    : isOpening
+      ? `So you're the one who just arrived? Let's see how bold you really are.`
+      : `Interesting choice... Tell me what you're planning next.`;
 
   const dialogues: DialogueLine[] = [{ speaker: shortChar, text: dialogueLine }];
-  const statusCard: StatusCardData = {
-    characters: [
-      {
-        emoji: '💜',
-        name: shortChar,
-        stage: session.affection >= 60 ? 'Stage 3: Close' : session.affection >= 30 ? 'Stage 2: Curious' : 'Stage 1: Wary',
-        affection: session.affection ?? 15,
-        action: isOpening ? 'Observing you from across the room' : 'Leaning closer to hear your answer',
-        outfit: 'Casual stylish evening wear',
-        schedule: 'Evening encounter',
-      },
-    ],
-    environment: [
-      `📍 ${session.title} · 🕒 Night`,
-      reason ? `⚠️ Local fallback: ${reason}` : '✨ Tension rising',
-    ],
-  };
+  const statusCard: StatusCardData = idMode
+    ? {
+        characters: [
+          {
+            emoji: '💜',
+            name: shortChar,
+            stage: session.affection >= 60 ? 'Tahap 3: Dekat' : session.affection >= 30 ? 'Tahap 2: Penasaran' : 'Tahap 1: Waspada',
+            affection: session.affection ?? 15,
+            action: isOpening ? 'Mengamatimu dari seberang ruangan' : 'Mencondongkan badan menunggu jawabanmu',
+            outfit: 'Pakaian santai malam ini',
+            schedule: 'Pertemuan malam',
+          },
+        ],
+        environment: [
+          `📍 ${session.title} · 🕒 Malam`,
+          reason ? `⚠️ Mode lokal: ${reason}` : '✨ Ketegangan meningkat',
+        ],
+      }
+    : {
+        characters: [
+          {
+            emoji: '💜',
+            name: shortChar,
+            stage: session.affection >= 60 ? 'Stage 3: Close' : session.affection >= 30 ? 'Stage 2: Curious' : 'Stage 1: Wary',
+            affection: session.affection ?? 15,
+            action: isOpening ? 'Observing you across the room' : 'Leaning closer for your answer',
+            outfit: 'Stylish casual evening wear',
+            schedule: 'Evening encounter',
+          },
+        ],
+        environment: [
+          `📍 ${session.title} · 🕒 Night`,
+          reason ? `⚠️ Local fallback: ${reason}` : '✨ Tension rising',
+        ],
+      };
 
   return {
     reply: `${narration}\n\n${shortChar}: "${dialogueLine}"`,
     narration,
     dialogues,
     statusCard,
-    suggestions: [
-      'Dekati dia dan tanyakan maksud ucapannya barusan',
-      'Amati keadaan sekitar dulu sebelum mengambil sikap',
-      'Balas dengan senyum tenang dan tantang balik',
-    ],
+    suggestions: idMode
+      ? [
+          'Dekati dia dan tanyakan maksud ucapannya barusan',
+          'Amati keadaan sekitar dulu sebelum mengambil sikap',
+          'Balas dengan senyum tenang dan tantang balik',
+        ]
+      : [
+          'Step closer and ask what they really mean',
+          'Observe the room before making a move',
+          'Smile calmly and challenge them back',
+        ],
     imagePrompt: `dramatic webtoon illustration for ${session.title}, ${session.description}, cinematic moody lighting, detailed anime character portrait`,
     isFallback: true,
   };
@@ -521,6 +578,14 @@ export async function generateStoryTurn(params: {
 }> {
   const { session, userInput, settings } = params;
   const sysPrompt = buildSystemPrompt(session, settings);
+  const effectiveLang = resolveLanguage(settings.language);
+  const langReminder =
+    effectiveLang === 'id'
+      ? `${userInput}\n\n[WAJIB balas 100% dalam Bahasa Indonesia alami untuk narration, dialogues, statusCard, dan suggestions. Jangan gunakan bahasa Inggris kecuali field image.]`
+      : settings.language && settings.language !== 'system'
+        ? `${userInput}\n\n[Reply strictly 100% in ${getLanguageLabel(effectiveLang)} for narration, dialogues, statusCard, and suggestions. Only "image" in English.]`
+        : userInput;
+
   const history = session.messages.slice(-6).map((m) => ({
     role: m.role,
     content: m.text.slice(0, 450),
@@ -528,7 +593,7 @@ export async function generateStoryTurn(params: {
   const messages = [
     { role: 'system', content: sysPrompt },
     ...history,
-    { role: 'user', content: userInput },
+    { role: 'user', content: langReminder },
   ];
 
   let rawContent = '';
@@ -600,13 +665,23 @@ export async function generateStoryTurn(params: {
       .filter(Boolean)
       .slice(0, 3);
     while (suggestions.length < 3) {
-      suggestions.push(
-        suggestions.length === 0
-          ? 'Continue the conversation calmly'
-          : suggestions.length === 1
-            ? 'Observe the room and gauge their reaction'
-            : 'Take a bold step closer',
-      );
+      if (effectiveLang === 'id') {
+        suggestions.push(
+          suggestions.length === 0
+            ? 'Lanjutkan percakapan lebih dalam'
+            : suggestions.length === 1
+              ? 'Amati ruangan dan reaksinya'
+              : 'Ambil langkah berani sekarang',
+        );
+      } else {
+        suggestions.push(
+          suggestions.length === 0
+            ? 'Continue the conversation calmly'
+            : suggestions.length === 1
+              ? 'Observe the room and gauge their reaction'
+              : 'Take a bold step closer',
+        );
+      }
     }
     const imagePrompt =
       parsed && typeof parsed.image === 'string' && parsed.image.trim()
@@ -626,7 +701,7 @@ export async function generateStoryTurn(params: {
     };
   } catch (err) {
     const reason = err instanceof Error ? err.message : 'koneksi AI gagal';
-    const fb = buildFallbackTurn(session, userInput, reason);
+    const fb = buildFallbackTurn(session, userInput, settings.language, reason);
     return {
       ...fb,
       imageUrl: settings.imageGen ? pollinationsImageUrl(fb.imagePrompt) : undefined,
