@@ -193,6 +193,16 @@
   line-height: 1.6;
 }
 
+.msgNovel {
+  align-self: stretch;
+  width: 100%;
+  padding: 14px 4px;
+  border-bottom: 1px solid #ffffff12;
+  color: #f4f4f6;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
 .sceneImg {
   width: 100%;
   max-width: 480px;

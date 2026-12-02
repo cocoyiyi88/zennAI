@@ -199,6 +199,12 @@ export default function StorySessionsPage() {
   };
 
   const lastAssistant = [...(activeSession?.messages ?? [])].reverse().find((m) => m.role === 'assistant');
+  const cd = settings.chatDisplay;
+  const activeProfile = settings.chatProfiles?.find((p) => p.id === settings.activeProfileId) || settings.chatProfiles?.[0];
+  const playerDisplayName = activeProfile?.name || settings.personaName;
+  const msgFontSize = `${12 + cd.textSize * 1.1}px`;
+  const msgLineHeight = 1.2 + cd.lineSpacing * 0.16;
+  const sceneMaxWidth = `${35 + cd.imageSize * 13}%`;
 
   if (!ready) {
     return <div className="width sessions-page"><h1 className="title">Chat</h1></div>;
@@ -323,12 +329,30 @@ export default function StorySessionsPage() {
                 </span>
               </div>
 
-              <div className={styles.messages}>
+              <div
+                className={styles.messages}
+                style={{
+                  background: cd.backgroundEffect
+                    ? 'radial-gradient(circle at top right, #6751ff14, transparent 55%)'
+                    : 'transparent',
+                }}
+              >
                 {activeSession.messages.map((m) => (
-                  <div key={m.id} className={m.role === 'user' ? styles.msgUser : styles.msgAssistant}>
-                    {m.role === 'assistant' && m.imageUrl && (
+                  <div
+                    key={m.id}
+                    className={
+                      m.role === 'user'
+                        ? styles.msgUser
+                        : cd.style === 'novel'
+                          ? styles.msgNovel
+                          : styles.msgAssistant
+                    }
+                    style={{ fontSize: msgFontSize, lineHeight: msgLineHeight }}
+                  >
+                    {m.role === 'assistant' && m.imageUrl && cd.alwaysShowAssets && (
                       <img
                         className={styles.sceneImg}
+                        style={{ maxWidth: sceneMaxWidth }}
                         src={m.imageUrl}
                         alt={m.imagePrompt || activeSession.title}
                         loading="lazy"
@@ -378,7 +402,7 @@ export default function StorySessionsPage() {
                   className={styles.composerInput}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  placeholder={`Ketik dialog atau aksimu sebagai ${settings.personaName}...`}
+                  placeholder={`Ketik dialog atau aksimu sebagai ${playerDisplayName}...`}
                   disabled={busy}
                 />
                 <button type="submit" className={styles.btnPrimary} disabled={busy || !input.trim()}>

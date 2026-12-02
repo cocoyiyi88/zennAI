@@ -24,6 +24,43 @@
   color: var(--text);
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6f6f9;
+  --panel: #ffffff;
+  --text: #14141a;
+  --muted: #5a5a68;
+  --deep: #4b36e6;
+  --purple: #6751ff;
+  --lav: #4b36e6;
+  --line: #00000018;
+  --soft: #0000000b;
+}
+
+:root[data-theme="light"] .rail,
+:root[data-theme="light"] .tablet-rail,
+:root[data-theme="light"] .mobile-head,
+:root[data-theme="light"] .topbar {
+  background: #ffffffeb;
+}
+
+:root[data-theme="light"] .brand-name,
+:root[data-theme="light"] .nav-link[aria-current="page"],
+:root[data-theme="light"] .nav-link:hover,
+:root[data-theme="light"] .toplinks a[aria-current="page"] {
+  color: #14141a !important;
+}
+
+:root[data-theme="light"] .nav-link[aria-current="page"] {
+  background: #0000000f;
+}
+
+:root[data-theme="light"] .dialog,
+:root[data-theme="light"] .notice {
+  background: #ffffff;
+  color: #14141a;
+}
+
 * { box-sizing: border-box; }
 html { min-width: 320px; scroll-behavior: smooth; }
 body { margin: 0; min-width: 320px; overflow-x: clip; background: var(--bg); color: var(--text); font-size: 13px; line-height: 1.4; font-family: Pretendard, Inter, ui-sans-serif, system-ui, sans-serif; }

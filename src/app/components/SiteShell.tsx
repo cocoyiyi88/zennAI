@@ -50,7 +50,8 @@ function Brand() {
 }
 function Links({ compact = false }: { compact?: boolean }) {
   const path = normalizePath(usePathname());
-  return <nav className="rail-links" aria-label="Main navigation">{routes.slice(0, 3).map((item) => <Link key={item.href} href={item.href} className="nav-link" aria-current={path === item.href ? 'page' : undefined}><span className="symbol" aria-hidden="true">{item.icon}</span><span className="nav-label">{item.label}</span>{item.href === '/store' && path !== '/store' && <span className="store-offer">Offer</span>}</Link>)}</nav>;
+  const visibleRoutes = compact ? routes.slice(0, 3) : routes.slice(0, 2);
+  return <nav className="rail-links" aria-label="Main navigation">{visibleRoutes.map((item) => <Link key={item.href} href={item.href} className="nav-link" aria-current={path === item.href ? 'page' : undefined}><span className="symbol" aria-hidden="true">{item.icon}</span><span className="nav-label">{item.label}</span>{item.href === '/store' && path !== '/store' && <span className="store-offer">Offer</span>}</Link>)}</nav>;
 }
 function Search() {
   const [query, setQuery] = useState('');
@@ -98,7 +99,19 @@ export default function SiteShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const refreshChats = () => setRecentChats(loadSessions().slice(0, 4));
-    const refreshPref = () => setPreference(loadAiSettings().storyPreference);
+    const applyTheme = (themePref: 'system' | 'light' | 'dark') => {
+      if (typeof document === 'undefined') return;
+      const resolved =
+        themePref === 'system'
+          ? (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+          : themePref;
+      document.documentElement.dataset.theme = resolved;
+    };
+    const refreshPref = () => {
+      const s = loadAiSettings();
+      setPreference(s.storyPreference);
+      applyTheme(s.theme);
+    };
     const refreshAuth = () => {
       void getCurrentUser().then((u) => {
         setAuthUser(u);
@@ -211,20 +224,19 @@ export default function SiteShell({ children }: { children: ReactNode }) {
       </div>
       <div className="rail-bottom">
         {!hydrated ? (
-          <div className="nav-link" style={{ opacity: 0.35 }}><span className="symbol">○</span><span className="nav-label">Loading...</span></div>
+          <div className="nav-link" style={{ opacity: 0.45 }}><span className="symbol">○</span><span className="nav-label">Profile</span></div>
         ) : authUser ? (
-          <Link className="nav-link" href="/profile" title={authUser.email}>
-            <img src={authUser.avatarUrl || 'https://bagelchat.ai/icons/logo-app.png'} alt="" width="20" height="20" style={{ borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
+          <Link className="nav-link" href="/profile" aria-current={path === '/profile' ? 'page' : undefined} title={authUser.email}>
+            <img src={authUser.avatarUrl || 'https://bagelchat.ai/icons/logo-app.png'} alt="" width="22" height="22" style={{ borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
             <span className="nav-label" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{authUser.displayName}</span>
-            <span style={{ fontSize: 10, color: '#86efac', background: '#22c55e24', padding: '2px 7px', borderRadius: 999 }}>Cloud</span>
+            <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#22c55e', flexShrink: 0 }} title="Cloud Sync ON" />
           </Link>
         ) : (
-          <Link className="nav-link" href="/login" aria-current={path === '/login' ? 'page' : undefined}>
-            <span className="symbol" aria-hidden="true">↗</span>
-            <span className="nav-label">Sign In / Google</span>
+          <Link className="nav-link" href="/profile" aria-current={path === '/profile' ? 'page' : undefined}>
+            <span className="symbol">○</span>
+            <span className="nav-label">Profile</span>
           </Link>
         )}
-        <Link className="nav-link" href="/profile" aria-current={path === '/profile' ? 'page' : undefined}><span className="symbol">○</span><span className="nav-label">Profile</span></Link>
       </div>
     </header>
     <aside className={`tablet-rail${tabletExpanded ? ' expanded' : ''}`} role="complementary"><Brand /><button className="sidebar-toggle tablet-sidebar-toggle" type="button" aria-label={tabletExpanded ? 'Collapse sidebar' : 'Expand sidebar'} onClick={() => setTabletExpanded((current) => !current)}>{tabletExpanded ? '‹' : '›'}</button><Links compact /><div className="rail-bottom">{hydrated && !authUser && <Link className="nav-link" href="/login" aria-current={path === '/login' ? 'page' : undefined}><span className="symbol" aria-hidden="true">↗</span><span className="nav-label">Sign In</span></Link>}<Link className="nav-link" href="/profile" aria-current={path === '/profile' ? 'page' : undefined}><span className="symbol">○</span><span className="nav-label">Profile</span></Link></div></aside>

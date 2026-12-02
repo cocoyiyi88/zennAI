@@ -1,10 +1,34 @@
 export type StoryPreference = 0 | 1 | 2;
 
 export const STORY_PREFERENCE_LABELS: Record<StoryPreference, string> = {
-  0: 'Female characters',
-  1: 'Male characters',
+  0: 'Stories with female characters',
+  1: 'Stories with male characters',
   2: 'All',
 };
+
+export type ChatProfile = {
+  id: string;
+  name: string;
+  gender?: 'Male' | 'Female' | 'Non-binary' | '';
+  personality?: string;
+  appearance?: string;
+  likes?: string;
+  dislikes?: string;
+  occupation?: string;
+  skills?: string;
+  other?: string;
+};
+
+export type ChatDisplaySettings = {
+  style: 'chat' | 'novel';
+  textSize: number;
+  lineSpacing: number;
+  imageSize: number;
+  alwaysShowAssets: boolean;
+  backgroundEffect: boolean;
+};
+
+export type ThemePreference = 'system' | 'light' | 'dark';
 
 export type AiSettings = {
   personaName: string;
@@ -15,8 +39,59 @@ export type AiSettings = {
   safeMode: boolean;
   imageGen: boolean;
   storyPreference: StoryPreference;
+  chatProfiles: ChatProfile[];
+  activeProfileId: string;
+  chatDisplay: ChatDisplaySettings;
+  language: string;
+  theme: ThemePreference;
   updatedAt: number;
 };
+
+export const LANGUAGE_OPTIONS: Array<{ code: string; label: string; group: 'recommended' | 'other' }> = [
+  { code: 'en', label: 'English', group: 'recommended' },
+  { code: 'ko', label: '한국어', group: 'recommended' },
+  { code: 'ja', label: '日本語', group: 'recommended' },
+  { code: 'zh-Hans', label: '简体中文', group: 'recommended' },
+  { code: 'zh-Hant', label: '繁體中文', group: 'recommended' },
+  { code: 'es', label: 'Español', group: 'recommended' },
+  { code: 'fr', label: 'Français', group: 'recommended' },
+  { code: 'de', label: 'Deutsch', group: 'recommended' },
+  { code: 'th', label: 'ไทย', group: 'recommended' },
+  { code: 'id', label: 'Bahasa Indonesia', group: 'recommended' },
+  { code: 'ar', label: 'العربية', group: 'recommended' },
+  { code: 'vi', label: 'Tiếng Việt', group: 'recommended' },
+  { code: 'pt', label: 'português', group: 'other' },
+  { code: 'it', label: 'italiano', group: 'other' },
+  { code: 'ru', label: 'русский', group: 'other' },
+  { code: 'hi', label: 'हिन्दी', group: 'other' },
+  { code: 'ms', label: 'Melayu', group: 'other' },
+  { code: 'fil', label: 'Filipino', group: 'other' },
+  { code: 'tr', label: 'Türkçe', group: 'other' },
+  { code: 'pl', label: 'polski', group: 'other' },
+  { code: 'nl', label: 'Nederlands', group: 'other' },
+  { code: 'uk', label: 'українська', group: 'other' },
+  { code: 'fa', label: 'فارسی', group: 'other' },
+  { code: 'bn', label: 'বাংলা', group: 'other' },
+];
+
+export function getLanguageLabel(code: string): string {
+  if (!code || code === 'system') return 'System default';
+  return LANGUAGE_OPTIONS.find((l) => l.code === code)?.label || code;
+}
+
+export function buildPersonaSummary(profile: ChatProfile): string {
+  const parts = [
+    profile.gender ? `Gender: ${profile.gender}` : '',
+    profile.occupation ? `Role: ${profile.occupation}` : '',
+    profile.personality ? `Personality: ${profile.personality}` : '',
+    profile.appearance ? `Appearance: ${profile.appearance}` : '',
+    profile.likes ? `Likes: ${profile.likes}` : '',
+    profile.dislikes ? `Dislikes: ${profile.dislikes}` : '',
+    profile.skills ? `Skills: ${profile.skills}` : '',
+    profile.other ? profile.other : '',
+  ].filter(Boolean);
+  return parts.join('; ') || 'Cerdik, tenang, dan penuh rasa ingin tahu';
+}
 
 export type ChatMessage = {
   id: string;
@@ -47,6 +122,15 @@ const SESSIONS_KEY = 'zenn_bagel_sessions_v2';
 export const SESSIONS_EVENT = 'zenn-sessions-updated';
 export const SETTINGS_EVENT = 'zenn-settings-updated';
 
+export const DEFAULT_CHAT_DISPLAY: ChatDisplaySettings = {
+  style: 'chat',
+  textSize: 3,
+  lineSpacing: 3,
+  imageSize: 3,
+  alwaysShowAssets: true,
+  backgroundEffect: true,
+};
+
 export const DEFAULT_AI_SETTINGS: AiSettings = {
   personaName: 'Zenn',
   personaBio: 'Cerdik, tenang, dan penuh rasa ingin tahu',
@@ -56,6 +140,11 @@ export const DEFAULT_AI_SETTINGS: AiSettings = {
   safeMode: true,
   imageGen: true,
   storyPreference: 2,
+  chatProfiles: [],
+  activeProfileId: '',
+  chatDisplay: DEFAULT_CHAT_DISPLAY,
+  language: 'system',
+  theme: 'dark',
   updatedAt: 0,
 };
 
@@ -83,7 +172,25 @@ export function loadAiSettings(): AiSettings {
     const pref = parsed.storyPreference === 0 || parsed.storyPreference === 1 || parsed.storyPreference === 2
       ? parsed.storyPreference
       : 2;
-    return { ...DEFAULT_AI_SETTINGS, ...parsed, storyPreference: pref };
+    const chatDisplay: ChatDisplaySettings = {
+      ...DEFAULT_CHAT_DISPLAY,
+      ...(parsed.chatDisplay && typeof parsed.chatDisplay === 'object' ? parsed.chatDisplay : {}),
+      style: parsed.chatDisplay?.style === 'novel' ? 'novel' : 'chat',
+    };
+    const chatProfiles = Array.isArray(parsed.chatProfiles) ? parsed.chatProfiles : [];
+    const theme: ThemePreference =
+      parsed.theme === 'light' || parsed.theme === 'system' || parsed.theme === 'dark'
+        ? parsed.theme
+        : 'dark';
+    return {
+      ...DEFAULT_AI_SETTINGS,
+      ...parsed,
+      storyPreference: pref,
+      chatDisplay,
+      chatProfiles,
+      language: typeof parsed.language === 'string' && parsed.language ? parsed.language : 'system',
+      theme,
+    };
   } catch {
     return DEFAULT_AI_SETTINGS;
   }
@@ -188,12 +295,32 @@ function buildSystemPrompt(session: StorySession, settings: AiSettings): string 
     ? 'SAFE MODE: jaga cerita aman untuk semua umur, hindari konten seksual eksplisit atau kekerasan ekstrem.'
     : 'MODE 21+: narasi romantis/dewasa diperbolehkan secara elegan sesuai arah pemain.';
 
+  const activeProfile = settings.chatProfiles?.find((p) => p.id === settings.activeProfileId) || settings.chatProfiles?.[0];
+  const playerName = activeProfile?.name || settings.personaName;
+  const playerBio = activeProfile ? buildPersonaSummary(activeProfile) : settings.personaBio;
+
+  const langMap: Record<string, string> = {
+    en: 'English',
+    ko: 'Korean (한국어)',
+    ja: 'Japanese (日本語)',
+    'zh-Hans': 'Simplified Chinese',
+    'zh-Hant': 'Traditional Chinese',
+    es: 'Spanish',
+    fr: 'French',
+    de: 'German',
+    th: 'Thai',
+    id: 'Bahasa Indonesia',
+    ar: 'Arabic',
+    vi: 'Vietnamese',
+  };
+  const targetLang = langMap[settings.language] || 'Bahasa Indonesia';
+
   return [
     `Kamu adalah penutur & karakter utama dalam cerita interaktif berjudul "${session.title}".`,
     `Premis cerita: ${session.description}`,
     session.customPrompt ? `Catatan dunia/karakter: ${session.customPrompt}` : '',
-    `Pemain berperan sebagai "${settings.personaName}" (${settings.personaBio}).`,
-    `Tulis narasi orang kedua ("kamu") yang hidup, singkat (2-4 kalimat) disertai dialog karakter yang jelas dalam bahasa Indonesia natural.`,
+    `Pemain berperan sebagai "${playerName}" (${playerBio}).`,
+    `Tulis narasi orang kedua yang hidup, singkat (2-4 kalimat) disertai dialog karakter yang jelas dalam bahasa ${targetLang} yang natural.`,
     'Berikan tepat 3 opsi tindakan singkat berikutnya untuk pemain (array "suggestions").',
     'Sertakan juga 1 prompt ilustrasi adegan singkat dalam bahasa Inggris untuk AI image generator (field "image").',
     policy,
