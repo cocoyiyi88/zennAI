@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import styles from './ProfilePage.module.css';
+import { homeCoverImages } from '../components/storyAssets';
 import {
   buildPersonaSummary,
   DEFAULT_AI_SETTINGS,
@@ -921,20 +922,18 @@ export default function ProfilePage() {
                         </div>
                       )}
                       {settings.chatDisplay.alwaysShowAssets && (
-                        <div
+                        <img
+                          src={homeCoverImages[0]}
+                          alt="Example scene preview"
                           style={{
-                            width: `${40 + settings.chatDisplay.imageSize * 12}%`,
-                            height: 68,
+                            width: `${38 + settings.chatDisplay.imageSize * 12}%`,
+                            aspectRatio: '16 / 10',
+                            objectFit: 'cover',
                             borderRadius: 10,
-                            border: '1px dashed var(--line)',
-                            display: 'grid',
-                            placeItems: 'center',
-                            color: 'var(--muted)',
-                            fontSize: 12,
+                            border: '1px solid var(--line)',
+                            display: 'block',
                           }}
-                        >
-                          Example asset ({settings.chatDisplay.imageSize}/5)
-                        </div>
+                        />
                       )}
                       <div style={{ justifySelf: 'end', padding: '7px 12px', borderRadius: 12, background: 'var(--deep)', color: '#fff', fontSize: 13 }}>
                         Oh, I see!

@@ -160,7 +160,8 @@
   right: 20px;
   z-index: 12;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: flex-end;
   pointer-events: none;
 }
 
@@ -415,11 +416,11 @@
   left: 0;
   bottom: 32px;
   z-index: 25;
-  min-width: 148px;
+  min-width: 224px;
   background: #1c1c22;
   border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 12px;
-  padding: 5px;
+  border-radius: 14px;
+  padding: 6px;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
   display: grid;
   gap: 2px;
@@ -431,17 +432,127 @@
 }
 
 .msgPopover button {
+  display: grid;
+  gap: 2px;
   border: 0;
   background: transparent;
   color: #e4e4ee;
   text-align: left;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: 9px;
   font-size: 12.5px;
+  font-weight: 600;
+}
+
+.msgPopover button small {
+  font-size: 11px;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.54);
 }
 
 .msgPopover button:hover {
   background: rgba(255, 255, 255, 0.08);
+}
+
+.msgPopoverDanger {
+  color: #f87171 !important;
+}
+
+.msgSearchHighlight {
+  border-radius: 16px;
+  box-shadow: 0 0 0 2px rgba(103, 81, 255, 0.72);
+  padding: 4px;
+  margin: -4px;
+  background: rgba(103, 81, 255, 0.08);
+}
+
+.searchNavBtn {
+  border: 0;
+  background: rgba(255, 255, 255, 0.08);
+  color: #e4e4f0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+}
+
+.searchNavBtn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.searchNavBtn:disabled {
+  opacity: 0.35;
+}
+
+.searchJumpPanel {
+  pointer-events: auto;
+  width: min(100%, 440px);
+  max-height: 210px;
+  overflow-y: auto;
+  margin-top: 6px;
+  border-radius: 14px;
+  background: rgba(20, 20, 26, 0.96);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  padding: 6px;
+  display: grid;
+  gap: 4px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+.searchJumpItem {
+  border: 0;
+  background: transparent;
+  color: #d4d4e0;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 1.4;
+  display: grid;
+  gap: 2px;
+}
+
+.searchJumpItem:hover,
+.searchJumpItemActive {
+  background: rgba(103, 81, 255, 0.22);
+  color: #fff;
+}
+
+.suggestWrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.suggestTooltip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: #141418;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f4f4f8;
+  font-size: 11.5px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(3px);
+  transition: opacity 0.14s ease, transform 0.14s ease;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+
+.suggestWrap:hover .suggestTooltip {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.toolCircleListening {
+  border-color: rgba(239, 68, 68, 0.85) !important;
+  background: rgba(239, 68, 68, 0.26) !important;
+  color: #fecaca !important;
 }
 
 .typingCard {

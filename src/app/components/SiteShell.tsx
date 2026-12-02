@@ -1,9 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
+  allStories,
+  openStoryPreview,
   STORY_PREVIEW_EVENT,
   type Story,
 } from './StoryCatalog';
@@ -54,9 +56,175 @@ function Links({ compact = false }: { compact?: boolean }) {
   const visibleRoutes = compact ? routes.slice(0, 3) : routes.slice(0, 2);
   return <nav className="rail-links" aria-label="Main navigation">{visibleRoutes.map((item) => <Link key={item.href} href={item.href} className="nav-link" aria-current={path === item.href ? 'page' : undefined}><span className="symbol" aria-hidden="true">{item.icon}</span><span className="nav-label">{item.label}</span>{item.href === '/store' && path !== '/store' && <span className="store-offer">Offer</span>}</Link>)}</nav>;
 }
+const TRENDING_SEARCHES = [
+  'Fantasy',
+  'College Student',
+  'Youth',
+  'Cohabitation',
+  'Obsession',
+  'Childhood Friends',
+  'Forbidden Love',
+  'Uniform',
+  'Romance',
+  'Slice of Life',
+];
+
 function Search() {
+  const router = useRouter();
   const [query, setQuery] = useState('');
-  return <form className="search" role="search" action="/search" method="get"><span aria-hidden="true">⌕</span><span className="search-placeholder" aria-hidden="true">Search stories...</span><input name="q" aria-label="Search stories" placeholder=" " value={query} onChange={(event) => setQuery(event.target.value)} /></form>;
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const onPointerDown = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, []);
+
+  const trimmed = query.trim().toLowerCase();
+  const matchedStories = useMemo(() => {
+    if (!trimmed) return allStories.slice(0, 3);
+    return allStories
+      .filter((s) =>
+        `${s.title} ${s.description} ${(s.tags ?? []).join(' ')}`.toLowerCase().includes(trimmed),
+      )
+      .slice(0, 6);
+  }, [trimmed]);
+
+  return (
+    <div className="search-wrap" ref={wrapRef}>
+      <form
+        className="search"
+        role="search"
+        action="/search"
+        method="get"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const q = query.trim();
+          setOpen(false);
+          router.push(q ? `/search/?q=${encodeURIComponent(q)}` : '/search/');
+        }}
+      >
+        <span aria-hidden="true">⌕</span>
+        {!query && <span className="search-placeholder" aria-hidden="true">Search stories...</span>}
+        <input
+          name="q"
+          aria-label="Search stories"
+          placeholder=" "
+          autoComplete="off"
+          value={query}
+          onFocus={() => setOpen(true)}
+          onClick={() => setOpen(true)}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setOpen(true);
+          }}
+        />
+      </form>
+
+      {open && (
+        <div className="search-dropdown" role="region" aria-label="Search suggestions">
+          {!trimmed ? (
+            <>
+              <div className="search-dd-section">
+                <div className="search-dd-title">Trending searches</div>
+                <div className="search-trending-grid">
+                  {TRENDING_SEARCHES.map((term, idx) => (
+                    <button
+                      key={term}
+                      type="button"
+                      className="search-trending-item"
+                      onClick={() => {
+                        setOpen(false);
+                        router.push(`/search/?q=${encodeURIComponent(term)}`);
+                      }}
+                    >
+                      <span className="search-trending-num">{idx + 1}</span>
+                      <span className="search-trending-term">{term}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="search-dd-section">
+                <div className="search-dd-title">Popular stories</div>
+                <div className="search-pop-list">
+                  {matchedStories.map((story) => (
+                    <button
+                      key={story.title}
+                      type="button"
+                      className="search-pop-item"
+                      onClick={() => {
+                        setOpen(false);
+                        openStoryPreview(story);
+                      }}
+                    >
+                      <img src={story.image} alt="" width="40" height="56" />
+                      <div className="search-pop-copy">
+                        <strong>{story.title}</strong>
+                        <p>{story.description}</p>
+                        {(story.stats || story.comments) && (
+                          <span className="search-pop-stats">
+                            {story.stats ? `▧ ${story.stats}` : ''}{story.stats && story.comments ? ' · ' : ''}{story.comments ? `◌ ${story.comments}` : ''}
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="search-dd-section">
+              <div className="search-dd-title">Matching stories</div>
+              <div className="search-pop-list">
+                {matchedStories.map((story) => (
+                  <button
+                    key={story.title}
+                    type="button"
+                    className="search-pop-item"
+                    onClick={() => {
+                      setOpen(false);
+                      openStoryPreview(story);
+                    }}
+                  >
+                    <img src={story.image} alt="" width="40" height="56" />
+                    <div className="search-pop-copy">
+                      <strong>{story.title}</strong>
+                      <p>{story.description}</p>
+                    </div>
+                  </button>
+                ))}
+                {matchedStories.length === 0 && (
+                  <p className="muted" style={{ margin: '6px 4px', fontSize: 12.5 }}>No instant match.</p>
+                )}
+              </div>
+              <button
+                type="button"
+                className="search-all-btn"
+                onClick={() => {
+                  setOpen(false);
+                  router.push(`/search/?q=${encodeURIComponent(query.trim())}`);
+                }}
+              >
+                Search all results for &ldquo;{query.trim()}&rdquo; ›
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
 }
 export function DiscoveryBar() {
   const path = normalizePath(usePathname());
@@ -228,6 +396,15 @@ export default function SiteShell({ children }: { children: ReactNode }) {
     window.addEventListener('zenn-request-left-rail-state', broadcast);
     return () => window.removeEventListener('zenn-request-left-rail-state', broadcast);
   }, [desktopCollapsed, hideLeftRail]);
+
+  if (path === '/login') {
+    return (
+      <>
+        {children}
+        {notice && <div className="notice" role="status">{notice}</div>}
+      </>
+    );
+  }
 
   return <div className={`shell${desktopCollapsed ? ' desktop-collapsed' : ''}${hideLeftRail ? ' chat-rail-hidden' : ''}${tabletExpanded ? ' tablet-expanded' : ''}`}>
     <header className={`rail${desktopCollapsed ? ' collapsed' : ''}`} role="banner">

@@ -1,7 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useEffect, useMemo, useState } from 'react';
 import styles from './LoginPage.module.css';
+import { allStories } from '../components/StoryCatalog';
 import {
   AUTH_EVENT,
   formatSupabaseError,
@@ -40,6 +42,7 @@ function GoogleIcon() {
 
 export default function LoginPage() {
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const [showEmailForm, setShowEmailForm] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -51,6 +54,15 @@ export default function LoginPage() {
   const [successMsg, setSuccessMsg] = useState('');
 
   const configured = isSupabaseConfigured();
+
+  const masonryColumns = useMemo(() => {
+    const sample = allStories.slice(0, 24);
+    const cols: typeof sample[] = [[], [], [], []];
+    sample.forEach((story, idx) => {
+      cols[idx % 4].push(story);
+    });
+    return cols;
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -148,172 +160,215 @@ export default function LoginPage() {
   };
 
   return (
-    <div className={styles.loginPage}>
-      <section className={styles.card} aria-label="Account authentication">
-        <header className={styles.header}>
-          <img
-            className={styles.brandMark}
-            src="https://bagelchat.ai/icons/logo-app.png"
-            alt="zennAI"
-            width="44"
-            height="44"
-          />
-          <h1>{user ? 'Akun Cloud zennAI' : 'Masuk ke zennAI'}</h1>
-          <p>
-            Simpan riwayat chat cerita, affection, dan persona kamu secara otomatis lintas perangkat dengan Google atau Email.
-          </p>
-        </header>
-
-        {!configured && (
-          <div className={styles.alertInfo}>
-            Cloud Login belum aktif di environment build ini (`NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`). Mode Guest lokal tetap bisa dipakai.
-          </div>
-        )}
-
-        {ready && user ? (
-          <div className={styles.accountCard}>
-            <div className={styles.accountTop}>
-              <img
-                className={styles.avatar}
-                src={user.avatarUrl || 'https://bagelchat.ai/icons/logo-app.png'}
-                alt={user.displayName}
-              />
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: 700, fontSize: 15, color: '#fff' }}>{user.displayName}</div>
-                <div style={{ fontSize: 12, color: '#ffffff9e', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {user.email}
+    <div className={styles.splitShell}>
+      {/* Left Diagonal Cover Masonry Wall */}
+      <div className={styles.masonrySide} aria-hidden="true">
+        <Link href="/" className={styles.backFloating} aria-label="Back to home">
+          ‹
+        </Link>
+        <div className={styles.masonryWall}>
+          {masonryColumns.map((col, colIdx) => (
+            <div key={colIdx} className={styles.masonryCol}>
+              {col.map((story) => (
+                <div key={story.title} className={styles.masonryTile}>
+                  <img src={story.image} alt="" loading="lazy" />
                 </div>
-                <span className={styles.badge}>Cloud Sync ON · {user.provider}</span>
+              ))}
+            </div>
+          ))}
+        </div>
+        <div className={styles.masonryVignette} />
+      </div>
+
+      {/* Right Sign-In Column */}
+      <section className={styles.authPanel} aria-label="Account authentication">
+        <div className={styles.authInner}>
+          <div className={styles.brandRow}>
+            <img
+              className={styles.brandMark}
+              src="https://bagelchat.ai/icons/logo-app.png"
+              alt="zennAI"
+              width="32"
+              height="32"
+            />
+            <span className={styles.brandText}>zennAI</span>
+          </div>
+
+          <h1 className={styles.authTitle}>{user ? 'Account Sync' : 'Sign In'}</h1>
+          <p className={styles.authSub}>
+            {user
+              ? 'Your stories, personas, and settings are synced to Cloud.'
+              : 'Sign in easily with a social account'}
+          </p>
+
+          {!configured && (
+            <div className={styles.alertInfo}>
+              Cloud Login belum aktif di environment build ini (`NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`). Mode Guest lokal tetap bisa dipakai.
+            </div>
+          )}
+
+          {ready && user ? (
+            <div className={styles.accountCard}>
+              <div className={styles.accountTop}>
+                <img
+                  className={styles.avatar}
+                  src={user.avatarUrl || 'https://bagelchat.ai/icons/logo-app.png'}
+                  alt={user.displayName}
+                />
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontWeight: 700, fontSize: 15, color: '#fff' }}>{user.displayName}</div>
+                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.62)', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {user.email}
+                  </div>
+                  <span className={styles.badge}>Cloud Sync ON · {user.provider}</span>
+                </div>
+              </div>
+
+              <div className={styles.accountActions}>
+                <button
+                  type="button"
+                  className={styles.submitBtn}
+                  onClick={() => void handleManualSync()}
+                  disabled={busy}
+                >
+                  {busy ? 'Menyinkronkan...' : 'Sync Cloud Sekarang'}
+                </button>
+                <Link className={styles.ghostBtn} href="/story-sessions/">
+                  Open Story Chats
+                </Link>
+                <button
+                  type="button"
+                  className={styles.ghostBtn}
+                  onClick={() => void handleSignOut()}
+                  disabled={busy}
+                >
+                  Sign Out
+                </button>
               </div>
             </div>
+          ) : (
+            <>
+              <div className={styles.promoBanner}>
+                <span>✨</span>
+                <span>Sign up now and unlock free Cloud Sync &amp; AI Memory</span>
+              </div>
 
-            <div className={styles.accountActions}>
               <button
                 type="button"
-                className={styles.submitBtn}
-                onClick={() => void handleManualSync()}
-                disabled={busy}
+                className={styles.googleBtn}
+                onClick={() => void handleGoogle()}
+                disabled={!configured || busy}
               >
-                {busy ? 'Menyinkronkan...' : 'Sync Cloud Sekarang'}
+                <GoogleIcon />
+                <span>{busy ? 'Connecting...' : 'Continue with Google'}</span>
               </button>
-              <a className={styles.ghostBtn} href="/story-sessions/">
-                Buka Story Chats
-              </a>
+
               <button
                 type="button"
-                className={styles.ghostBtn}
-                onClick={() => void handleSignOut()}
-                disabled={busy}
+                className={styles.moreOptionsBtn}
+                aria-expanded={showEmailForm}
+                onClick={() => setShowEmailForm((prev) => !prev)}
               >
-                Sign Out
+                <span>Show more options</span>
+                <span aria-hidden="true">{showEmailForm ? '▴' : '▾'}</span>
               </button>
-            </div>
-          </div>
-        ) : (
-          <>
-            <button
-              type="button"
-              className={styles.googleBtn}
-              onClick={() => void handleGoogle()}
-              disabled={!configured || busy}
-            >
-              <GoogleIcon />
-              <span>{busy ? 'Menghubungkan...' : 'Continue with Google'}</span>
-            </button>
 
-            <div className={styles.divider}>atau dengan Email</div>
+              {showEmailForm && (
+                <div className={styles.emailDrawer}>
+                  <div className={styles.tabs} role="tablist" aria-label="Auth mode">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={mode === 'signin'}
+                      className={`${styles.tabBtn} ${mode === 'signin' ? styles.tabActive : ''}`}
+                      onClick={() => {
+                        setMode('signin');
+                        setErrorMsg('');
+                        setSuccessMsg('');
+                      }}
+                    >
+                      Sign In
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={mode === 'signup'}
+                      className={`${styles.tabBtn} ${mode === 'signup' ? styles.tabActive : ''}`}
+                      onClick={() => {
+                        setMode('signup');
+                        setErrorMsg('');
+                        setSuccessMsg('');
+                      }}
+                    >
+                      Sign Up
+                    </button>
+                  </div>
 
-            <div className={styles.tabs} role="tablist" aria-label="Auth mode">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={mode === 'signin'}
-                className={`${styles.tabBtn} ${mode === 'signin' ? styles.tabActive : ''}`}
-                onClick={() => {
-                  setMode('signin');
-                  setErrorMsg('');
-                  setSuccessMsg('');
-                }}
-              >
-                Sign In
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={mode === 'signup'}
-                className={`${styles.tabBtn} ${mode === 'signup' ? styles.tabActive : ''}`}
-                onClick={() => {
-                  setMode('signup');
-                  setErrorMsg('');
-                  setSuccessMsg('');
-                }}
-              >
-                Sign Up
-              </button>
-            </div>
+                  <form className={styles.form} onSubmit={(e) => void handleSubmit(e)}>
+                    {mode === 'signup' && (
+                      <label className={styles.field}>
+                        <span>Nama Tampilan / Player (opsional)</span>
+                        <input
+                          className={styles.input}
+                          type="text"
+                          value={displayName}
+                          onChange={(e) => setDisplayName(e.target.value)}
+                          placeholder="Zenn"
+                          disabled={!configured || busy}
+                        />
+                      </label>
+                    )}
 
-            <form className={styles.form} onSubmit={(e) => void handleSubmit(e)}>
-              {mode === 'signup' && (
-                <label className={styles.field}>
-                  <span>Nama Tampilan / Player (opsional)</span>
-                  <input
-                    className={styles.input}
-                    type="text"
-                    value={displayName}
-                    onChange={(e) => setDisplayName(e.target.value)}
-                    placeholder="Zenn"
-                    disabled={!configured || busy}
-                  />
-                </label>
+                    <label className={styles.field}>
+                      <span>Email</span>
+                      <input
+                        className={styles.input}
+                        type="email"
+                        required
+                        autoComplete="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="nama@email.com"
+                        disabled={!configured || busy}
+                      />
+                    </label>
+
+                    <label className={styles.field}>
+                      <span>Password</span>
+                      <input
+                        className={styles.input}
+                        type="password"
+                        required
+                        minLength={6}
+                        autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Minimal 6 karakter"
+                        disabled={!configured || busy}
+                      />
+                    </label>
+
+                    <button type="submit" className={styles.submitBtn} disabled={!configured || busy}>
+                      {busy
+                        ? 'Memproses...'
+                        : mode === 'signin'
+                          ? 'Sign In dengan Email'
+                          : 'Buat Akun Baru'}
+                    </button>
+                  </form>
+                </div>
               )}
+            </>
+          )}
 
-              <label className={styles.field}>
-                <span>Email</span>
-                <input
-                  className={styles.input}
-                  type="email"
-                  required
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="nama@email.com"
-                  disabled={!configured || busy}
-                />
-              </label>
+          {errorMsg && <div className={styles.alertError} role="alert">{errorMsg}</div>}
+          {successMsg && <div className={styles.alertSuccess} role="status">{successMsg}</div>}
 
-              <label className={styles.field}>
-                <span>Password</span>
-                <input
-                  className={styles.input}
-                  type="password"
-                  required
-                  minLength={6}
-                  autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Minimal 6 karakter"
-                  disabled={!configured || busy}
-                />
-              </label>
-
-              <button type="submit" className={styles.submitBtn} disabled={!configured || busy}>
-                {busy
-                  ? 'Memproses...'
-                  : mode === 'signin'
-                    ? 'Sign In dengan Email'
-                    : 'Buat Akun Baru'}
-              </button>
-            </form>
-          </>
-        )}
-
-        {errorMsg && <div className={styles.alertError} role="alert">{errorMsg}</div>}
-        {successMsg && <div className={styles.alertSuccess} role="status">{successMsg}</div>}
-
-        <div className={styles.footerLinks}>
-          <a className={styles.guestLink} href="/">
-            ← Lanjutkan tanpa login (Guest Mode)
-          </a>
+          <div className={styles.footerLinks}>
+            <Link className={styles.guestLink} href="/">
+              ← Continue without login (Guest Mode)
+            </Link>
+          </div>
         </div>
       </section>
     </div>

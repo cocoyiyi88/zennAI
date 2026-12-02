@@ -1,11 +1,11 @@
 ﻿'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
   getFilteredHeroSlides,
   getFilteredHomeShelves,
+  openStoryPreview,
   StorySection,
 } from './components/StoryCatalog';
 import { DiscoveryBar, MobileHeader } from './components/SiteShell';
@@ -20,7 +20,6 @@ import {
 import styles from './HomePage.module.css';
 
 export default function HomePage() {
-  const router = useRouter();
   const [heroPage, setHeroPage] = useState(1);
   const [heroPaused, setHeroPaused] = useState(false);
   const [safeMode, setSafeMode] = useState(DEFAULT_AI_SETTINGS.safeMode);
@@ -92,7 +91,18 @@ export default function HomePage() {
             <Link
               className="hero-link"
               href={startHref}
-              aria-label={`Start chatting: ${currentSlide.title}`}
+              aria-label={`Preview or start: ${currentSlide.title}`}
+              onClick={(e) => {
+                if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                  e.preventDefault();
+                  openStoryPreview({
+                    title: currentSlide.title,
+                    description: currentSlide.description,
+                    image: currentSlide.image,
+                    tags: ['Featured', currentSlide.audience === 'female' ? 'Romance' : currentSlide.audience === 'male' ? 'Handsome' : 'Interactive'],
+                  });
+                }
+              }}
             >
               <img
                 className="hero-art"
@@ -103,26 +113,6 @@ export default function HomePage() {
                 fetchPriority="high"
               />
             </Link>
-            <div className="hero-copy">
-              <div className="hero-actions">
-                <button
-                  type="button"
-                  onClick={() => {
-                    router.push(startHref);
-                  }}
-                >
-                  Start chatting
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    router.push('/discovery/AgD2Y4wXAQr7Cw');
-                  }}
-                >
-                  Explore stories
-                </button>
-              </div>
-            </div>
             <div className="count">
               <button
                 type="button"

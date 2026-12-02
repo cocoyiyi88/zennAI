@@ -32,6 +32,20 @@ type ActiveModal =
   | 'newChat'
   | 'report';
 
+type SpeechRecognitionAlternativeLike = { transcript: string };
+type SpeechRecognitionResultLike = { 0: SpeechRecognitionAlternativeLike; isFinal: boolean };
+type SpeechRecognitionEventLike = { results: ArrayLike<SpeechRecognitionResultLike> };
+type SpeechRecognitionLike = {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+};
+
 function renderFormattedText(text: string): ReactNode {
   if (!text) return null;
   const parts = text.split(/(\*[^*\n]+\*)/g);
@@ -71,6 +85,9 @@ export default function StorySessionsPage() {
   const [leftRailHidden, setLeftRailHidden] = useState(false);
   const [chatSearchOpen, setChatSearchOpen] = useState(false);
   const [chatSearchQuery, setChatSearchQuery] = useState('');
+  const [activeMatchIdx, setActiveMatchIdx] = useState(0);
+  const [highlightedMsgId, setHighlightedMsgId] = useState<string | null>(null);
+  const [listening, setListening] = useState(false);
   const [activeModal, setActiveModal] = useState<ActiveModal>(null);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [openMenuMsgId, setOpenMenuMsgId] = useState<string | null>(null);
@@ -94,6 +111,7 @@ export default function StorySessionsPage() {
   const listEndRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
 
   const activeSession = useMemo(
     () => sessions.find((s) => s.id === activeId) ?? sessions[0] ?? null,
@@ -333,9 +351,11 @@ export default function StorySessionsPage() {
     await runTurn(baseSession, promptInput, false, settings);
   };
 
-  const handleDeleteMessage = (msgId: string) => {
+  const handleDeleteFromMessage = (msgId: string) => {
     if (!activeSession || busy) return;
-    const nextMsgs = activeSession.messages.filter((m) => m.id !== msgId);
+    const idx = activeSession.messages.findIndex((m) => m.id === msgId);
+    if (idx < 0) return;
+    const nextMsgs = activeSession.messages.slice(0, idx);
     const updated: StorySession = {
       ...activeSession,
       messages: nextMsgs,
@@ -344,6 +364,71 @@ export default function StorySessionsPage() {
     };
     setSessions(upsertSession(updated));
     setOpenMenuMsgId(null);
+    window.dispatchEvent(new CustomEvent('site-notice', { detail: 'Deleted message and replies below' }));
+  };
+
+  const handleBranchFromMessage = (msgId: string) => {
+    if (!activeSession || busy) return;
+    const idx = activeSession.messages.findIndex((m) => m.id === msgId);
+    if (idx < 0) return;
+    const sliced = activeSession.messages.slice(0, idx + 1);
+    const baseTitle = activeSession.title.replace(/\s*\(Branch.*\)$/, '');
+    const branchSession: StorySession = {
+      ...activeSession,
+      id: `${activeSession.id}-br-${Date.now().toString(36)}`,
+      title: `${baseTitle} (Branch)`,
+      messages: sliced,
+      turns: sliced.filter((m) => m.role === 'assistant').length,
+      favorite: false,
+      updatedAt: Date.now(),
+    };
+    setSessions(upsertSession(branchSession));
+    setActiveId(branchSession.id);
+    setOpenMenuMsgId(null);
+    window.dispatchEvent(new CustomEvent('site-notice', { detail: `Started branched chat from turn ${branchSession.turns}` }));
+  };
+
+  const handleVoiceInput = () => {
+    if (listening && recognitionRef.current) {
+      recognitionRef.current.stop();
+      setListening(false);
+      return;
+    }
+    const w = window as unknown as {
+      SpeechRecognition?: new () => SpeechRecognitionLike;
+      webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+    };
+    const SpeechRec = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      window.dispatchEvent(
+        new CustomEvent('site-notice', { detail: 'Voice dictation is not supported in this browser.' }),
+      );
+      return;
+    }
+    try {
+      const rec = new SpeechRec();
+      rec.lang = settings.language === 'id' ? 'id-ID' : 'en-US';
+      rec.interimResults = false;
+      rec.continuous = false;
+      rec.onresult = (event: SpeechRecognitionEventLike) => {
+        const parts: string[] = [];
+        for (let i = 0; i < event.results.length; i++) {
+          const t = event.results[i]?.[0]?.transcript;
+          if (t) parts.push(t.trim());
+        }
+        const spoken = parts.join(' ').trim();
+        if (spoken) {
+          setInput((prev) => (prev ? `${prev.trim()} ${spoken}` : spoken));
+        }
+      };
+      rec.onerror = () => setListening(false);
+      rec.onend = () => setListening(false);
+      recognitionRef.current = rec;
+      setListening(true);
+      rec.start();
+    } catch {
+      setListening(false);
+    }
   };
 
   const handleCopyMessage = async (m: ChatMessage) => {
@@ -522,34 +607,82 @@ export default function StorySessionsPage() {
   const totalAlbumSlots = Math.max(12, albumImages.length);
 
   const normalizedSearch = chatSearchQuery.trim().toLowerCase();
-  const visibleMessages = useMemo(() => {
-    if (!activeSession) return [] as ChatMessage[];
-    if (!normalizedSearch) return activeSession.messages;
-    return activeSession.messages.filter((m) => {
-      if (m.text?.toLowerCase().includes(normalizedSearch)) return true;
-      if (m.narration?.toLowerCase().includes(normalizedSearch)) return true;
-      if (
-        m.dialogues?.some(
-          (d) =>
-            d.speaker.toLowerCase().includes(normalizedSearch) ||
-            d.text.toLowerCase().includes(normalizedSearch),
-        )
-      ) {
-        return true;
+  const searchMatches = useMemo(() => {
+    if (!activeSession || !normalizedSearch) return [] as Array<{ id: string; snippet: string }>;
+    const out: Array<{ id: string; snippet: string }> = [];
+    for (const m of activeSession.messages) {
+      const hay = [
+        m.text || '',
+        m.narration || '',
+        ...(m.dialogues || []).map((d) => `${d.speaker}: ${d.text}`),
+        ...(m.statusCard?.characters || []).map((c) => `${c.name} ${c.action} ${c.outfit} ${c.schedule}`),
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      if (hay.toLowerCase().includes(normalizedSearch)) {
+        out.push({ id: m.id, snippet: hay.slice(0, 96) });
       }
-      if (
-        m.statusCard?.characters?.some(
-          (c) =>
-            c.name.toLowerCase().includes(normalizedSearch) ||
-            c.action.toLowerCase().includes(normalizedSearch) ||
-            c.outfit.toLowerCase().includes(normalizedSearch),
-        )
-      ) {
-        return true;
-      }
-      return false;
-    });
+    }
+    return out;
   }, [activeSession, normalizedSearch]);
+
+  const jumpToMatch = (idx: number) => {
+    if (searchMatches.length === 0) return;
+    const safeIdx = ((idx % searchMatches.length) + searchMatches.length) % searchMatches.length;
+    setActiveMatchIdx(safeIdx);
+    const targetId = searchMatches[safeIdx].id;
+    setHighlightedMsgId(targetId);
+    const el = document.querySelector(`[data-msg-id="${targetId}"]`);
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  useEffect(() => {
+    setActiveMatchIdx(0);
+    if (!normalizedSearch || searchMatches.length === 0) {
+      setHighlightedMsgId(null);
+      return;
+    }
+    const firstId = searchMatches[0].id;
+    setHighlightedMsgId(firstId);
+  }, [normalizedSearch, searchMatches]);
+
+  const renderMsgPopover = (m: ChatMessage, isLastAssistant: boolean, isUser = false) => {
+    if (openMenuMsgId !== m.id) return null;
+    return (
+      <div
+        className={`${styles.msgPopover} ${isUser ? styles.msgPopoverUser : ''}`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button type="button" onClick={() => handleBranchFromMessage(m.id)}>
+          <span>Start new chat from here</span>
+          <small>Start a new chat up to this message</small>
+        </button>
+        <button type="button" onClick={() => void handleCopyMessage(m)}>
+          <span>Copy text</span>
+        </button>
+        {isLastAssistant && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setOpenMenuMsgId(null);
+              void handleRegenerateLast();
+            }}
+          >
+            <span>Regenerate reply</span>
+          </button>
+        )}
+        <button
+          type="button"
+          className={styles.msgPopoverDanger}
+          onClick={() => handleDeleteFromMessage(m.id)}
+        >
+          <span>Delete</span>
+          <small>Delete this and replies below</small>
+        </button>
+      </div>
+    );
+  };
 
   if (!ready) {
     return (
@@ -682,14 +815,40 @@ export default function StorySessionsPage() {
                       ref={searchInputRef}
                       type="text"
                       className={styles.chatSearchInput}
-                      placeholder="Search dialogue, narration, or status..."
+                      placeholder="Search messages"
                       value={chatSearchQuery}
                       onChange={(e) => setChatSearchQuery(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && searchMatches.length > 0) {
+                          e.preventDefault();
+                          jumpToMatch(e.shiftKey ? activeMatchIdx - 1 : activeMatchIdx + 1);
+                        }
+                      }}
                     />
                     {normalizedSearch && (
-                      <span className={styles.chatSearchCount}>
-                        {visibleMessages.length} found
-                      </span>
+                      <>
+                        <span className={styles.chatSearchCount}>
+                          {searchMatches.length === 0 ? '0' : `${activeMatchIdx + 1}/${searchMatches.length}`}
+                        </span>
+                        <button
+                          type="button"
+                          className={styles.searchNavBtn}
+                          aria-label="Previous match"
+                          disabled={searchMatches.length === 0}
+                          onClick={() => jumpToMatch(activeMatchIdx - 1)}
+                        >
+                          ▲
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.searchNavBtn}
+                          aria-label="Next match"
+                          disabled={searchMatches.length === 0}
+                          onClick={() => jumpToMatch(activeMatchIdx + 1)}
+                        >
+                          ▼
+                        </button>
+                      </>
                     )}
                     <button
                       type="button"
@@ -698,30 +857,51 @@ export default function StorySessionsPage() {
                       onClick={() => {
                         setChatSearchOpen(false);
                         setChatSearchQuery('');
+                        setHighlightedMsgId(null);
                       }}
                     >
                       ×
                     </button>
                   </div>
+                  {normalizedSearch && (
+                    <div className={styles.searchJumpPanel}>
+                      {searchMatches.length === 0 ? (
+                        <div style={{ padding: '6px 10px', fontSize: 12, color: 'rgba(255,255,255,0.6)' }}>
+                          No matches for &ldquo;{chatSearchQuery}&rdquo;
+                        </div>
+                      ) : (
+                        searchMatches.map((match, mIdx) => (
+                          <button
+                            key={match.id}
+                            type="button"
+                            className={`${styles.searchJumpItem} ${mIdx === activeMatchIdx ? styles.searchJumpItemActive : ''}`}
+                            onClick={() => jumpToMatch(mIdx)}
+                          >
+                            <span>{match.snippet}{match.snippet.length >= 96 ? '...' : ''}</span>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
 
               {/* Scrollable Messages */}
               <div className={styles.messagesScroll}>
                 <div className={styles.messagesInner}>
-                  {normalizedSearch && visibleMessages.length === 0 && (
-                    <div className={styles.narrationCard} style={{ textAlign: 'center', fontSize: 13 }}>
-                      No messages match &ldquo;{chatSearchQuery}&rdquo;.
-                    </div>
-                  )}
-                  {visibleMessages.map((m) => {
+                  {activeSession.messages.map((m) => {
                     const isLastAssistant =
                       m.role === 'assistant' && m.id === lastAssistant?.id;
                     const dateLabel = formatMessageDate(m.createdAt);
+                    const isMatchHighlight = highlightedMsgId === m.id;
 
                     if (m.role === 'user') {
                       return (
-                        <div key={m.id} className={styles.turnUserWrap}>
+                        <div
+                          key={m.id}
+                          data-msg-id={m.id}
+                          className={`${styles.turnUserWrap} ${isMatchHighlight ? styles.msgSearchHighlight : ''}`}
+                        >
                           <div
                             className={styles.userBubble}
                             style={{ fontSize: msgFontSize, lineHeight: msgLineHeight }}
@@ -741,19 +921,7 @@ export default function StorySessionsPage() {
                             >
                               ⋮
                             </button>
-                            {openMenuMsgId === m.id && (
-                              <div
-                                className={`${styles.msgPopover} ${styles.msgPopoverUser}`}
-                                onClick={(e) => e.stopPropagation()}
-                              >
-                                <button type="button" onClick={() => void handleCopyMessage(m)}>
-                                  Copy text
-                                </button>
-                                <button type="button" onClick={() => handleDeleteMessage(m.id)}>
-                                  Delete message
-                                </button>
-                              </div>
-                            )}
+                            {renderMsgPopover(m, false, true)}
                           </div>
                         </div>
                       );
@@ -765,7 +933,11 @@ export default function StorySessionsPage() {
 
                     if (cd.style === 'novel') {
                       return (
-                        <article key={m.id} className={styles.turnBlock}>
+                        <article
+                          key={m.id}
+                          data-msg-id={m.id}
+                          className={`${styles.turnBlock} ${isMatchHighlight ? styles.msgSearchHighlight : ''}`}
+                        >
                           <div
                             className={styles.novelCard}
                             style={{ fontSize: msgFontSize, lineHeight: msgLineHeight }}
@@ -835,35 +1007,18 @@ export default function StorySessionsPage() {
                               ⋮
                             </button>
                             {dateLabel && <span className={styles.msgTime}>{dateLabel}</span>}
-                            {openMenuMsgId === m.id && (
-                              <div className={styles.msgPopover} onClick={(e) => e.stopPropagation()}>
-                                <button type="button" onClick={() => void handleCopyMessage(m)}>
-                                  Copy text
-                                </button>
-                                {isLastAssistant && (
-                                  <button
-                                    type="button"
-                                    disabled={busy}
-                                    onClick={() => {
-                                      setOpenMenuMsgId(null);
-                                      void handleRegenerateLast();
-                                    }}
-                                  >
-                                    Regenerate
-                                  </button>
-                                )}
-                                <button type="button" onClick={() => handleDeleteMessage(m.id)}>
-                                  Delete turn
-                                </button>
-                              </div>
-                            )}
+                            {renderMsgPopover(m, isLastAssistant, false)}
                           </div>
                         </article>
                       );
                     }
 
                     return (
-                      <article key={m.id} className={styles.turnBlock}>
+                      <article
+                        key={m.id}
+                        data-msg-id={m.id}
+                        className={`${styles.turnBlock} ${isMatchHighlight ? styles.msgSearchHighlight : ''}`}
+                      >
                         {narration && (
                           <div
                             className={styles.narrationCard}
@@ -944,29 +1099,7 @@ export default function StorySessionsPage() {
                           </button>
                           {dateLabel && <span className={styles.msgTime}>{dateLabel}</span>}
                           {m.isFallback && <span className={styles.msgTime}>· Offline fallback</span>}
-
-                          {openMenuMsgId === m.id && (
-                            <div className={styles.msgPopover} onClick={(e) => e.stopPropagation()}>
-                              <button type="button" onClick={() => void handleCopyMessage(m)}>
-                                Copy text
-                              </button>
-                              {isLastAssistant && (
-                                <button
-                                  type="button"
-                                  disabled={busy}
-                                  onClick={() => {
-                                    setOpenMenuMsgId(null);
-                                    void handleRegenerateLast();
-                                  }}
-                                >
-                                  Regenerate
-                                </button>
-                              )}
-                              <button type="button" onClick={() => handleDeleteMessage(m.id)}>
-                                Delete turn
-                              </button>
-                            </div>
-                          )}
+                          {renderMsgPopover(m, isLastAssistant, false)}
                         </div>
                       </article>
                     );
@@ -1039,15 +1172,18 @@ export default function StorySessionsPage() {
                   />
                   <div className={styles.composerToolbar}>
                     <div className={styles.composerToolsLeft}>
-                      <button
-                        type="button"
-                        className={`${styles.suggestBtn} ${suggestOpen ? styles.suggestBtnActive : ''}`}
-                        onClick={() => setSuggestOpen((prev) => !prev)}
-                        title="Toggle AI suggested replies"
-                      >
-                        <span aria-hidden="true">✨</span>
-                        <span>Suggest</span>
-                      </button>
+                      <div className={styles.suggestWrap}>
+                        <span className={styles.suggestTooltip} role="tooltip">Suggest a reply</span>
+                        <button
+                          type="button"
+                          className={`${styles.suggestBtn} ${suggestOpen ? styles.suggestBtnActive : ''}`}
+                          onClick={() => setSuggestOpen((prev) => !prev)}
+                          aria-label="Suggest a reply"
+                        >
+                          <span aria-hidden="true">✨</span>
+                          <span>Suggest</span>
+                        </button>
+                      </div>
                       <button
                         type="button"
                         className={styles.toolCircleBtn}
@@ -1057,8 +1193,6 @@ export default function StorySessionsPage() {
                       >
                         *
                       </button>
-                    </div>
-                    <div className={styles.composerToolsRight}>
                       <button
                         type="button"
                         className={`${styles.toolCircleBtn} ${settings.imageGen ? styles.toolCircleActive : ''}`}
@@ -1067,6 +1201,21 @@ export default function StorySessionsPage() {
                         aria-label="Toggle scene illustration generation"
                       >
                         🖼
+                      </button>
+                    </div>
+                    <div className={styles.composerToolsRight}>
+                      <button
+                        type="button"
+                        className={`${styles.toolCircleBtn} ${listening ? styles.toolCircleListening : ''}`}
+                        onClick={handleVoiceInput}
+                        title={listening ? 'Stop voice dictation' : 'Voice dictation'}
+                        aria-label="Voice dictation"
+                      >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <rect x="9" y="2" width="6" height="12" rx="3" />
+                          <path d="M5 10v2a7 7 0 0 0 14 0v-2" />
+                          <line x1="12" y1="19" x2="12" y2="22" />
+                        </svg>
                       </button>
                       <button
                         type="submit"

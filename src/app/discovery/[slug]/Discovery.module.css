@@ -1,4 +1,4 @@
- .discoveryPage {
+.discoveryPage {
   display: block;
   width: 100%;
   max-width: 1368px;
@@ -23,19 +23,17 @@
 .discoveryPage :global(.featured-rank) { position: absolute; z-index: 2; top: 0; left: 20px; color: white; font-size: 48px; font-style: italic; font-weight: 800; text-shadow: 0 2px 5px #000; }
 .discoveryPage :global(.story-stat) { display: flex; gap: 10px; color: #ffffff9e; font-size: 12px; }
 .discoveryPage :global(.ranking-hero .chips) { justify-content: flex-start; margin-top: 12px; }
-.discoveryPage :global(.ranking-grid) { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 40px 12px; margin: 0; padding: 0; list-style: none; }
-.discoveryPage :global(.rank-card) { position: relative; min-width: 0; padding: 4px 0; }
+.discoveryPage :global(.ranking-grid) { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 36px 12px; margin: 0; padding: 0; list-style: none; }
+.discoveryPage :global(.rank-card) { position: relative; min-width: 0; padding: 4px 0; background: transparent; }
 .discoveryPage :global(.rank-card:nth-child(n + 40)) { display: none; }
 .discoveryPage :global(.rank-card .card) { display: block; min-width: 0; }
-.discoveryPage :global(.rank-card .cover) { width: 100%; height: auto; aspect-ratio: 2 / 3; border: 1px solid #ffffff1a; border-radius: 8px; }
-.discoveryPage :global(.rank-card .card-title) { margin: 3px 0 4px; font-size: 14px; }
-.discoveryPage :global(.rank-card .card-title) { font-size: 17px; }
-.discoveryPage :global(.rank-card .desc) { font-size: 12.5px; }
-.discoveryPage :global(.rank-card .chips) { display: none; }
-.discoveryPage :global(.rank-number) { position: absolute; z-index: 3; top: -10px; left: -8px; color: white; font-size: 48px; font-weight: 800; font-style: italic; text-shadow: 0 2px 4px #000; pointer-events: none; }
+.discoveryPage :global(.rank-card .cover) { width: 100%; height: auto; aspect-ratio: 2 / 3; border: 1px solid #ffffff1a; border-radius: 10px; }
+.discoveryPage :global(.rank-card .card-title) { margin: 6px 0 4px; font-size: 14px; }
+.discoveryPage :global(.rank-card .desc) { font-size: 12px; }
+.discoveryPage :global(.rank-card .chips) { display: flex; justify-content: flex-start; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.discoveryPage :global(.rank-number) { position: absolute; z-index: 3; top: -8px; left: -6px; color: white; font-size: 42px; font-weight: 800; font-style: italic; text-shadow: 0 2px 6px #000; pointer-events: none; }
 .discoveryPage :global(.ranking-skeletons) { display: flex; gap: 12px; overflow: hidden; margin-top: 24px; }
 .discoveryPage :global(.ranking-skeleton) { height: 240px; flex: 0 0 calc((100% - 48px) / 5); border-radius: 12px; background: #ffffff0f; }
-.discoveryPage :global(.rank-card) { background: transparent; }
 
 .discoveryHeader {
   display: flex;
@@ -44,6 +42,21 @@
   justify-content: space-between;
   gap: 12px;
   margin: 18px 0 18px;
+}
+
+.discoveryToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 18px 0 22px;
+}
+
+.tagCloudInline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .prefPill {
@@ -104,8 +117,8 @@
 
 .plainGrid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 24px 14px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 24px 12px;
 }
 
 @media (min-width: 768px) and (max-width: 1279px) {
@@ -129,12 +142,11 @@
 
 @media (max-width: 767px) {
   .discoveryPage { width: 100%; max-width: 1368px; margin-inline: auto; padding: 24px 0 128px; font-size: 13px; }
-.discoveryPage > * { grid-column: 1 / -1; }
+  .discoveryPage > * { grid-column: 1 / -1; }
   .discoveryContent { width: 100%; }
   .discoveryContent > :global(.topbar) { display: none; }
-  .discoveryPage :global(.ranking-tools) { margin-top: 12px; }
+  .discoveryPage :global(.ranking-tools) { margin-top: 12px; gap: 10px; overflow-x: auto; margin-inline: 16px; }
   .discoveryPage :global(.rank-card:nth-child(n + 40)) { display: block; }
-  .discoveryPage :global(.ranking-tools) { gap: 10px; overflow-x: auto; margin-inline: 16px; }
   .discoveryPage :global(.tabs) { flex: none; }
   .discoveryPage :global(.tabs button) { min-height: 32px; padding: 0 10px; font-size: 12px; }
   .discoveryPage :global(.select) { flex: none; }
@@ -156,9 +168,9 @@
   .discoveryPage :global(.ranking-skeletons) { gap: 8px; }
   .discoveryPage :global(.ranking-skeleton) { height: 150px; flex-basis: calc((100% - 32px) / 5); border-radius: 8px; }
   .discoveryHeader,
+  .discoveryToolbar,
   .tagCloud,
   .sectionHeading,
   .plainGrid { margin-inline: 16px; }
   .plainGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }
 }
-

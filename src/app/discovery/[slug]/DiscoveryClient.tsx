@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import {
   allStories,
+  openStoryPreview,
   type Story,
   StoryCard,
 } from '../../components/StoryCatalog';
@@ -11,8 +12,8 @@ import { featuredRankingImage, homeCoverImages, rankingCoverImages } from '../..
 import {
   DEFAULT_AI_SETTINGS,
   loadAiSettings,
+  saveAiSettings,
   SETTINGS_EVENT,
-  STORY_PREFERENCE_LABELS,
   type StoryPreference,
 } from '../../lib/storyEngine';
 import styles from './Discovery.module.css';
@@ -96,29 +97,28 @@ const rankedStories: Story[] = stories.map(([title, description], index) => ({
   tags: rankingTags[index],
 }));
 
-const GENRE_FILTERS = ['ALL', 'Romance', 'Slice of Life', 'College', 'Office', 'Fantasy', 'Survival'] as const;
+const GENRE_FILTERS = ['All', 'Drama', 'Fantasy', 'Modern', 'Romance', 'Romance Fantasy', 'Others'] as const;
 
 const POPULAR_TAGS = [
-  'All Tags',
-  'Romance',
-  'Survival',
-  'Dating Show',
+  'All',
   'Fantasy',
-  'Harem',
-  'Childhood Friends',
-  'Neighbors',
-  'College',
-  'Office',
-  'CEO',
-  'Older Man',
-  'BL',
-  'Cohabitation',
-  'Thriller',
-  'Military',
-  'Mystery',
-  'Enemies to Lovers',
-  'Slice of Life',
+  'Modern',
+  'Forbidden Love',
   'Obsession',
+  'College Student',
+  'Cohabitation',
+  'Childhood Friends',
+  'Shifters',
+  'Fluff',
+  'Casual Relationship',
+  'Regret/Angst',
+  'Hidden Identity',
+  'First Love',
+  'Secret Crush',
+  'Dark',
+  'BL',
+  'Reverse Harem',
+  'Master-Servant Relationship',
 ] as const;
 
 const periodSlugs: Record<string, string> = {
@@ -136,23 +136,35 @@ function matchesTerm(story: Story, term: string) {
   const clean = term.trim().toLowerCase();
   if (!clean || clean === 'all' || clean === 'all tags') return true;
   const hay = `${story.title} ${story.description} ${(story.tags ?? []).join(' ')}`.toLowerCase();
+  if (clean === 'drama' || clean === 'regret/angst') {
+    return hay.includes('drama') || hay.includes('cheat') || hay.includes('secret') || hay.includes('betray') || hay.includes('divorce') || hay.includes('obsession') || hay.includes('villain') || hay.includes('rivals');
+  }
+  if (clean === 'modern' || clean === 'college student' || clean === 'college') {
+    return hay.includes('modern') || hay.includes('college') || hay.includes('campus') || hay.includes('dorm') || hay.includes('office') || hay.includes('ceo') || hay.includes('neighbor') || hay.includes('cafe');
+  }
+  if (clean === 'romance' || clean === 'first love' || clean === 'secret crush' || clean === 'fluff' || clean === 'casual relationship') {
+    return hay.includes('love') || hay.includes('romance') || hay.includes('boyfriend') || hay.includes('girlfriend') || hay.includes('dating') || hay.includes('husband') || hay.includes('wife') || hay.includes('crush') || hay.includes('friends');
+  }
+  if (clean === 'romance fantasy') {
+    return hay.includes('dragon') || hay.includes('knight') || hay.includes('oracle') || hay.includes('joseon') || hay.includes('emperor') || hay.includes('duke') || hay.includes('villainess') || hay.includes('fantasy') || hay.includes('romance');
+  }
+  if (clean === 'fantasy' || clean === 'shifters') {
+    return hay.includes('dragon') || hay.includes('knight') || hay.includes('god') || hay.includes('wolf') || hay.includes('magic') || hay.includes('mythic') || hay.includes('sorcery') || hay.includes('joseon') || hay.includes('oracle');
+  }
+  if (clean === 'others' || clean === 'survival') {
+    return hay.includes('surviv') || hay.includes('apocalypse') || hay.includes('zombie') || hay.includes('island') || hay.includes('battle') || hay.includes('thriller') || hay.includes('military') || hay.includes('mystery');
+  }
+  if (clean === 'forbidden love' || clean === 'hidden identity' || clean === 'master-servant relationship') {
+    return hay.includes('secret') || hay.includes('forbidden') || hay.includes('employer') || hay.includes('maid') || hay.includes('knight') || hay.includes('villain') || hay.includes('wife') || hay.includes('bully');
+  }
+  if (clean === 'reverse harem') {
+    return hay.includes('harem') || hay.includes('dating show') || hay.includes('three') || hay.includes('island');
+  }
   if (clean === 'slice of life') {
     return hay.includes('slice') || hay.includes('dorm') || hay.includes('village') || hay.includes('neighbor') || hay.includes('wife') || hay.includes('girlfriend');
   }
-  if (clean === 'college') {
-    return hay.includes('college') || hay.includes('campus') || hay.includes('school') || hay.includes('dorm');
-  }
   if (clean === 'office') {
     return hay.includes('office') || hay.includes('ceo') || hay.includes('employer') || hay.includes('company') || hay.includes('secretary');
-  }
-  if (clean === 'romance') {
-    return hay.includes('love') || hay.includes('romance') || hay.includes('boyfriend') || hay.includes('girlfriend') || hay.includes('dating') || hay.includes('husband') || hay.includes('wife') || hay.includes('crush');
-  }
-  if (clean === 'fantasy') {
-    return hay.includes('dragon') || hay.includes('knight') || hay.includes('god') || hay.includes('wolf') || hay.includes('magic') || hay.includes('mythic') || hay.includes('sorcery') || hay.includes('joseon');
-  }
-  if (clean === 'survival') {
-    return hay.includes('surviv') || hay.includes('apocalypse') || hay.includes('zombie') || hay.includes('island') || hay.includes('battle') || hay.includes('prison');
   }
   return hay.includes(clean);
 }
@@ -167,14 +179,14 @@ function scoreForPreference(story: Story, pref: StoryPreference): number {
   return pref === 0 ? fHits - mHits : mHits - fHits;
 }
 
-export default function DiscoveryClient({ slug, initialGenre = 'ALL' }: { slug: string; initialGenre?: string }) {
+export default function DiscoveryClient({ slug, initialGenre = 'All' }: { slug: string; initialGenre?: string }) {
   const isNewTab = slug === 'AgFh8Vi2AGBNCw';
   const isGenresTab = slug === 'AgD2ZWqFAM5WCw';
   const isTagsTab = slug === 'tags';
 
   const [period, setPeriod] = useState(periodSlugs[slug] ?? 'New Releases');
   const [genre, setGenre] = useState(initialGenre);
-  const [selectedTag, setSelectedTag] = useState<string>('All Tags');
+  const [selectedTag, setSelectedTag] = useState<string>('All');
   const [sortMode, setSortMode] = useState<'popular' | 'latest' | 'images'>('popular');
   const [storyPreference, setStoryPreference] = useState<StoryPreference>(DEFAULT_AI_SETTINGS.storyPreference);
 
@@ -184,6 +196,12 @@ export default function DiscoveryClient({ slug, initialGenre = 'ALL' }: { slug: 
     window.addEventListener(SETTINGS_EVENT, syncPref);
     return () => window.removeEventListener(SETTINGS_EVENT, syncPref);
   }, []);
+
+  const handlePreferenceChange = (pref: StoryPreference) => {
+    setStoryPreference(pref);
+    const latest = loadAiSettings();
+    void saveAiSettings({ ...latest, storyPreference: pref });
+  };
 
   if (isNewTab || isGenresTab || isTagsTab) {
     const basePool = [...allStories];
@@ -201,55 +219,59 @@ export default function DiscoveryClient({ slug, initialGenre = 'ALL' }: { slug: 
       return countValue(b.comments) - countValue(a.comments);
     });
 
-    const pageTitle = isNewTab ? 'New Stories' : isGenresTab ? 'Genres' : 'Popular Tags';
+    const pageTitle = isNewTab ? 'New Stories' : isGenresTab ? 'Genres' : 'Popular tags';
 
     return (
       <main className={`width content ${styles.discoveryPage}`}>
         <div className={styles.discoveryContent}>
           <DiscoveryBar />
 
-          <div className={styles.discoveryHeader}>
-            <div>
-              <h1 style={{ margin: 0, fontSize: 22 }}>{pageTitle}</h1>
-              <button
-                type="button"
-                className={styles.prefPill}
-                onClick={() => window.dispatchEvent(new Event('open-preferences'))}
+          {isNewTab && (
+            <div className={styles.discoveryHeader} style={{ justifyContent: 'flex-end', marginTop: 14 }}>
+              <select
+                className="select"
+                aria-label="New stories audience preference"
+                value={storyPreference}
+                onChange={(e) => handlePreferenceChange(Number(e.target.value) as StoryPreference)}
               >
-                Feed: {STORY_PREFERENCE_LABELS[storyPreference]} · Change
-              </button>
+                <option value={0}>Men&apos;s Latest</option>
+                <option value={1}>Women&apos;s Latest</option>
+                <option value={2}>All Latest</option>
+              </select>
             </div>
-            <select
-              className="select"
-              aria-label="Sort stories"
-              value={sortMode}
-              onChange={(e) => setSortMode(e.target.value as 'popular' | 'latest' | 'images')}
-            >
-              <option value="popular">Popular</option>
-              <option value="latest">Latest</option>
-              <option value="images">Most Scenes</option>
-            </select>
-          </div>
+          )}
 
           {isGenresTab && (
-            <div className={styles.tagCloud} role="tablist" aria-label="Genre filters">
-              {GENRE_FILTERS.map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  role="tab"
-                  aria-selected={genre === item}
-                  className={`${styles.tagPill} ${genre === item ? styles.tagPillActive : ''}`}
-                  onClick={() => setGenre(item)}
-                >
-                  {item}
-                </button>
-              ))}
+            <div className={styles.discoveryToolbar}>
+              <div className={styles.tagCloudInline} role="tablist" aria-label="Genre filters">
+                {GENRE_FILTERS.map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    role="tab"
+                    aria-selected={genre === item}
+                    className={`${styles.tagPill} ${genre === item ? styles.tagPillActive : ''}`}
+                    onClick={() => setGenre(item)}
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
+              <select
+                className="select"
+                aria-label="Sort stories"
+                value={sortMode}
+                onChange={(e) => setSortMode(e.target.value as 'popular' | 'latest' | 'images')}
+              >
+                <option value="popular">Popular</option>
+                <option value="latest">Latest</option>
+                <option value="images">Most Scenes</option>
+              </select>
             </div>
           )}
 
           {isTagsTab && (
-            <section style={{ marginBottom: 24 }}>
+            <section style={{ margin: '18px 0 24px' }}>
               <h2 className={styles.sectionHeading}>Popular tags</h2>
               <div className={styles.tagCloud} aria-label="Popular story tags">
                 {POPULAR_TAGS.map((tag) => (
@@ -260,10 +282,11 @@ export default function DiscoveryClient({ slug, initialGenre = 'ALL' }: { slug: 
                     className={`${styles.tagPill} ${selectedTag === tag ? styles.tagPillActive : ''}`}
                     onClick={() => setSelectedTag(tag)}
                   >
-                    {tag === 'All Tags' ? tag : `#${tag}`}
+                    {tag === 'All' ? 'All' : `#${tag}`}
                   </button>
                 ))}
               </div>
+              <h2 className={styles.sectionHeading} style={{ marginTop: 22 }}>Popular stories</h2>
             </section>
           )}
 
@@ -298,6 +321,7 @@ export default function DiscoveryClient({ slug, initialGenre = 'ALL' }: { slug: 
   return (
     <main className={`width content ${styles.discoveryPage}`}>
       <div className={styles.discoveryContent}>
+        <DiscoveryBar />
         <div className="ranking-tools">
           <nav className="tabs" aria-label="Ranking period">
             {['New Releases', 'Weekly', 'Monthly'].map((item) => (
@@ -306,30 +330,28 @@ export default function DiscoveryClient({ slug, initialGenre = 'ALL' }: { slug: 
               </button>
             ))}
           </nav>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <button
-              type="button"
-              className={styles.prefPill}
-              onClick={() => window.dispatchEvent(new Event('open-preferences'))}
-            >
-              Feed: {STORY_PREFERENCE_LABELS[storyPreference]}
-            </button>
-            <select
-              className="select"
-              aria-label="Story category"
-              value={genre}
-              onChange={(event) => setGenre(event.target.value)}
-            >
-              <option>ALL</option>
-              <option>Romance</option>
-              <option>Fantasy</option>
-              <option>Survival</option>
-              <option>Mystery</option>
-            </select>
-          </div>
+          <select
+            className="select"
+            aria-label="Ranking audience choice"
+            value={storyPreference}
+            onChange={(e) => handlePreferenceChange(Number(e.target.value) as StoryPreference)}
+          >
+            <option value={0}>Men&apos;s Choice</option>
+            <option value={1}>Women&apos;s Choice</option>
+            <option value={2}>All</option>
+          </select>
         </div>
-        <DiscoveryBar />
-        <a className="ranking-hero" href={featuredHref} aria-label={`Start story: ${featured.title}`}>
+        <a
+          className="ranking-hero"
+          href={featuredHref}
+          aria-label={`Preview or start story: ${featured.title}`}
+          onClick={(e) => {
+            if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+              e.preventDefault();
+              openStoryPreview(featured);
+            }
+          }}
+        >
           <span className="featured-rank">1</span>
           <img className="rank-cover" src={featured.image} alt={featured.title} width="320" height="480" fetchPriority="high" />
           <div>
