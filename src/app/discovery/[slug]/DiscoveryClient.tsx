@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { Story } from '../../components/StoryCatalog';
 import { StoryCard } from '../../components/StoryCatalog';
+import { DiscoveryBar } from '../../components/SiteShell';
 import { featuredRankingImage, homeCoverImages, rankingCoverImages } from '../../components/storyAssets';
 import styles from './Discovery.module.css';
 
@@ -72,12 +73,33 @@ const rankingCounts: Array<[string, string]> = [
   ['40', '1.2K'], ['27', '2.7K'], ['30', '2.1K'], ['30', '975'], ['30', '1.8K'],
 ];
 
+const rankingTags: string[][] = [
+  ['Dating Show', 'Swimming Pool', 'Harem'], ['Childhood Friends', 'Drama', 'Slice of Life'], ['Brat', 'Dating Show'],
+  ['Childhood Friends', 'Unrequited Love', 'Friends'], ['Sim', 'Comedy', 'Slice of Life'], ['Romance', 'SeaStars', 'Mature'],
+  ['Thriller', 'Harem', 'Survival'], ['Childhood Friends', 'Neighbors', 'Flirtatious Male Lead'], ['Openworld', 'Slice of Life', 'Romance'],
+  ['Fantasy', 'Openworld', 'Coming of Age'], ['Flirtatious Male Lead', 'Sweet Male Lead'], ['College', 'College Student', 'EnemiesToLovers'],
+  ['Dating Show', 'Military'], ['Dating Show', 'Transmigration', 'EnemiesToLovers'], ['BL', 'EnemiesToLovers', 'Power Struggle'],
+  ['SeaStars', 'Older Woman', 'Romance'], ['Blind Date', 'Romance'], ['Survival', 'Battle', 'Sim'],
+  ['Military', 'Military Uniform', 'Hierarchical Relationship'], ['Cohabitation', 'Forbidden Love'], ['Dating Show', 'Older Man', 'Experienced Male Lead'],
+  ['EnemiesToLovers', 'Second Chance', 'Love-Hate'], ['Dating Show', 'Past-Life'], ['Survival', 'Battle'],
+  ['Older Man', 'Forbidden Love', 'Neighbors'], ['CEO', 'Boss'], ['BL', 'Mafia'], ['Husband and Wife', 'Contract Relationship'],
+  ['Broad Shoulders', 'Flirtatious Male Lead'], ['Military', 'Hierarchical Relationship'], ['Cohabitation', 'EstablishedRelationship'],
+  ['Forbidden Love', 'Doomed Relationship'], ['Romance', 'Openworld', 'Dating Show'], ['Older Man', 'Mafia', 'Mystery'],
+  ['Younger Male', 'Tsundere'], ['Amnesia', 'Cohabitation', 'EnemiesToLovers'], ['Dating Show', 'College Student'],
+  ['Tsundere', 'Comedy', 'Slice of Life'], ['Abs', 'Muscular'], ['BL', 'Contract Relationship', 'CEO'],
+  ['Vampire', 'EstablishedRelationship'], ['Husband and Wife', 'Contract Relationship'], ['Older Man', 'Forbidden Love'],
+  ['CEO', 'Boss'], ['BL', 'Mafia'], ['Husband and Wife', 'Contract Relationship'], ['Broad Shoulders', 'Flirtatious Male Lead'],
+  ['Cohabitation', 'EstablishedRelationship'], ['Cohabitation', 'Tsundere'], ['Cohabitation', 'EstablishedRelationship'],
+  ['Forbidden Love', 'Older Woman'],
+];
+
 const rankedStories: Story[] = stories.map(([title, description], index) => ({
   title,
   description,
-  image: rankingCoverImages[index] ?? homeCoverImages[index - rankingCoverImages.length],
+  image: index === 3 ? homeCoverImages[5] : rankingCoverImages[index] ?? homeCoverImages[index - rankingCoverImages.length],
   stats: rankingCounts[index][0],
   comments: rankingCounts[index][1],
+  tags: rankingTags[index],
 }));
 
 const periodSlugs: Record<string, string> = {
@@ -115,10 +137,12 @@ export default function DiscoveryClient({ slug, initialGenre = 'ALL' }: { slug: 
   const featuredHref = `/story-sessions/?title=${encodeURIComponent(featured.title)}&desc=${encodeURIComponent(featured.description)}&image=${encodeURIComponent(featured.image)}`;
 
   return <main className={`width content ${styles.discoveryPage}`}>
+    <div className={styles.discoveryContent}>
     <div className="ranking-tools">
       <nav className="tabs" aria-label="Ranking period">{['New Releases', 'Weekly', 'Monthly'].map((item) => <button key={item} aria-pressed={period === item} onClick={() => setPeriod(item)}>{item}</button>)}</nav>
       <select className="select" aria-label="Story category" value={genre} onChange={(event) => setGenre(event.target.value)}><option>ALL</option><option>Drama</option><option>Fantasy</option><option>Mystery</option></select>
     </div>
+    <DiscoveryBar />
     <a className="ranking-hero" href={featuredHref} aria-label={`Start story: ${featured.title}`}>
       <span className="featured-rank">1</span>
       <img className="rank-cover" src={featured.image} alt={featured.title} width="320" height="480" fetchPriority="high" />
@@ -133,5 +157,7 @@ export default function DiscoveryClient({ slug, initialGenre = 'ALL' }: { slug: 
       </ol>
       {filteredStories.length === 0 && <p className="muted">No stories match this category.</p>}
     </section>
+    <div className={`ranking-skeletons ${styles.rankingSkeletons}`} aria-hidden="true">{Array.from({ length: 5 }, (_, index) => <div className="ranking-skeleton" key={index} />)}</div>
+    </div>
   </main>;
 }

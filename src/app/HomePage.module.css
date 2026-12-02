@@ -1,59 +1,112 @@
-.homePage {
-  display: block;
-  width: 100%;
+﻿.homePage {
+  display: flex;
+  flex-direction: column;
+  width: calc(100% + 8px);
   max-width: 1368px;
   min-width: 0;
   padding: 24px 40px 64px;
 }
 
-.homePage > :global(.visually-hidden:first-child) {
+.homePage :global(h1.visually-hidden) {
   font-size: 16px;
   line-height: 1.4;
 }
 
+.homePage :global(p.visually-hidden) { font-size: 13px; line-height: 1.4; }
+
 .homePage :global(.section) {
   width: 100%;
   min-width: 0;
-  padding: 0;
+  padding: 0 4px;
+}
+.homePage > .safe,
+.homePage > .mobileNav,
+.homePage > .mobile-extra,
+.homePage > .loading-next { width: 100%; }
+.homeSections { width: 100%; min-width: 0; }
+
+@media (min-width: 1280px) {
+  .homeSections > :global(section:nth-of-type(5)) { display: none; }
 }
 
-.homePage :global(.card-title) { font-size: 12px; }
+.homePage :global(.card-title) { font-size: 14px; }
+.homePage :global(.section-head) { font-size: 17px; }
+
+.homePage :global(.card-title) { font-size: 14px; }
 .homePage :global(.desc) { font-size: 12.5px; }
+.homePage :global(.stats) { font-size: 12px; }
 .homePage :global(.loading-skeleton i) { background: #ffffff0f; }
 
 .storyGrid {
   grid-template-columns: none;
   grid-auto-flow: column;
-  grid-auto-columns: calc((100% - 56px) / 8);
+  grid-auto-columns: 154px;
+  gap: 14px;
 }
+
+.taebeomSection { padding: 0; }
+.taebeomSection :global(.section-head) { padding: 0; }
+.taebeomSection :global(.row) {
+  grid-auto-flow: row;
+  grid-auto-columns: auto;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  overflow: visible;
+  padding: 0;
+  margin: 0;
+}
+.taebeomSection :global(.card) { min-width: 0; }
 
 .featureGrid {
-  grid-auto-columns: calc((100% - 40px) / 6);
+  grid-auto-columns: 240px;
+  gap: 14px;
 }
 
-.mobileNav {
-  display: none;
-}
-
+.mobileNav { display: none; }
 .loadingSection { padding: 0; }
-
-.loadingSection > span { display: block; font-size: 14px; }
-
-/* Match the original's twelve-column loading row at every viewport. */
-.homePage :global(.loading-grid) { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.loadingSection > span { display: block; }
+.homePage :global(.loading-grid) { grid-auto-columns: 154px; grid-auto-flow: column; grid-template-columns: none; }
+.mobileLoadingShelves { display: none; }
 
 @media (min-width: 768px) and (max-width: 1279px) {
   .homePage { padding: 24px 32px 64px; }
+  :global(.shell:has(.home-page) .hero-wrap) { margin-inline: 32px; padding: 0; }
+  .storyGrid { grid-auto-columns: 126px; gap: 12px; }
+  .homePage :global(.loading-grid) { grid-auto-columns: 126px; }
+  .homePage :global(.section) { margin-top: 13px; }
+  .homePage { font-size: 16px; }
+  .homePage :global(.section-head) { font-size: 16px; }
   .homePage :global(.mobile-extra) { display: block; }
-  .homePage :global(.mobile-extra > .section:nth-child(3)) { display: none; }
+  .taebeomSection :global(.row) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .taebeomSection :global(.row > :nth-child(n + 5)) { display: none; }
+  .taebeomSection :global(.row) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 @media (max-width: 767px) {
-  .homePage { padding: 24px 0 128px; }
-  .homePage .storyGrid { grid-template-columns: repeat(8,125px); grid-auto-columns: 125px; }
+  .homePage { width: 100%; padding: 24px 0 128px; }
+  .homePage .storyGrid { grid-template-columns: none; grid-auto-columns: 126px; }
+  .homePage .storyGrid:has(> :global(.card:nth-child(7):last-child)) { grid-template-columns: repeat(8, 126px); }
+  .homePage .taebeomSection .storyGrid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  .homePage .taebeomSection :global(.row).storyGrid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; grid-auto-flow: row !important; }
+  .taebeomSection { padding: 0 !important; }
+  .taebeomSection :global(.row) { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-flow: row; }
+  .taebeomSection :global(.card-title) { font-size: 10px; }
+  .taebeomSection :global(.desc) { display: none; }
   .homePage :global(.mobile-extra) { display: block; }
-  .homePage :global(.loading-grid) { grid-template-columns: repeat(12,minmax(0,1fr)); }
-  .homePage .storyGrid { grid-template-columns: none; grid-auto-columns: calc((100vw - 80px) / 8); }
+  .homePage :global(.mobile-extra > .section-the-ultimate-harem),
+  .homePage :global(.mobile-extra > .section-everything-about-taebeom-gu) { display: none; }
+  .homePage :global(.section) { padding: 0; }
+  .homePage :global(.section-head) { font-size: 16px; }
   .mobileNav { display: block; }
-  .loadingSection { padding: 0; }
+  .loadingSection { margin-top: -96px; padding: 0 0 34px; }
+  .loadingSection > span:first-child { display: none; }
+  .loadingSection > :global(.loading-grid) { display: none; }
+  .mobileLoadingShelves { display: grid; gap: 24px; }
+  .loadingShelf { display: grid; height: 318px; grid-auto-flow: column; grid-auto-columns: 126px; gap: 12px; overflow: hidden; }
+  .loadingShelf:nth-child(-n + 4) { display: none; }
+  .loadingShelf .loading-skeleton { min-width: 0; }
+  .loadingShelf .loading-skeleton i:first-child { height: 220px; }
+  .homePage { display: block; }
+  :global(.shell:has(.home-page) > .main > .topbar) { display: none; }
+  :global(.shell:has(.home-page) .hero-wrap) { margin: 56px 16px 0; padding: 0; }
+  :global(.shell:has(.home-page) .hero) { min-height: 153px; }
 }

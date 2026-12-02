@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState } from 'react';
 import styles from './StorePage.module.css';
@@ -65,10 +65,10 @@ export default function StorePage() {
       <section className="usage-guide" aria-labelledby="usage-title">
         <button className="usage-toggle" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}><h2 id="usage-title">Cream usage guide</h2><span aria-hidden="true">{expanded ? '⌃' : '⌄'}</span></button>
         {expanded && <ul>
-          <li>You can use BagelChat with Cream purchased as a paid item or received as a bonus.</li>
+          <li>You can use zennAI with Cream purchased as a paid item or received as a bonus.</li>
           <li>Payment products can be withdrawn or canceled only if unused within 7 days of purchase.</li>
           <li>Refunds may be restricted after Cream has been used or deducted.</li>
-          <li>Cream you’ve topped up can be used across all BagelChat platforms.</li>
+          <li>Cream you've topped up can be used across all zennAI platforms.</li>
           <li>Bonus Cream amounts from purchases may change, and expiration follows the separately displayed terms.</li>
           <li>Bonus Cream from purchases, attendance checks, and other events is not eligible for purchase cancellation or refund.</li>
           <li>Cream closest to expiration is used first.</li>
@@ -77,6 +77,7 @@ export default function StorePage() {
         </ul>}
       </section>
     </main>
-    <footer className="store-footer" role="contentinfo"><nav aria-label="Legal"><a href="/terms">Terms of Service</a><a href="/privacy">Privacy Policy</a></nav><span>© 2026 Konrev Inc. All rights reserved.</span></footer>
+    <footer className="store-footer" role="contentinfo"><nav aria-label="Legal"><a href="https://bagelchat.ai/terms-of-service">Terms of Service</a><a href="https://bagelchat.ai/privacy-policy">Privacy Policy</a></nav><span>&copy; 2026 Konrev Inc. All rights reserved.</span></footer>
   </div>;
 }
+
