@@ -35,6 +35,7 @@ export type StorySession = {
 const SETTINGS_KEY = 'zenn_ai_settings_v2';
 const SESSIONS_KEY = 'zenn_bagel_sessions_v2';
 export const SESSIONS_EVENT = 'zenn-sessions-updated';
+export const SETTINGS_EVENT = 'zenn-settings-updated';
 
 export const DEFAULT_AI_SETTINGS: AiSettings = {
   personaName: 'Zenn',
@@ -72,9 +73,17 @@ export function loadAiSettings(): AiSettings {
   }
 }
 
-export function saveAiSettings(settings: AiSettings): void {
+export function saveAiSettingsLocalOnly(settings: AiSettings): void {
   if (typeof window === 'undefined') return;
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  window.dispatchEvent(new CustomEvent(SETTINGS_EVENT));
+}
+
+export function saveAiSettings(settings: AiSettings): void {
+  saveAiSettingsLocalOnly(settings);
+  void import('./cloudSync')
+    .then((m) => m.pushSettingsToCloud(settings))
+    .catch(() => {});
 }
 
 export function loadSessions(): StorySession[] {
@@ -89,23 +98,33 @@ export function loadSessions(): StorySession[] {
   }
 }
 
-export function saveSessions(sessions: StorySession[]): void {
+export function saveSessionsLocalOnly(sessions: StorySession[]): void {
   if (typeof window === 'undefined') return;
   const sorted = [...sessions].sort((a, b) => b.updatedAt - a.updatedAt);
   localStorage.setItem(SESSIONS_KEY, JSON.stringify(sorted));
   window.dispatchEvent(new CustomEvent(SESSIONS_EVENT));
 }
 
+export function saveSessions(sessions: StorySession[]): void {
+  saveSessionsLocalOnly(sessions);
+}
+
 export function upsertSession(session: StorySession): StorySession[] {
   const list = loadSessions().filter((item) => item.id !== session.id);
   const next = [session, ...list];
-  saveSessions(next);
+  saveSessionsLocalOnly(next);
+  void import('./cloudSync')
+    .then((m) => m.pushSessionToCloud(session))
+    .catch(() => {});
   return next;
 }
 
 export function deleteSession(id: string): StorySession[] {
   const next = loadSessions().filter((item) => item.id !== id);
-  saveSessions(next);
+  saveSessionsLocalOnly(next);
+  void import('./cloudSync')
+    .then((m) => m.deleteSessionFromCloud(id))
+    .catch(() => {});
   return next;
 }
 

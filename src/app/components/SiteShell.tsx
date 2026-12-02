@@ -1,8 +1,17 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { loadSessions, SESSIONS_EVENT, type StorySession } from '../lib/storyEngine';
+import {
+  AUTH_EVENT,
+  emitAuthChanged,
+  getCurrentUser,
+  getSupabaseClient,
+  toUserSummary,
+  type AuthUserSummary,
+} from '../lib/supabaseClient';
+import { syncCloudOnLogin } from '../lib/cloudSync';
 
 const routes = [
   { href: '/', label: 'Home', icon: '⌂' },
@@ -37,7 +46,16 @@ export function DiscoveryBar() {
   return <div className="topbar"><nav className="toplinks" aria-label="Story sections">{links.map((item) => <a key={item.label} href={item.href} aria-current={item.href === '/' ? (path === '/' ? 'page' : undefined) : (path.startsWith(item.href) ? 'page' : undefined)}>{item.label}</a>)}</nav><Search /></div>;
 }
 export function MobileHeader() {
-  return <header className="mobile-head"><Brand /><a className="search-trigger" href="/search" aria-label="Search stories">⌕<span className="search-label">Search</span></a></header>;
+  const [authUser, setAuthUser] = useState<AuthUserSummary | null>(null);
+  useEffect(() => {
+    const refresh = () => {
+      void getCurrentUser().then((u) => setAuthUser(u));
+    };
+    refresh();
+    window.addEventListener(AUTH_EVENT, refresh);
+    return () => window.removeEventListener(AUTH_EVENT, refresh);
+  }, []);
+  return <header className="mobile-head"><Brand /><div style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: 'auto' }}>{authUser ? <a href="/profile/" aria-label="Account profile" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, background: '#202024', border: '1px solid #ffffff1a', fontSize: 12, color: '#fff' }}><img src={authUser.avatarUrl || 'https://bagelchat.ai/icons/logo-app.png'} alt="" width="18" height="18" style={{ borderRadius: '50%', objectFit: 'cover' }} /><span>{authUser.displayName}</span></a> : <a href="/login/" style={{ padding: '5px 10px', borderRadius: 999, background: '#4b36e6', color: '#fff', fontSize: 12, fontWeight: 600 }}>Sign In</a>}<a className="search-trigger" style={{ marginLeft: 0 }} href="/search" aria-label="Search stories">⌕<span className="search-label">Search</span></a></div></header>;
 }
 
 export default function SiteShell({ children }: { children: ReactNode }) {
@@ -48,20 +66,54 @@ export default function SiteShell({ children }: { children: ReactNode }) {
   const [desktopCollapsed, setDesktopCollapsed] = useState(false);
   const [tabletExpanded, setTabletExpanded] = useState(false);
   const [recentChats, setRecentChats] = useState<StorySession[]>([]);
+  const [authUser, setAuthUser] = useState<AuthUserSummary | null>(null);
+  const lastSyncedUidRef = useRef<string | null>(null);
+
   useEffect(() => {
-    const refresh = () => setRecentChats(loadSessions().slice(0, 4));
-    refresh();
+    const refreshChats = () => setRecentChats(loadSessions().slice(0, 4));
+    const refreshAuth = () => {
+      void getCurrentUser().then((u) => {
+        setAuthUser(u);
+        if (u && lastSyncedUidRef.current !== u.id) {
+          lastSyncedUidRef.current = u.id;
+          void syncCloudOnLogin();
+        } else if (!u) {
+          lastSyncedUidRef.current = null;
+        }
+      });
+    };
+
+    refreshChats();
+    refreshAuth();
+
     const open = () => setModal(true);
     const toast = (event: Event) => { setNotice((event as CustomEvent<string>).detail); window.setTimeout(() => setNotice(''), 2800); };
     window.addEventListener('open-preferences', open);
     window.addEventListener('site-notice', toast);
-    window.addEventListener(SESSIONS_EVENT, refresh);
-    window.addEventListener('storage', refresh);
+    window.addEventListener(SESSIONS_EVENT, refreshChats);
+    window.addEventListener(AUTH_EVENT, refreshAuth);
+    window.addEventListener('storage', refreshChats);
+
+    const client = getSupabaseClient();
+    const authSub = client?.auth.onAuthStateChange((_event, session) => {
+      const nextUser = toUserSummary(session?.user ?? null);
+      setAuthUser(nextUser);
+      if (nextUser && lastSyncedUidRef.current !== nextUser.id) {
+        lastSyncedUidRef.current = nextUser.id;
+        void syncCloudOnLogin();
+      } else if (!nextUser) {
+        lastSyncedUidRef.current = null;
+      }
+      emitAuthChanged();
+    });
+
     return () => {
       window.removeEventListener('open-preferences', open);
       window.removeEventListener('site-notice', toast);
-      window.removeEventListener(SESSIONS_EVENT, refresh);
-      window.removeEventListener('storage', refresh);
+      window.removeEventListener(SESSIONS_EVENT, refreshChats);
+      window.removeEventListener(AUTH_EVENT, refreshAuth);
+      window.removeEventListener('storage', refreshChats);
+      authSub?.data.subscription.unsubscribe();
     };
   }, []);
   return <div className={`shell${desktopCollapsed ? ' desktop-collapsed' : ''}${tabletExpanded ? ' tablet-expanded' : ''}`}>
@@ -99,9 +151,23 @@ export default function SiteShell({ children }: { children: ReactNode }) {
           </div>
         )}
       </div>
-      <div className="rail-bottom"><a className="nav-link" href="/profile" aria-current={path === '/profile' ? 'page' : undefined}><span className="symbol">○</span><span className="nav-label">Profile</span></a></div>
+      <div className="rail-bottom">
+        {authUser ? (
+          <a className="nav-link" href="/profile" title={authUser.email}>
+            <img src={authUser.avatarUrl || 'https://bagelchat.ai/icons/logo-app.png'} alt="" width="20" height="20" style={{ borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
+            <span className="nav-label" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{authUser.displayName}</span>
+            <span style={{ fontSize: 10, color: '#86efac', background: '#22c55e24', padding: '2px 7px', borderRadius: 999 }}>Cloud</span>
+          </a>
+        ) : (
+          <a className="nav-link" href="/login" aria-current={path === '/login' ? 'page' : undefined}>
+            <span className="symbol" aria-hidden="true">↗</span>
+            <span className="nav-label">Sign In / Google</span>
+          </a>
+        )}
+        <a className="nav-link" href="/profile" aria-current={path === '/profile' ? 'page' : undefined}><span className="symbol">○</span><span className="nav-label">Profile</span></a>
+      </div>
     </header>
-    <aside className={`tablet-rail${tabletExpanded ? ' expanded' : ''}`} role="complementary"><Brand /><button className="sidebar-toggle tablet-sidebar-toggle" type="button" aria-label={tabletExpanded ? 'Collapse sidebar' : 'Expand sidebar'} onClick={() => setTabletExpanded((current) => !current)}>{tabletExpanded ? '‹' : '›'}</button><Links compact /><div className="rail-bottom"><a className="nav-link" href="/profile" aria-current={path === '/profile' ? 'page' : undefined}><span className="symbol">○</span><span className="nav-label">Profile</span></a></div></aside>
+    <aside className={`tablet-rail${tabletExpanded ? ' expanded' : ''}`} role="complementary"><Brand /><button className="sidebar-toggle tablet-sidebar-toggle" type="button" aria-label={tabletExpanded ? 'Collapse sidebar' : 'Expand sidebar'} onClick={() => setTabletExpanded((current) => !current)}>{tabletExpanded ? '‹' : '›'}</button><Links compact /><div className="rail-bottom">{!authUser && <a className="nav-link" href="/login" aria-current={path === '/login' ? 'page' : undefined}><span className="symbol" aria-hidden="true">↗</span><span className="nav-label">Sign In</span></a>}<a className="nav-link" href="/profile" aria-current={path === '/profile' ? 'page' : undefined}><span className="symbol">○</span><span className="nav-label">Profile</span></a></div></aside>
     {path !== '/' && <MobileHeader />}
     <div className="main" role="main">{path === '/' && <DiscoveryBar />}{children}</div>
     <nav className="bottom-nav" aria-label="Main navigation" role="navigation"><div className="bottom-inner">{routes.map((item) => <a key={item.href} href={item.href} className="nav-link" aria-current={path === item.href ? 'page' : undefined}><span className="symbol" aria-hidden="true">{item.icon}</span><span className="nav-label">{item.label}</span></a>)}</div></nav>

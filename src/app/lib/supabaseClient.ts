@@ -1,0 +1,180 @@
+import { createClient, type Session, type SupabaseClient, type User } from '@supabase/supabase-js';
+
+export const SUPABASE_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
+export const SUPABASE_ANON_KEY = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '').trim();
+export const AUTH_EVENT = 'zenn-auth-updated';
+
+export type AuthUserSummary = {
+  id: string;
+  email: string;
+  displayName: string;
+  avatarUrl: string;
+  provider: string;
+};
+
+let cachedClient: SupabaseClient | null = null;
+
+export function isSupabaseConfigured(): boolean {
+  return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+}
+
+export function getSupabaseClient(): SupabaseClient | null {
+  if (typeof window === 'undefined' || !isSupabaseConfigured()) return null;
+  if (!cachedClient) {
+    cachedClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+        flowType: 'pkce',
+      },
+    });
+  }
+  return cachedClient;
+}
+
+export function toUserSummary(user: User | null): AuthUserSummary | null {
+  if (!user) return null;
+  const meta = (user.user_metadata || {}) as Record<string, unknown>;
+  const appMeta = (user.app_metadata || {}) as Record<string, unknown>;
+  const displayName = String(
+    meta.full_name ||
+      meta.name ||
+      (user.email ? user.email.split('@')[0] : '') ||
+      'Player',
+  ).trim();
+  const avatarUrl = String(meta.avatar_url || meta.picture || '').trim();
+  const provider = String(appMeta.provider || 'email');
+  return {
+    id: user.id,
+    email: user.email || '',
+    displayName,
+    avatarUrl,
+    provider,
+  };
+}
+
+export function formatSupabaseError(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err || 'Terjadi kesalahan autentikasi.');
+  const lower = raw.toLowerCase();
+  if (
+    lower.includes('failed to fetch') ||
+    lower.includes('fetcherror') ||
+    lower.includes('err_name_not_resolved') ||
+    lower.includes('network')
+  ) {
+    return 'Server Supabase tidak dapat dijangkau — pastikan project Supabase sudah di-Restore (tidak sedang Paused) dan koneksi aktif.';
+  }
+  if (lower.includes('invalid login credentials')) {
+    return 'Email atau password salah.';
+  }
+  if (lower.includes('email not confirmed')) {
+    return 'Email belum dikonfirmasi. Cek inbox/spam kamu terlebih dahulu.';
+  }
+  if (lower.includes('user already registered')) {
+    return 'Email ini sudah terdaftar. Silakan pindah ke tab Sign In.';
+  }
+  if (lower.includes('provider is not enabled')) {
+    return 'Login Google belum diaktifkan di Supabase Dashboard (Authentication -> Providers -> Google).';
+  }
+  return raw;
+}
+
+export function emitAuthChanged(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(AUTH_EVENT));
+  }
+}
+
+export async function getCurrentSession(): Promise<Session | null> {
+  const client = getSupabaseClient();
+  if (!client) return null;
+  try {
+    const { data } = await client.auth.getSession();
+    return data.session || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function getCurrentUser(): Promise<AuthUserSummary | null> {
+  const session = await getCurrentSession();
+  return toUserSummary(session?.user ?? null);
+}
+
+export async function signInWithGoogle(nextPath?: string): Promise<void> {
+  const client = getSupabaseClient();
+  if (!client) {
+    throw new Error('Supabase belum dikonfigurasi di environment website ini.');
+  }
+  const safeNext = nextPath && nextPath.startsWith('/') && !nextPath.startsWith('//') ? nextPath : '';
+  const redirectTo = `${window.location.origin}/auth/callback/${safeNext ? `?next=${encodeURIComponent(safeNext)}` : ''}`;
+  const { error } = await client.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo,
+      queryParams: {
+        prompt: 'select_account',
+      },
+    },
+  });
+  if (error) {
+    throw new Error(formatSupabaseError(error));
+  }
+}
+
+export async function signInWithEmail(email: string, password: string): Promise<AuthUserSummary | null> {
+  const client = getSupabaseClient();
+  if (!client) {
+    throw new Error('Supabase belum dikonfigurasi di environment website ini.');
+  }
+  const { data, error } = await client.auth.signInWithPassword({
+    email: email.trim(),
+    password,
+  });
+  if (error) {
+    throw new Error(formatSupabaseError(error));
+  }
+  emitAuthChanged();
+  return toUserSummary(data.user);
+}
+
+export async function signUpWithEmail(
+  email: string,
+  password: string,
+  displayName?: string,
+): Promise<{ user: AuthUserSummary | null; needsEmailConfirmation: boolean }> {
+  const client = getSupabaseClient();
+  if (!client) {
+    throw new Error('Supabase belum dikonfigurasi di environment website ini.');
+  }
+  const cleanName = (displayName || '').trim();
+  const { data, error } = await client.auth.signUp({
+    email: email.trim(),
+    password,
+    options: {
+      emailRedirectTo: `${window.location.origin}/auth/callback/`,
+      data: cleanName ? { full_name: cleanName } : undefined,
+    },
+  });
+  if (error) {
+    throw new Error(formatSupabaseError(error));
+  }
+  if (data.session) {
+    emitAuthChanged();
+  }
+  return {
+    user: toUserSummary(data.user),
+    needsEmailConfirmation: !data.session,
+  };
+}
+
+export async function signOutUser(): Promise<void> {
+  const client = getSupabaseClient();
+  if (!client) return;
+  try {
+    await client.auth.signOut();
+  } finally {
+    emitAuthChanged();
+  }
+}

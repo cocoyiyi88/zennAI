@@ -2,7 +2,20 @@
 
 import { useEffect, useState } from 'react';
 import styles from './ProfilePage.module.css';
-import { DEFAULT_AI_SETTINGS, loadAiSettings, saveAiSettings, type AiSettings } from '../lib/storyEngine';
+import {
+  DEFAULT_AI_SETTINGS,
+  loadAiSettings,
+  saveAiSettings,
+  SETTINGS_EVENT,
+  type AiSettings,
+} from '../lib/storyEngine';
+import {
+  AUTH_EVENT,
+  getCurrentUser,
+  signOutUser,
+  type AuthUserSummary,
+} from '../lib/supabaseClient';
+import { syncCloudOnLogin } from '../lib/cloudSync';
 
 type SettingItem = [string, string, string];
 const groups: { title: string; items: SettingItem[] }[] = [
@@ -21,13 +34,39 @@ const MODEL_PRESETS = [
 export default function ProfilePage() {
   const [settings, setSettings] = useState<AiSettings>(DEFAULT_AI_SETTINGS);
   const [activeTab, setActiveTab] = useState<'persona' | 'ai'>('ai');
+  const [authUser, setAuthUser] = useState<AuthUserSummary | null>(null);
+  const [syncBusy, setSyncBusy] = useState(false);
 
   useEffect(() => {
-    setSettings(loadAiSettings());
+    const refreshSettings = () => setSettings(loadAiSettings());
+    const refreshAuth = () => {
+      void getCurrentUser().then((u) => setAuthUser(u));
+    };
+    refreshSettings();
+    refreshAuth();
+    window.addEventListener(SETTINGS_EVENT, refreshSettings);
+    window.addEventListener(AUTH_EVENT, refreshAuth);
+    return () => {
+      window.removeEventListener(SETTINGS_EVENT, refreshSettings);
+      window.removeEventListener(AUTH_EVENT, refreshAuth);
+    };
   }, []);
 
   const notify = (label: string) =>
     window.dispatchEvent(new CustomEvent('site-notice', { detail: label }));
+
+  const handleSyncNow = async () => {
+    setSyncBusy(true);
+    const res = await syncCloudOnLogin();
+    setSyncBusy(false);
+    notify(`Cloud sync selesai (${res.syncedSessions} sesi).`);
+  };
+
+  const handleSignOut = async () => {
+    await signOutUser();
+    setAuthUser(null);
+    notify('Berhasil Sign Out (mode Guest lokal aktif).');
+  };
 
   const updateAndSave = (patch: Partial<AiSettings>, toast?: string) => {
     const next = { ...settings, ...patch };
@@ -42,13 +81,72 @@ export default function ProfilePage() {
     <main className={`profile-grid ${styles.profileGrid}`}>
       <section className="profile-panel">
         <div className="signin">
-          <div className={styles.signinRow}>
-            <div className={styles.signinMeta}>
-              <img className={styles.signinAvatar} src="https://bagelchat.ai/icons/logo-app.png" alt="zennAI" width="36" height="36" />
-              <span>Player: <strong>{settings.personaName}</strong></span>
-            </div>
-            <a className="primary" href="/story-sessions" style={{ padding: '8px 14px', borderRadius: 10, textDecoration: 'none', fontSize: 13, whiteSpace: 'nowrap' }}>Open Chats</a>
-          </div>
+          {authUser ? (
+            <>
+              <div className={styles.signinRow}>
+                <div className={styles.signinMeta}>
+                  <img
+                    className={styles.signinAvatar}
+                    src={authUser.avatarUrl || 'https://bagelchat.ai/icons/logo-app.png'}
+                    alt={authUser.displayName}
+                    width="36"
+                    height="36"
+                  />
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontWeight: 700, color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {authUser.displayName}
+                    </div>
+                    <div style={{ fontSize: 11.5, color: '#ffffff8f', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {authUser.email}
+                    </div>
+                  </div>
+                </div>
+                <span style={{ padding: '3px 9px', borderRadius: 999, background: '#22c55e24', color: '#86efac', fontSize: 11, fontWeight: 600, whiteSpace: 'nowrap' }}>
+                  Cloud Sync ON
+                </span>
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                <button
+                  type="button"
+                  onClick={() => void handleSyncNow()}
+                  disabled={syncBusy}
+                  style={{ padding: '8px 12px', borderRadius: 10, border: '1px solid #ffffff1a', background: '#ffffff0f', color: '#fff', fontSize: 12.5, cursor: 'pointer' }}
+                >
+                  {syncBusy ? 'Syncing...' : 'Sync Now'}
+                </button>
+                <a className="primary" href="/story-sessions" style={{ padding: '8px 14px', borderRadius: 10, textDecoration: 'none', fontSize: 12.5, whiteSpace: 'nowrap' }}>
+                  Open Chats
+                </a>
+                <button
+                  type="button"
+                  onClick={() => void handleSignOut()}
+                  style={{ padding: '8px 12px', borderRadius: 10, border: '1px solid #ef444444', background: '#ef444418', color: '#fca5a5', fontSize: 12.5, cursor: 'pointer' }}
+                >
+                  Sign Out
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className={styles.signinRow}>
+                <div className={styles.signinMeta}>
+                  <img className={styles.signinAvatar} src="https://bagelchat.ai/icons/logo-app.png" alt="zennAI" width="36" height="36" />
+                  <div>
+                    <div style={{ fontWeight: 700, color: '#fff' }}>Guest Mode ({settings.personaName})</div>
+                    <div style={{ fontSize: 11.5, color: '#ffffff8f' }}>Progress hanya tersimpan di browser ini</div>
+                  </div>
+                </div>
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                <a className="primary" href="/login/" style={{ padding: '9px 14px', borderRadius: 10, textDecoration: 'none', fontSize: 13, whiteSpace: 'nowrap' }}>
+                  Sign In / Google
+                </a>
+                <a href="/story-sessions" style={{ padding: '9px 14px', borderRadius: 10, border: '1px solid #ffffff1a', background: '#ffffff0a', color: '#fff', textDecoration: 'none', fontSize: 13, whiteSpace: 'nowrap' }}>
+                  Open Chats
+                </a>
+              </div>
+            </>
+          )}
         </div>
         {groups.map((group) => <section className={`group group-${group.title.toLowerCase()}`} id={`profile-${group.title.toLowerCase()}`} key={group.title}>
           <h2>{group.title}</h2>

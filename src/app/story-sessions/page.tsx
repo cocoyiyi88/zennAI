@@ -11,11 +11,14 @@ import {
   makeSessionId,
   pollinationsImageUrl,
   saveAiSettings,
+  SESSIONS_EVENT,
+  SETTINGS_EVENT,
   upsertSession,
   type AiSettings,
   type ChatMessage,
   type StorySession,
 } from '../lib/storyEngine';
+import { AUTH_EVENT, getCurrentUser, type AuthUserSummary } from '../lib/supabaseClient';
 
 export default function StorySessionsPage() {
   const [sessions, setSessions] = useState<StorySession[]>([]);
@@ -28,6 +31,7 @@ export default function StorySessionsPage() {
   const [customDesc, setCustomDesc] = useState('');
   const [customPrompt, setCustomPrompt] = useState('');
   const [ready, setReady] = useState(false);
+  const [authUser, setAuthUser] = useState<AuthUserSummary | null>(null);
   const listEndRef = useRef<HTMLDivElement | null>(null);
 
   const activeSession = sessions.find((s) => s.id === activeId) ?? sessions[0] ?? null;
@@ -120,6 +124,27 @@ export default function StorySessionsPage() {
       setActiveId(existing[0].id);
     }
     setReady(true);
+
+    const refreshSessions = () => {
+      const updatedList = loadSessions();
+      setSessions(updatedList);
+      if (updatedList.length > 0) {
+        setActiveId((prev) => prev || updatedList[0].id);
+      }
+    };
+    const refreshSettings = () => setSettings(loadAiSettings());
+    const refreshAuth = () => {
+      void getCurrentUser().then((u) => setAuthUser(u));
+    };
+    refreshAuth();
+    window.addEventListener(SESSIONS_EVENT, refreshSessions);
+    window.addEventListener(SETTINGS_EVENT, refreshSettings);
+    window.addEventListener(AUTH_EVENT, refreshAuth);
+    return () => {
+      window.removeEventListener(SESSIONS_EVENT, refreshSessions);
+      window.removeEventListener(SETTINGS_EVENT, refreshSettings);
+      window.removeEventListener(AUTH_EVENT, refreshAuth);
+    };
   }, []);
 
   useEffect(() => {
@@ -176,6 +201,15 @@ export default function StorySessionsPage() {
       <div className={styles.topHeader}>
         <h1 className="title" style={{ margin: 0 }}>Chat</h1>
         <div className={styles.topActions}>
+          {authUser ? (
+            <a href="/profile/" className={styles.btnGhost} style={{ textDecoration: 'none', borderColor: '#22c55e55', color: '#86efac' }}>
+              Cloud Sync ON
+            </a>
+          ) : (
+            <a href="/login/?next=/story-sessions/" className={styles.btnGhost} style={{ textDecoration: 'none', borderColor: '#6751ff66', color: '#c4b5fd' }}>
+              Sign in to sync
+            </a>
+          )}
           <button type="button" className={styles.btnGhost} onClick={toggleImageGen}>
             {settings.imageGen ? 'Scene Images: ON' : 'Scene Images: OFF'}
           </button>
