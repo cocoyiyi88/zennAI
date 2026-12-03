@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import styles from './StorySessions.module.css';
 import {
@@ -22,7 +23,6 @@ import {
   useStorySessions,
   type AiSettings,
   type ChatMessage,
-  type StoryCharacterSpec,
   type StoryContentMode,
   type StorySession,
 } from '../lib/storyEngine';
@@ -42,7 +42,6 @@ type ActiveModal =
   | 'album'
   | 'description'
   | 'display'
-  | 'createStory'
   | 'restartChat'
   | 'report';
 
@@ -123,6 +122,7 @@ function getInitialActiveSessionId(existing: StorySession[]): string {
 }
 
 export default function StorySessionsPage() {
+  const router = useRouter();
   const lang = useAppLanguage();
   const ready = useIsClient();
   const sessions = useStorySessions();
@@ -152,32 +152,12 @@ export default function StorySessionsPage() {
   const [openMenuMsgId, setOpenMenuMsgId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
-  // Custom story creator modal state
-  const [customTitle, setCustomTitle] = useState('');
-  const [customSetting, setCustomSetting] = useState('');
-  const [customDesc, setCustomDesc] = useState('');
-  const [customCharacters, setCustomCharacters] = useState<StoryCharacterSpec[]>([
-    { name: '', role: '', details: '' },
-  ]);
-  const [customPrompt, setCustomPrompt] = useState('');
-  const [customContentMode, setCustomContentMode] = useState<StoryContentMode>('safe');
-
   // Edit story details modal state
   const [editTitle, setEditTitle] = useState('');
   const [editSetting, setEditSetting] = useState('');
   const [editDesc, setEditDesc] = useState('');
   const [editPrompt, setEditPrompt] = useState('');
   const [editContentMode, setEditContentMode] = useState<StoryContentMode>('safe');
-
-  const openCreateStoryModal = () => {
-    setCustomTitle('');
-    setCustomSetting('');
-    setCustomDesc('');
-    setCustomCharacters([{ name: '', role: '', details: '' }]);
-    setCustomPrompt('');
-    setCustomContentMode('safe');
-    setActiveModal('createStory');
-  };
 
   const requestMatureMode = async (setMode: React.Dispatch<React.SetStateAction<StoryContentMode>>) => {
     if (await hasVerifiedAdultAccess()) {
@@ -276,6 +256,7 @@ export default function StorySessionsPage() {
 
       const params = new URLSearchParams(window.location.search);
       const idParam = params.get('id');
+      const autostartParam = params.get('autostart') === '1';
       const titleParam = params.get('title');
       const descParam =
         params.get('desc') ||
@@ -286,10 +267,22 @@ export default function StorySessionsPage() {
         pollinationsImageUrl(titleParam || 'dark webtoon fantasy cover', 640, 880);
       const creatorParam = params.get('creator');
 
+      if (creatorParam === '1') {
+        router.replace('/create/');
+        return;
+      }
+
       if (idParam) {
         const found = existing.find((s) => s.id === idParam);
-        if (found) setActiveId(found.id);
-        else if (existing.length > 0) setActiveId(existing[0].id);
+        if (found) {
+          setActiveId(found.id);
+          if (autostartParam && found.messages.length === 0 && found.turns === 0) {
+            window.history.replaceState({}, '', `/story-sessions/?id=${encodeURIComponent(found.id)}`);
+            void runTurn(found, getOpeningPrompt(found.title, loadedSettings.language), false, loadedSettings);
+          }
+        } else if (existing.length > 0) {
+          setActiveId(existing[0].id);
+        }
       } else if (titleParam) {
         const targetId = makeSessionId(titleParam);
         const found = existing.find((s) => s.id === targetId);
@@ -315,11 +308,6 @@ export default function StorySessionsPage() {
         window.history.replaceState({}, '', '/story-sessions/');
       } else if (existing.length > 0) {
         setActiveId((prev) => (prev && existing.some((s) => s.id === prev) ? prev : existing[0].id));
-      }
-
-      if (creatorParam === '1') {
-        openCreateStoryModal();
-        window.history.replaceState({}, '', '/story-sessions/');
       }
 
       try {
@@ -357,9 +345,6 @@ export default function StorySessionsPage() {
         setLeftRailHidden(detail.hidden);
       }
     };
-    const onOpenCreator = () => {
-      openCreateStoryModal();
-    };
     const handleGlobalClick = () => setOpenMenuMsgId(null);
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -375,7 +360,6 @@ export default function StorySessionsPage() {
     window.addEventListener(SESSIONS_EVENT, refreshSessions);
     window.addEventListener('zenn-open-session', openSessionEvent);
     window.addEventListener('zenn-left-rail-state', onLeftRailState);
-    window.addEventListener('zenn-open-creator', onOpenCreator);
     window.dispatchEvent(new CustomEvent('zenn-request-left-rail-state'));
     window.addEventListener('click', handleGlobalClick);
     window.addEventListener('keydown', handleEsc);
@@ -384,11 +368,10 @@ export default function StorySessionsPage() {
       window.removeEventListener(SESSIONS_EVENT, refreshSessions);
       window.removeEventListener('zenn-open-session', openSessionEvent);
       window.removeEventListener('zenn-left-rail-state', onLeftRailState);
-      window.removeEventListener('zenn-open-creator', onOpenCreator);
       window.removeEventListener('click', handleGlobalClick);
       window.removeEventListener('keydown', handleEsc);
     };
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     let mounted = true;
@@ -593,66 +576,6 @@ export default function StorySessionsPage() {
     });
   };
 
-  const handleCreateCustom = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const title = customTitle.trim();
-    const setting = customSetting.trim();
-    const desc =
-      customDesc.trim() ||
-      setting ||
-      (lang === 'id' ? 'Cerita interaktif kustom buatanmu.' : 'Custom interactive AI story.');
-    if (!title || busy) return;
-    const adultAllowed = customContentMode !== 'mature21' || await hasVerifiedAdultAccess();
-    if (!adultAllowed) {
-      setCustomContentMode('safe');
-      window.dispatchEvent(new CustomEvent('site-notice', { detail: ui(lang, 'adultAccessNeeded') }));
-    }
-
-    const cleanedCharacters = customCharacters
-      .map((c) => ({
-        name: c.name.trim(),
-        role: c.role?.trim() || undefined,
-        details: c.details.trim(),
-      }))
-      .filter((c) => c.name || c.details);
-
-    const leadChar = cleanedCharacters[0];
-    const coverPromptParts = [
-      title,
-      setting || desc,
-      leadChar ? `${leadChar.name}${leadChar.details ? ` (${leadChar.details.slice(0, 80)})` : ''}` : '',
-      'anime webtoon character portrait, atmospheric lighting',
-    ].filter(Boolean);
-    const cover = pollinationsImageUrl(coverPromptParts.join(', '), 640, 880);
-
-    const fresh: StorySession = {
-      id: `${makeSessionId(title)}-${Date.now().toString(36)}`,
-      title,
-      description: desc,
-      coverImage: cover,
-      ownerId: authUser?.id,
-      storySetting: setting || undefined,
-      characters: cleanedCharacters.length > 0 ? cleanedCharacters : undefined,
-      customPrompt: customPrompt.trim() || undefined,
-      contentMode: adultAllowed ? customContentMode : 'safe',
-      messages: [],
-      turns: 0,
-      affection: 15,
-      favorite: false,
-      updatedAt: Date.now(),
-    };
-    upsertSession(fresh);
-    setActiveId(fresh.id);
-    setActiveModal(null);
-    if (window.innerWidth <= 1080) toggleRightPanel(false);
-    setCustomTitle('');
-    setCustomSetting('');
-    setCustomDesc('');
-    setCustomCharacters([{ name: '', role: '', details: '' }]);
-    setCustomPrompt('');
-    await runTurn(fresh, getOpeningPrompt(title, settings.language), false, settings);
-  };
-
   const handleRestartStory = async () => {
     if (!activeSession || busy) return;
     const resetSession: StorySession = {
@@ -842,13 +765,13 @@ export default function StorySessionsPage() {
         <div className="width sessions-page">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 22 }}>
             <h1 className="title" style={{ margin: 0 }}>{ui(lang, 'chat')}</h1>
-            <button
-              type="button"
+            <Link
+              href="/create/"
               className={styles.btnPrimary}
-              onClick={() => openCreateStoryModal()}
+              style={{ display: 'inline-flex', alignItems: 'center' }}
             >
               {ui(lang, 'createCustomStory')}
-            </button>
+            </Link>
           </div>
           <main className="center" role="main">
             <section className="empty">
@@ -862,13 +785,13 @@ export default function StorySessionsPage() {
                 <Link className="primary" href="/" style={{ display: 'inline-flex', alignItems: 'center', padding: '10px 18px', borderRadius: 12, textDecoration: 'none' }}>
                   {ui(lang, 'exploreHome')}
                 </Link>
-                <button
-                  type="button"
+                <Link
+                  href="/create/"
                   className={styles.btnGhost}
-                  onClick={() => openCreateStoryModal()}
+                  style={{ display: 'inline-flex', alignItems: 'center' }}
                 >
                   {ui(lang, 'createStory')}
-                </button>
+                </Link>
               </div>
             </section>
           </main>
@@ -910,15 +833,14 @@ export default function StorySessionsPage() {
                   </div>
                 </div>
                 <div className={styles.headerRight}>
-                  <button
-                    type="button"
+                  <Link
+                    href="/create/"
                     className={styles.headerIconBtn}
                     aria-label={ui(lang, 'createOwnStory')}
                     title={ui(lang, 'createOwnStory')}
-                    onClick={() => openCreateStoryModal()}
                   >
                     +
-                  </button>
+                  </Link>
                   <button
                     type="button"
                     className={`${styles.headerIconBtn} ${chatSearchOpen ? styles.headerIconBtnActive : ''}`}
@@ -1488,17 +1410,16 @@ export default function StorySessionsPage() {
                   <span className={styles.sidebarChevron}>›</span>
                 </button>
 
-                <button
-                  type="button"
+                <Link
+                  href="/create/"
                   className={styles.sidebarMenuRow}
-                  onClick={() => openCreateStoryModal()}
                 >
                   <span className={styles.sidebarRowLeft}>
                     <span aria-hidden="true">✨</span>
                     <span>{ui(lang, 'createOwnStory')}</span>
                   </span>
                   <span className={styles.sidebarChevron}>›</span>
-                </button>
+                </Link>
 
                 <button
                   type="button"
@@ -1884,211 +1805,6 @@ export default function StorySessionsPage() {
                 {ui(lang, 'done')}
               </button>
             </div>
-          </section>
-        </div>
-      )}
-
-      {/* Create Custom Story Modal (Advanced) */}
-      {activeModal === 'createStory' && (
-        <div
-          className={styles.modalBackdrop}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setActiveModal(null);
-          }}
-        >
-          <section className={`${styles.modalCard} ${styles.modalWide}`} role="dialog" aria-modal="true">
-            <div className={styles.modalHead}>
-              <div>
-                <h2>{ui(lang, 'createOwnStory')}</h2>
-                <p className={styles.creatorSub}>{ui(lang, 'createStorySubtitle')}</p>
-              </div>
-              <button type="button" className={styles.modalClose} onClick={() => setActiveModal(null)}>
-                ×
-              </button>
-            </div>
-
-            <form style={{ display: 'grid', gap: 14 }} onSubmit={handleCreateCustom}>
-              <div className={styles.field}>
-                <label htmlFor="new-story-title">{ui(lang, 'storyTitleLabel')}</label>
-                <input
-                  id="new-story-title"
-                  className={styles.fieldInput}
-                  placeholder={ui(lang, 'storyTitlePlaceholder')}
-                  value={customTitle}
-                  onChange={(e) => setCustomTitle(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className={styles.field}>
-                <label htmlFor="new-story-setting">{ui(lang, 'storySettingLabel')}</label>
-                <textarea
-                  id="new-story-setting"
-                  className={styles.fieldInput}
-                  rows={2}
-                  placeholder={ui(lang, 'storySettingPlaceholder')}
-                  value={customSetting}
-                  onChange={(e) => setCustomSetting(e.target.value)}
-                />
-              </div>
-
-              <div className={styles.field}>
-                <label htmlFor="new-story-desc">{ui(lang, 'premiseLabel')}</label>
-                <textarea
-                  id="new-story-desc"
-                  className={styles.fieldInput}
-                  rows={2}
-                  placeholder={ui(lang, 'premisePlaceholder')}
-                  value={customDesc}
-                  onChange={(e) => setCustomDesc(e.target.value)}
-                />
-              </div>
-
-              <div className={styles.creatorSection}>
-                <div className={styles.creatorSectionHead}>
-                  <span>{ui(lang, 'charactersSectionLabel')}</span>
-                  {customCharacters.length < 4 && (
-                    <button
-                      type="button"
-                      className={styles.addCharBtn}
-                      onClick={() =>
-                        setCustomCharacters((prev) => [...prev, { name: '', role: '', details: '' }])
-                      }
-                    >
-                      {ui(lang, 'addCharacterBtn')}
-                    </button>
-                  )}
-                </div>
-
-                <div style={{ display: 'grid', gap: 10 }}>
-                  {customCharacters.map((char, idx) => (
-                    <div key={idx} className={styles.charCard}>
-                      <div className={styles.charCardTop}>
-                        <span>{ui(lang, 'characterPrefix')} #{idx + 1}</span>
-                        {customCharacters.length > 1 && (
-                          <button
-                            type="button"
-                            className={styles.charRemoveBtn}
-                            aria-label={ui(lang, 'removeCharacter')}
-                            title={ui(lang, 'removeCharacter')}
-                            onClick={() =>
-                              setCustomCharacters((prev) => prev.filter((_, cIdx) => cIdx !== idx))
-                            }
-                          >
-                            ×
-                          </button>
-                        )}
-                      </div>
-                      <div className={styles.charRowGrid}>
-                        <input
-                          className={styles.fieldInput}
-                          placeholder={ui(lang, 'characterNamePlaceholder')}
-                          value={char.name}
-                          onChange={(e) =>
-                            setCustomCharacters((prev) =>
-                              prev.map((item, cIdx) =>
-                                cIdx === idx ? { ...item, name: e.target.value } : item,
-                              ),
-                            )
-                          }
-                        />
-                        <input
-                          className={styles.fieldInput}
-                          placeholder={ui(lang, 'characterRolePlaceholder')}
-                          value={char.role || ''}
-                          onChange={(e) =>
-                            setCustomCharacters((prev) =>
-                              prev.map((item, cIdx) =>
-                                cIdx === idx ? { ...item, role: e.target.value } : item,
-                              ),
-                            )
-                          }
-                        />
-                      </div>
-                      <textarea
-                        className={styles.fieldInput}
-                        rows={2}
-                        placeholder={ui(lang, 'characterDetailsPlaceholder')}
-                        value={char.details}
-                        onChange={(e) =>
-                          setCustomCharacters((prev) =>
-                            prev.map((item, cIdx) =>
-                              cIdx === idx ? { ...item, details: e.target.value } : item,
-                            ),
-                          )
-                        }
-                      />
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className={styles.field}>
-                <label htmlFor="new-story-prompt">{ui(lang, 'worldRulesLabel')}</label>
-                <textarea
-                  id="new-story-prompt"
-                  className={styles.fieldInput}
-                  rows={2}
-                  placeholder={ui(lang, 'worldRulesPlaceholder')}
-                  value={customPrompt}
-                  onChange={(e) => setCustomPrompt(e.target.value)}
-                />
-              </div>
-
-              <div className={styles.field}>
-                <label>{ui(lang, 'contentRatingLabel')}</label>
-                <div className={styles.contentModeGrid} role="radiogroup" aria-label={ui(lang, 'contentRatingLabel')}>
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={customContentMode === 'safe'}
-                    className={`${styles.contentModeCard} ${customContentMode === 'safe' ? styles.contentModeCardSafeActive : ''}`}
-                    onClick={() => setCustomContentMode('safe')}
-                  >
-                    <div className={styles.contentModeTop}>
-                      <span
-                        className={`${styles.checkBoxIcon} ${customContentMode === 'safe' ? styles.checkBoxChecked : ''}`}
-                        aria-hidden="true"
-                      >
-                        {customContentMode === 'safe' ? '✓' : ''}
-                      </span>
-                      <span className={styles.modeBadgeSafe}>SFW</span>
-                    </div>
-                    <strong className={styles.modeTitle}>{ui(lang, 'safeModeOptionTitle')}</strong>
-                    <span className={styles.modeDesc}>{ui(lang, 'safeModeOptionDesc')}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={customContentMode === 'mature21'}
-                    className={`${styles.contentModeCard} ${customContentMode === 'mature21' ? styles.contentModeCardMatureActive : ''}`}
-                    onClick={() => void requestMatureMode(setCustomContentMode)}
-                  >
-                    <div className={styles.contentModeTop}>
-                      <span
-                        className={`${styles.checkBoxIcon} ${customContentMode === 'mature21' ? styles.checkBoxCheckedMature : ''}`}
-                        aria-hidden="true"
-                      >
-                        {customContentMode === 'mature21' ? '✓' : ''}
-                      </span>
-                      <span className={styles.modeBadgeMature}>21+</span>
-                    </div>
-                    <strong className={styles.modeTitle}>{ui(lang, 'matureOptionTitle')}</strong>
-                    <span className={styles.modeDesc}>{ui(lang, 'matureOptionDesc')}</span>
-                  </button>
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-                <button type="button" className={styles.btnGhost} onClick={() => setActiveModal(null)}>
-                  {ui(lang, 'cancel')}
-                </button>
-                <button type="submit" className={styles.btnPrimary} disabled={busy}>
-                  {ui(lang, 'generateAndStart')}
-                </button>
-              </div>
-            </form>
           </section>
         </div>
       )}

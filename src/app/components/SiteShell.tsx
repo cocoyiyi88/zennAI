@@ -62,9 +62,9 @@ function Links({ compact = false, lang }: { compact?: boolean; lang: string }) {
         <span className="nav-label">{ui(lang, homeRoute.key)}</span>
       </Link>
       <Link
-        href="/story-sessions/?creator=1"
+        href="/create/"
         className="nav-link"
-        onClick={() => window.dispatchEvent(new CustomEvent('zenn-open-creator'))}
+        aria-current={path === '/create' ? 'page' : undefined}
       >
         <span className="symbol" aria-hidden="true">+</span>
         <span className="nav-label">{ui(lang, 'createStory')}</span>

@@ -1,0 +1,609 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+import styles from './CreateStory.module.css';
+import {
+  makeSessionId,
+  upsertSession,
+  useStorySessions,
+  type StoryCharacterSpec,
+  type StoryContentMode,
+  type StorySession,
+} from '../lib/storyEngine';
+import { ui, useAppLanguage } from '../lib/i18n';
+import { AUTH_EVENT, hasVerifiedAdultAccess, useCachedAuthUser } from '../lib/supabaseClient';
+
+const COVER_PRESETS = [
+  { id: 'rainy-inn', labelEn: 'Rainy Night', labelId: 'Malam Hujan', image: '/story-art/100472982375274654.jpg' },
+  { id: 'modern-noir', labelEn: 'City Noir', labelId: 'Kota Modern', image: '/story-art/98878081535600418.jpg' },
+  { id: 'romance-warm', labelEn: 'Sweet Romance', labelId: 'Romansa Manis', image: '/story-art/100796011848408326.jpg' },
+  { id: 'fantasy-knight', labelEn: 'Fantasy', labelId: 'Fantasi', image: '/story-art/100350457209165448.jpg' },
+  { id: 'royal-drama', labelEn: 'Royal Court', labelId: 'Kerajaan', image: '/story-art/95146266626935497.jpg' },
+  { id: 'survival-action', labelEn: 'Thriller', labelId: 'Aksi Thriller', image: '/story-art/93264883029645731.jpg' },
+] as const;
+
+type StarterPreset = {
+  labelId: string;
+  labelEn: string;
+  coverIndex: number;
+  titleId: string;
+  titleEn: string;
+  settingId: string;
+  settingEn: string;
+  descId: string;
+  descEn: string;
+  promptId: string;
+  promptEn: string;
+  charName: string;
+  charRoleId: string;
+  charRoleEn: string;
+  charDetailsId: string;
+  charDetailsEn: string;
+};
+
+const STARTER_PRESETS: readonly StarterPreset[] = [
+  {
+    labelId: 'Rooftop Tengah Malam',
+    labelEn: 'Midnight Rooftop',
+    coverIndex: 1,
+    titleId: 'Pengakuan di Rooftop Tengah Malam',
+    titleEn: 'Midnight Rooftop Confession',
+    settingId: 'Penthouse apartemen Jakarta Selatan pukul 23:30, hujan deras dan lampu kota temaram.',
+    settingEn: 'A glass penthouse rooftop at 11:30 PM, pouring rain and blurred neon city lights.',
+    descId: 'Bertemu rival lamamu sendirian di atap gedung ketika lift mendadak mati.',
+    descEn: 'Meeting your long-time rival alone on the rooftop when the elevator locks down.',
+    promptId: 'Ketegangan emosional slow-burn, dialog tajam, status card melacak kejujuran.',
+    promptEn: 'Slow-burn psychological tension, sharp banter, status card tracking honesty.',
+    charName: 'Rania',
+    charRoleId: 'Rival kantor',
+    charRoleEn: 'Work rival',
+    charDetailsId: 'Blazer hitam sedikit basah kehujanan, tatapan dingin tapi sering keceplosan peduli.',
+    charDetailsEn: 'Rain-dampened black blazer, sharp tongue hiding a protective streak.',
+  },
+  {
+    labelId: 'Kereta Hujan Terakhir',
+    labelEn: 'Last Rain Train',
+    coverIndex: 0,
+    titleId: 'Misteri Gerbong Malam',
+    titleEn: 'Last Train Mystery',
+    settingId: 'Kereta ekspres tengah malam melintasi pegunungan berkabut, gerbong VIP bernuansa kayu hangat.',
+    settingEn: 'An express overnight train cutting through misty mountains, warm vintage VIP cabin.',
+    descId: 'Penumpang di sebelahmu menyembunyikan koper terkunci dan mengetahui namamu.',
+    descEn: 'The passenger across from you hides a locked case and somehow knows your name.',
+    promptId: 'Suasana misteri intim, petunjuk tersembunyi di setiap dialog.',
+    promptEn: 'Atmospheric mystery with subtle tension and clues hidden in dialogue.',
+    charName: 'Kenzo',
+    charRoleId: 'Orang asing misterius',
+    charRoleEn: 'Mysterious stranger',
+    charDetailsId: 'Jas panjang abu-abu, berbicara tenang dan selalu selangkah lebih maju membaca situasimu.',
+    charDetailsEn: 'Charcoal overcoat, calm measured voice who always reads one step ahead.',
+  },
+  {
+    labelId: 'Akademi Sihir Kerajaan',
+    labelEn: 'Royal Magic Academy',
+    coverIndex: 3,
+    titleId: 'Sumpah di Akademi Astra',
+    titleEn: 'Oath at Astra Academy',
+    settingId: 'Perpustakaan menara tua saat gerhana bulan perak, lilin melayang menyinari rak buku kuno.',
+    settingEn: 'An ancient tower library during a silver lunar eclipse, floating candles along tall shelves.',
+    descId: 'Kamu dipasangkan dalam ujian berpasangan bersama penyihir peringkat satu yang paling sulit didekati.',
+    descEn: 'Paired for the final trial with the academy’s untouchable top-ranked mage.',
+    promptId: 'Petualangan fantasi romantis dengan sihir kontrak dan status afeksi.',
+    promptEn: 'Romantic fantasy adventure featuring spellbound vows and affection tracking.',
+    charName: 'Seraphine',
+    charRoleId: 'Partner ujian / Putri bangsawan',
+    charRoleEn: 'Trial partner / Noble heir',
+    charDetailsId: 'Rambut perak tergerai, jubah akademi biru tua, tegas di luar namun mudah gugup saat berdua.',
+    charDetailsEn: 'Silver hair, navy academy cloak, stern exterior that falters in quiet moments.',
+  },
+];
+
+export default function CreateStoryPage() {
+  const router = useRouter();
+  const lang = useAppLanguage();
+  const sessions = useStorySessions();
+  const authUser = useCachedAuthUser();
+
+  const [title, setTitle] = useState('');
+  const [setting, setSetting] = useState('');
+  const [desc, setDesc] = useState('');
+  const [characters, setCharacters] = useState<StoryCharacterSpec[]>([
+    { name: '', role: '', details: '' },
+  ]);
+  const [worldPrompt, setWorldPrompt] = useState('');
+  const [contentMode, setContentMode] = useState<StoryContentMode>('safe');
+  const [coverIdx, setCoverIdx] = useState(0);
+  const [adultVerified, setAdultVerified] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [titleError, setTitleError] = useState('');
+
+  const titleInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const syncAdult = () => {
+      void hasVerifiedAdultAccess().then((ok) => {
+        if (active) setAdultVerified(ok);
+      });
+    };
+    syncAdult();
+    window.addEventListener(AUTH_EVENT, syncAdult);
+    return () => {
+      active = false;
+      window.removeEventListener(AUTH_EVENT, syncAdult);
+    };
+  }, [authUser?.id]);
+
+  const applyStarterPreset = (preset: StarterPreset) => {
+    const useId = lang === 'id';
+    setTitle(useId ? preset.titleId : preset.titleEn);
+    setSetting(useId ? preset.settingId : preset.settingEn);
+    setDesc(useId ? preset.descId : preset.descEn);
+    setWorldPrompt(useId ? preset.promptId : preset.promptEn);
+    setCharacters([
+      {
+        name: preset.charName,
+        role: useId ? preset.charRoleId : preset.charRoleEn,
+        details: useId ? preset.charDetailsId : preset.charDetailsEn,
+      },
+    ]);
+    setCoverIdx(preset.coverIndex);
+    setTitleError('');
+  };
+
+  const resetForm = () => {
+    setTitle('');
+    setSetting('');
+    setDesc('');
+    setCharacters([{ name: '', role: '', details: '' }]);
+    setWorldPrompt('');
+    setContentMode('safe');
+    setCoverIdx(0);
+    setTitleError('');
+  };
+
+  const handleSelectMature = async () => {
+    if (await hasVerifiedAdultAccess()) {
+      setAdultVerified(true);
+      setContentMode('mature21');
+      return;
+    }
+    setContentMode('safe');
+    window.dispatchEvent(
+      new CustomEvent('site-notice', { detail: ui(lang, 'adultAccessNeeded') }),
+    );
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanTitle = title.trim();
+    if (!cleanTitle) {
+      setTitleError(ui(lang, 'titleRequiredError'));
+      titleInputRef.current?.focus();
+      return;
+    }
+    if (submitting) return;
+    setSubmitting(true);
+
+    const adultAllowed = contentMode !== 'mature21' || await hasVerifiedAdultAccess();
+    const finalMode: StoryContentMode = adultAllowed ? contentMode : 'safe';
+    if (!adultAllowed) {
+      setContentMode('safe');
+      window.dispatchEvent(
+        new CustomEvent('site-notice', { detail: ui(lang, 'adultAccessNeeded') }),
+      );
+    }
+
+    const cleanSetting = setting.trim();
+    const cleanDesc =
+      desc.trim() ||
+      cleanSetting ||
+      (lang === 'id' ? 'Cerita interaktif kustom buatanmu.' : 'Custom interactive AI story.');
+
+    const cleanedCharacters = characters
+      .map((c) => ({
+        name: c.name.trim(),
+        role: c.role?.trim() || undefined,
+        details: c.details.trim(),
+      }))
+      .filter((c) => c.name || c.details);
+
+    const chosenCover = COVER_PRESETS[coverIdx]?.image || COVER_PRESETS[0].image;
+
+    const fresh: StorySession = {
+      id: `${makeSessionId(cleanTitle)}-${Date.now().toString(36)}`,
+      title: cleanTitle,
+      description: cleanDesc,
+      coverImage: chosenCover,
+      ownerId: authUser?.id,
+      storySetting: cleanSetting || undefined,
+      characters: cleanedCharacters.length > 0 ? cleanedCharacters : undefined,
+      customPrompt: worldPrompt.trim() || undefined,
+      contentMode: finalMode,
+      messages: [],
+      turns: 0,
+      affection: 15,
+      favorite: false,
+      updatedAt: Date.now(),
+    };
+
+    upsertSession(fresh);
+    window.dispatchEvent(new CustomEvent<string>('zenn-open-session', { detail: fresh.id }));
+    router.push(`/story-sessions/?id=${encodeURIComponent(fresh.id)}&autostart=1`);
+  };
+
+  const activeCover = COVER_PRESETS[coverIdx] || COVER_PRESETS[0];
+  const hasCharacterFilled = characters.some((c) => c.name.trim() || c.details.trim());
+  const namedCharacters = characters.filter((c) => c.name.trim());
+
+  return (
+    <div className={styles.studioWrap}>
+      <div className={styles.studioBackdropGlow} aria-hidden="true" />
+
+      <header className={styles.studioHeader}>
+        <div>
+          <span className={styles.eyebrow}>{ui(lang, 'studioEyebrow')}</span>
+          <h1 id="studio-heading" className={styles.studioTitle}>
+            {ui(lang, 'createOwnStory')}
+          </h1>
+          <p className={styles.studioSubtitle}>{ui(lang, 'createStorySubtitle')}</p>
+        </div>
+
+        <div className={styles.headerActions}>
+          <Link href="/" className={styles.headerGhostBtn}>
+            ← {ui(lang, 'backToHome')}
+          </Link>
+          {sessions.length > 0 && (
+            <Link href="/story-sessions/" className={styles.headerGhostBtn}>
+              {ui(lang, 'chat')} ({sessions.length})
+            </Link>
+          )}
+        </div>
+      </header>
+
+      <div className={styles.studioGrid}>
+        <form
+          className={styles.formColumn}
+          aria-labelledby="studio-heading"
+          noValidate
+          onSubmit={(e) => void handleSubmit(e)}
+        >
+          <div className={styles.starterBar}>
+            <div className={styles.starterHead}>
+              <span>{ui(lang, 'starterTemplatesLabel')}</span>
+              <button type="button" className={styles.clearBtn} onClick={resetForm}>
+                {ui(lang, 'clearTemplateBtn')}
+              </button>
+            </div>
+            <div className={styles.starterChips}>
+              {STARTER_PRESETS.map((preset) => (
+                <button
+                  key={preset.titleEn}
+                  type="button"
+                  className={styles.starterChip}
+                  onClick={() => applyStarterPreset(preset)}
+                >
+                  {lang === 'id' ? preset.labelId : preset.labelEn}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Section 1: World & Premise */}
+          <fieldset className={styles.sectionCard}>
+            <legend className={styles.sectionLegend}>{ui(lang, 'createSectionWorld')}</legend>
+
+            <div className={styles.fieldGroup}>
+              <label htmlFor="new-story-title" className={styles.fieldLabel}>
+                {ui(lang, 'storyTitleLabel')} <span className={styles.requiredMark} aria-hidden="true">*</span>
+              </label>
+              <input
+                ref={titleInputRef}
+                id="new-story-title"
+                name="title"
+                className={styles.input}
+                placeholder={ui(lang, 'storyTitlePlaceholder')}
+                value={title}
+                aria-invalid={Boolean(titleError)}
+                aria-describedby={titleError ? 'story-title-error' : undefined}
+                required
+                onChange={(e) => {
+                  setTitle(e.target.value);
+                  if (titleError && e.target.value.trim()) setTitleError('');
+                }}
+              />
+              {titleError && (
+                <p id="story-title-error" className={styles.fieldError} role="alert">
+                  {titleError}
+                </p>
+              )}
+            </div>
+
+            <div className={styles.fieldGroup}>
+              <label htmlFor="new-story-setting" className={styles.fieldLabel}>
+                {ui(lang, 'storySettingLabel')}
+              </label>
+              <textarea
+                id="new-story-setting"
+                name="setting"
+                className={styles.textarea}
+                rows={2}
+                placeholder={ui(lang, 'storySettingPlaceholder')}
+                value={setting}
+                onChange={(e) => setSetting(e.target.value)}
+              />
+            </div>
+
+            <div className={styles.fieldGroup}>
+              <label htmlFor="new-story-desc" className={styles.fieldLabel}>
+                {ui(lang, 'premiseLabel')}
+              </label>
+              <textarea
+                id="new-story-desc"
+                name="premise"
+                className={styles.textarea}
+                rows={2}
+                placeholder={ui(lang, 'premisePlaceholder')}
+                value={desc}
+                onChange={(e) => setDesc(e.target.value)}
+              />
+            </div>
+
+            <div className={styles.fieldGroup}>
+              <label htmlFor="new-story-prompt" className={styles.fieldLabel}>
+                {ui(lang, 'worldRulesLabel')}
+              </label>
+              <textarea
+                id="new-story-prompt"
+                name="worldPrompt"
+                className={styles.textarea}
+                rows={2}
+                placeholder={ui(lang, 'worldRulesPlaceholder')}
+                value={worldPrompt}
+                onChange={(e) => setWorldPrompt(e.target.value)}
+              />
+            </div>
+
+            <div className={styles.fieldGroup}>
+              <span className={styles.fieldLabel}>{ui(lang, 'coverThemeLabel')}</span>
+              <div className={styles.coverPresetRow} role="radiogroup" aria-label={ui(lang, 'coverThemeLabel')}>
+                {COVER_PRESETS.map((preset, idx) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={coverIdx === idx}
+                    className={`${styles.coverPresetBtn} ${coverIdx === idx ? styles.coverPresetActive : ''}`}
+                    onClick={() => setCoverIdx(idx)}
+                  >
+                    <img
+                      className={styles.coverPresetThumb}
+                      src={preset.image}
+                      alt=""
+                      width="120"
+                      height="180"
+                    />
+                    <span>{lang === 'id' ? preset.labelId : preset.labelEn}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </fieldset>
+
+          {/* Section 2: Characters */}
+          <fieldset className={styles.sectionCard}>
+            <legend className={styles.sectionLegend}>{ui(lang, 'createSectionCharacters')}</legend>
+
+            <div className={styles.sectionTopBar}>
+              <span className={styles.previewSub}>{ui(lang, 'charactersSectionLabel')}</span>
+              {characters.length < 4 && (
+                <button
+                  type="button"
+                  className={styles.addCharBtn}
+                  onClick={() =>
+                    setCharacters((prev) => [...prev, { name: '', role: '', details: '' }])
+                  }
+                >
+                  {ui(lang, 'addCharacterBtn')}
+                </button>
+              )}
+            </div>
+
+            <div className={styles.charList}>
+              {characters.map((char, idx) => (
+                <div key={idx} className={styles.charCard}>
+                  <div className={styles.charCardTop}>
+                    <span>{ui(lang, 'characterPrefix')} #{idx + 1}</span>
+                    {characters.length > 1 && (
+                      <button
+                        type="button"
+                        className={styles.charRemoveBtn}
+                        aria-label={`${ui(lang, 'removeCharacter')} #${idx + 1}`}
+                        onClick={() =>
+                          setCharacters((prev) => prev.filter((_, cIdx) => cIdx !== idx))
+                        }
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+                  <div className={styles.charRowGrid}>
+                    <input
+                      className={styles.input}
+                      aria-label={`${ui(lang, 'characterNamePlaceholder')} #${idx + 1}`}
+                      placeholder={ui(lang, 'characterNamePlaceholder')}
+                      value={char.name}
+                      onChange={(e) =>
+                        setCharacters((prev) =>
+                          prev.map((item, cIdx) =>
+                            cIdx === idx ? { ...item, name: e.target.value } : item,
+                          ),
+                        )
+                      }
+                    />
+                    <input
+                      className={styles.input}
+                      aria-label={`${ui(lang, 'characterRolePlaceholder')} #${idx + 1}`}
+                      placeholder={ui(lang, 'characterRolePlaceholder')}
+                      value={char.role || ''}
+                      onChange={(e) =>
+                        setCharacters((prev) =>
+                          prev.map((item, cIdx) =>
+                            cIdx === idx ? { ...item, role: e.target.value } : item,
+                          ),
+                        )
+                      }
+                    />
+                  </div>
+                  <textarea
+                    className={styles.textarea}
+                    rows={2}
+                    aria-label={`${ui(lang, 'characterDetailsPlaceholder')} #${idx + 1}`}
+                    placeholder={ui(lang, 'characterDetailsPlaceholder')}
+                    value={char.details}
+                    onChange={(e) =>
+                      setCharacters((prev) =>
+                        prev.map((item, cIdx) =>
+                          cIdx === idx ? { ...item, details: e.target.value } : item,
+                        ),
+                      )
+                    }
+                  />
+                </div>
+              ))}
+            </div>
+          </fieldset>
+
+          {/* Section 3: Content Mode */}
+          <fieldset className={styles.sectionCard}>
+            <legend className={styles.sectionLegend}>{ui(lang, 'createSectionSafety')}</legend>
+
+            <div className={styles.contentModeGrid} role="radiogroup" aria-label={ui(lang, 'contentRatingLabel')}>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={contentMode === 'safe'}
+                className={`${styles.contentModeCard} ${contentMode === 'safe' ? styles.contentModeSafeActive : ''}`}
+                onClick={() => setContentMode('safe')}
+              >
+                <div className={styles.contentModeTop}>
+                  <span
+                    className={`${styles.checkBoxIcon} ${contentMode === 'safe' ? styles.checkBoxChecked : ''}`}
+                    aria-hidden="true"
+                  >
+                    {contentMode === 'safe' ? '✓' : ''}
+                  </span>
+                  <span className={styles.modeBadgeSafe}>SFW</span>
+                </div>
+                <strong className={styles.modeTitle}>{ui(lang, 'safeModeOptionTitle')}</strong>
+                <span className={styles.modeDesc}>{ui(lang, 'safeModeOptionDesc')}</span>
+              </button>
+
+              <button
+                type="button"
+                role="radio"
+                aria-checked={contentMode === 'mature21'}
+                className={`${styles.contentModeCard} ${contentMode === 'mature21' ? styles.contentModeMatureActive : ''}`}
+                onClick={() => void handleSelectMature()}
+              >
+                <div className={styles.contentModeTop}>
+                  <span
+                    className={`${styles.checkBoxIcon} ${contentMode === 'mature21' ? styles.checkBoxCheckedMature : ''}`}
+                    aria-hidden="true"
+                  >
+                    {contentMode === 'mature21' ? '✓' : ''}
+                  </span>
+                  <span className={styles.modeBadgeMature}>21+</span>
+                </div>
+                <strong className={styles.modeTitle}>{ui(lang, 'matureOptionTitle')}</strong>
+                <span className={styles.modeDesc}>{ui(lang, 'matureOptionDesc')}</span>
+              </button>
+            </div>
+
+            {!adultVerified && (
+              <div className={styles.verifyCallout}>
+                <span>{ui(lang, 'adultAccessNeeded')}</span>
+                <Link href="/profile/" className={styles.verifyLink}>
+                  {ui(lang, 'verifyAdultInProfile')} →
+                </Link>
+              </div>
+            )}
+          </fieldset>
+
+          <div className={styles.actionFooter}>
+            <Link href="/" className={styles.btnGhost}>
+              {ui(lang, 'cancel')}
+            </Link>
+            <button type="submit" className={styles.btnPrimary} disabled={submitting}>
+              {submitting ? ui(lang, 'creatingStory') : ui(lang, 'generateAndStart')}
+            </button>
+          </div>
+        </form>
+
+        {/* Right Sticky Column: Live Story Card Preview */}
+        <aside className={styles.previewColumn} aria-label={ui(lang, 'livePreviewTitle')}>
+          <div className={styles.previewShell}>
+            <div className={styles.previewHead}>
+              <h2 className={styles.previewHeading}>{ui(lang, 'livePreviewTitle')}</h2>
+              <p className={styles.previewSub}>{ui(lang, 'livePreviewSubtitle')}</p>
+            </div>
+
+            <div className={styles.previewCard}>
+              <img
+                className={styles.previewImg}
+                src={activeCover.image}
+                alt={title.trim() || ui(lang, 'untitledStoryPreview')}
+              />
+              <div className={styles.previewScrim} aria-hidden="true" />
+              <div className={styles.previewTopBadges}>
+                <span className={contentMode === 'mature21' ? styles.modeBadgeMature : styles.modeBadgeSafe}>
+                  {contentMode === 'mature21' ? '21+ Mature' : 'Safe Mode'}
+                </span>
+                <span className={styles.previewCharChip}>
+                  {lang === 'id' ? activeCover.labelId : activeCover.labelEn}
+                </span>
+              </div>
+              <div className={styles.previewOverlay}>
+                <h3 className={styles.previewTitle}>
+                  {title.trim() || ui(lang, 'untitledStoryPreview')}
+                </h3>
+                <p className={styles.previewSetting}>
+                  {desc.trim() || setting.trim() || ui(lang, 'defaultSettingPreview')}
+                </p>
+                {namedCharacters.length > 0 && (
+                  <div className={styles.previewCharChips}>
+                    {namedCharacters.slice(0, 4).map((ch, idx) => (
+                      <span key={`${ch.name}-${idx}`} className={styles.previewCharChip}>
+                        {ch.name}{ch.role ? ` · ${ch.role}` : ''}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className={styles.checklistCard}>
+            <h3 className={styles.checklistTitle}>{ui(lang, 'readyChecklistTitle')}</h3>
+            <ul className={styles.checklistList}>
+              <li className={`${styles.checkItem} ${title.trim() ? styles.checkItemDone : ''}`}>
+                <span aria-hidden="true">{title.trim() ? '✓' : '○'}</span>
+                <span>{ui(lang, 'checklistTitleItem')}</span>
+              </li>
+              <li className={`${styles.checkItem} ${(setting.trim() || desc.trim()) ? styles.checkItemDone : ''}`}>
+                <span aria-hidden="true">{(setting.trim() || desc.trim()) ? '✓' : '○'}</span>
+                <span>{ui(lang, 'checklistSettingItem')}</span>
+              </li>
+              <li className={`${styles.checkItem} ${hasCharacterFilled ? styles.checkItemDone : ''}`}>
+                <span aria-hidden="true">{hasCharacterFilled ? '✓' : '○'}</span>
+                <span>{ui(lang, 'checklistCharacterItem')}</span>
+              </li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}
