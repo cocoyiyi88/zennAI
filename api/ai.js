@@ -3,7 +3,13 @@
 import { createClient } from "@supabase/supabase-js";
 import aiGuard from "./aiGuard.cjs";
 
-const { isSameOrigin, validateAiPayload, takeRateLimitToken } = aiGuard;
+const {
+  isSameOrigin,
+  getClientIp,
+  verifyAdultAccessToken,
+  validateAiPayload,
+  takeRateLimitToken,
+} = aiGuard;
 
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 const GEMINI_MODELS = ["gemini-3.1-flash-lite", "gemini-3-flash-preview", "gemini-2.5-flash"];
@@ -373,40 +379,15 @@ export default async function handler(req, res) {
   const validation = validateAiPayload(req.body);
   if (!validation.ok) return res.status(400).json({ error: validation.error });
 
-  const vercelFwdFor = String(req.headers["x-vercel-forwarded-for"] || "").split(",")[0].trim();
-  const forwardedFor = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
-  const clientIp = String(
-    vercelFwdFor || req.headers["x-real-ip"] || forwardedFor || req.socket?.remoteAddress || "unknown",
-  ).slice(0, 80);
+  const clientIp = getClientIp(req);
   if (!takeRateLimitToken(rateLimitByIp, clientIp, AI_RATE_LIMIT, AI_RATE_WINDOW_MS)) {
     return res.status(429).json({ error: "rate limit exceeded; try again shortly" });
   }
 
   let safeMode = safe !== false;
   if (!safeMode) {
-    const authorization = String(req.headers.authorization || "");
-    const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
-    if (!token || !SUPABASE_URL || !SUPABASE_ANON_KEY) {
-      return res.status(403).json({ error: "sign in and confirm 21+ access first" });
-    }
-    try {
-      const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-        global: { headers: { Authorization: `Bearer ${token}` } },
-      });
-      const { data: authData, error: authError } = await supabase.auth.getUser(token);
-      if (authError || !authData.user) return res.status(403).json({ error: "valid sign-in required" });
-      const { data: profile, error: profileError } = await supabase
-        .from("profiles")
-        .select("age_verified_at")
-        .eq("id", authData.user.id)
-        .maybeSingle();
-      if (profileError || !profile?.age_verified_at) {
-        return res.status(403).json({ error: "confirm 21+ access in Profile first" });
-      }
-    } catch {
-      return res.status(503).json({ error: "adult access check unavailable" });
-    }
+    const check = await verifyAdultAccessToken(req, createClient, SUPABASE_URL, SUPABASE_ANON_KEY);
+    if (!check.ok) return res.status(check.status).json({ error: check.error });
   }
 
   const geminiKeys = getShuffledGeminiKeys();

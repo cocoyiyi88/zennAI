@@ -421,6 +421,13 @@ const UI_STRINGS = {
     titleRequiredError: 'Please enter a story title before starting.',
     verifyAdultInProfile: 'Verify 21+ access in Profile',
     backToHome: 'Back to Home',
+    generateAiCoverBtn: 'Generate AI Cover',
+    generatingAiCoverBtn: 'Generating AI Cover...',
+    resetCoverPresetBtn: 'Use Preset Cover',
+    autoAiCoverToggle: 'Auto-generate custom AI cover from title & theme if not generated yet',
+    aiCoverBadge: 'AI Cover',
+    aiCoverReadyNotice: 'Custom AI cover generated!',
+    aiCoverFallbackNotice: 'AI cover unavailable right now; using your selected preset cover.',
   },
   id: {
     home: 'Beranda',
@@ -754,6 +761,13 @@ const UI_STRINGS = {
     titleRequiredError: 'Masukkan judul cerita terlebih dahulu sebelum memulai.',
     verifyAdultInProfile: 'Verifikasi akses 21+ di Profil',
     backToHome: 'Kembali ke Beranda',
+    generateAiCoverBtn: 'Buat Cover AI',
+    generatingAiCoverBtn: 'Membuat Cover AI...',
+    resetCoverPresetBtn: 'Pakai Cover Preset',
+    autoAiCoverToggle: 'Otomatis buat cover AI sesuai judul & tema jika belum dibuat',
+    aiCoverBadge: 'Cover AI',
+    aiCoverReadyNotice: 'Cover AI berhasil dibuat!',
+    aiCoverFallbackNotice: 'Cover AI sedang sibuk, memakai cover preset pilihanmu.',
   },
 } as const;
 

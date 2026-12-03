@@ -15,7 +15,6 @@ import {
   loadSessions,
   makeSessionId,
   parseLegacyMessage,
-  pollinationsImageUrl,
   saveAiSettings,
   SESSIONS_EVENT,
   upsertSession,
@@ -264,7 +263,7 @@ export default function StorySessionsPage() {
       const rawImageParam = params.get('image');
       const imageParam =
         (rawImageParam ? localizeStoryAsset(rawImageParam) : '') ||
-        pollinationsImageUrl(titleParam || 'dark webtoon fantasy cover', 640, 880);
+        '/story-art/100472982375274654.jpg';
       const creatorParam = params.get('creator');
 
       if (creatorParam === '1') {

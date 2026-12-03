@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { isSameOrigin, validateAiPayload, takeRateLimitToken } = require('./aiGuard.cjs');
+const { isSameOrigin, validateAiPayload, validateImagePayload, takeRateLimitToken } = require('./aiGuard.cjs');
 
 test('same-origin policy allows same host and rejects foreign or malformed origins', () => {
   assert.equal(isSameOrigin('https://app.example', 'app.example'), true);
@@ -73,4 +73,86 @@ test('AI handler rejects foreign origins, unsafe requests without token, and exc
     if (r.code === 429) hit429 = true;
   }
   assert.equal(hit429, true);
+});
+
+test('image payload enforces prompt limits and allowed kinds', () => {
+  assert.equal(validateImagePayload(null).ok, false);
+  assert.equal(validateImagePayload([]).ok, false);
+  assert.equal(validateImagePayload({ prompt: '   ' }).ok, false);
+  assert.equal(validateImagePayload({ prompt: 'x'.repeat(801) }).ok, false);
+  assert.equal(validateImagePayload({ prompt: 'Valid cover art', kind: 'banner' }).ok, false);
+  assert.equal(validateImagePayload({ prompt: 'Rainy night rooftop noir' }).ok, true);
+  assert.equal(validateImagePayload({ prompt: 'Fantasy silver mage', kind: 'cover' }).ok, true);
+  assert.equal(validateImagePayload({ prompt: 'Dimly lit express train cabin', kind: 'scene' }).ok, true);
+});
+
+test('image handler enforces origin, payload validation, adult guard, and rate limits', async () => {
+  const { default: handler } = await import('./image.js');
+  const invoke = async (req) => {
+    const result = { headers: {}, code: 200, body: undefined, ended: false };
+    const res = {
+      setHeader(name, value) { result.headers[name] = value; return this; },
+      status(code) { result.code = code; return this; },
+      json(body) { result.body = body; return this; },
+      end() { result.ended = true; return this; },
+    };
+    await handler(req, res);
+    return result;
+  };
+
+  const foreign = await invoke({
+    method: 'POST',
+    headers: { origin: 'https://evil.example', host: 'app.example' },
+    body: { prompt: 'Moonlit balcony' },
+  });
+  assert.equal(foreign.code, 403);
+
+  const preflight = await invoke({
+    method: 'OPTIONS',
+    headers: { origin: 'https://app.example', host: 'app.example' },
+  });
+  assert.equal(preflight.code, 204);
+
+  const badMethod = await invoke({
+    method: 'GET',
+    headers: { origin: 'https://app.example', host: 'app.example' },
+  });
+  assert.equal(badMethod.code, 405);
+
+  const badPayload = await invoke({
+    method: 'POST',
+    headers: { origin: 'https://app.example', host: 'app.example' },
+    body: { prompt: '', kind: 'banner' },
+  });
+  assert.equal(badPayload.code, 400);
+
+  const unsafe = await invoke({
+    method: 'POST',
+    headers: { origin: 'https://app.example', host: 'app.example', 'x-real-ip': 'image-adult-guard' },
+    body: { prompt: 'Intense romance cover', safe: false },
+  });
+  assert.equal(unsafe.code, 403);
+
+  const prevAcct = process.env.CLOUDFLARE_ACCOUNT_ID;
+  const prevTok = process.env.CLOUDFLARE_API_TOKEN;
+  delete process.env.CLOUDFLARE_ACCOUNT_ID;
+  delete process.env.CLOUDFLARE_API_TOKEN;
+  try {
+    let hit429 = false;
+    let saw500 = false;
+    for (let i = 0; i < 12; i += 1) {
+      const r = await invoke({
+        method: 'POST',
+        headers: { origin: 'https://app.example', host: 'app.example', 'x-real-ip': 'image-burst-ip' },
+        body: { prompt: 'Midnight rooftop noir anime cover', kind: 'cover', safe: true },
+      });
+      if (r.code === 500) saw500 = true;
+      if (r.code === 429) hit429 = true;
+    }
+    assert.equal(saw500, true);
+    assert.equal(hit429, true);
+  } finally {
+    if (prevAcct !== undefined) process.env.CLOUDFLARE_ACCOUNT_ID = prevAcct;
+    if (prevTok !== undefined) process.env.CLOUDFLARE_API_TOKEN = prevTok;
+  }
 });

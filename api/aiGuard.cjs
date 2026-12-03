@@ -2,6 +2,7 @@ const MAX_MESSAGE_CHARS = 12000;
 const MAX_MESSAGES = 12;
 const MAX_TOTAL_CHARS = 24000;
 const MAX_REQUEST_BYTES = 131072;
+const MAX_IMAGE_PROMPT_CHARS = 800;
 const ALLOWED_ROLES = new Set(['system', 'user', 'assistant']);
 
 function isSameOrigin(origin, host) {
@@ -13,6 +14,58 @@ function isSameOrigin(origin, host) {
   } catch {
     return false;
   }
+}
+
+function getClientIp(req) {
+  const headers = (req && req.headers) || {};
+  const vercelFwdFor = String(headers['x-vercel-forwarded-for'] || '').split(',')[0].trim();
+  const forwardedFor = String(headers['x-forwarded-for'] || '').split(',')[0].trim();
+  return String(
+    vercelFwdFor || headers['x-real-ip'] || forwardedFor || req?.socket?.remoteAddress || 'unknown',
+  ).slice(0, 80);
+}
+
+async function verifyAdultAccessToken(req, createClient, supabaseUrl, supabaseAnonKey) {
+  const authorization = String(req?.headers?.authorization || '');
+  const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
+  if (!token || !supabaseUrl || !supabaseAnonKey) {
+    return { ok: false, status: 403, error: 'sign in and confirm 21+ access first' };
+  }
+  try {
+    const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      global: { headers: { Authorization: `Bearer ${token}` } },
+    });
+    const { data: authData, error: authError } = await supabase.auth.getUser(token);
+    if (authError || !authData?.user) {
+      return { ok: false, status: 403, error: 'valid sign-in required' };
+    }
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('age_verified_at')
+      .eq('id', authData.user.id)
+      .maybeSingle();
+    if (profileError || !profile?.age_verified_at) {
+      return { ok: false, status: 403, error: 'confirm 21+ access in Profile first' };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, status: 503, error: 'adult access check unavailable' };
+  }
+}
+
+function validateImagePayload(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { ok: false, error: 'invalid request body' };
+  }
+  const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : '';
+  if (!prompt || prompt.length > MAX_IMAGE_PROMPT_CHARS) {
+    return { ok: false, error: 'image prompt required and must be <= 800 chars' };
+  }
+  if (body.kind !== undefined && body.kind !== 'cover' && body.kind !== 'scene') {
+    return { ok: false, error: 'invalid image kind' };
+  }
+  return { ok: true };
 }
 
 function validateAiPayload(body) {
@@ -75,4 +128,16 @@ function takeRateLimitToken(state, key, limit, windowMs, now = Date.now(), maxEn
   return true;
 }
 
-module.exports = { MAX_MESSAGE_CHARS, MAX_MESSAGES, MAX_TOTAL_CHARS, MAX_REQUEST_BYTES, isSameOrigin, validateAiPayload, takeRateLimitToken };
+module.exports = {
+  MAX_MESSAGE_CHARS,
+  MAX_MESSAGES,
+  MAX_TOTAL_CHARS,
+  MAX_REQUEST_BYTES,
+  MAX_IMAGE_PROMPT_CHARS,
+  isSameOrigin,
+  getClientIp,
+  verifyAdultAccessToken,
+  validateAiPayload,
+  validateImagePayload,
+  takeRateLimitToken,
+};

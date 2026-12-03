@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import styles from './CreateStory.module.css';
 import {
+  generateAiImage,
   makeSessionId,
   upsertSession,
   useStorySessions,
@@ -115,6 +116,9 @@ export default function CreateStoryPage() {
   const [worldPrompt, setWorldPrompt] = useState('');
   const [contentMode, setContentMode] = useState<StoryContentMode>('safe');
   const [coverIdx, setCoverIdx] = useState(0);
+  const [aiCoverUrl, setAiCoverUrl] = useState<string | null>(null);
+  const [generatingCover, setGeneratingCover] = useState(false);
+  const [autoGenerateCover, setAutoGenerateCover] = useState(true);
   const [adultVerified, setAdultVerified] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [titleError, setTitleError] = useState('');
@@ -150,6 +154,7 @@ export default function CreateStoryPage() {
       },
     ]);
     setCoverIdx(preset.coverIndex);
+    setAiCoverUrl(null);
     setTitleError('');
   };
 
@@ -161,7 +166,62 @@ export default function CreateStoryPage() {
     setWorldPrompt('');
     setContentMode('safe');
     setCoverIdx(0);
+    setAiCoverUrl(null);
     setTitleError('');
+  };
+
+  const buildCoverPrompt = (mode: StoryContentMode) => {
+    const preset = COVER_PRESETS[coverIdx] || COVER_PRESETS[0];
+    const leadChar = characters.find((c) => c.name.trim() || c.details.trim());
+    const charSummary = leadChar
+      ? [leadChar.name.trim(), leadChar.role?.trim(), leadChar.details.trim()].filter(Boolean).join(', ')
+      : '';
+    return [
+      title.trim() ? `Story title: "${title.trim()}"` : '',
+      setting.trim() ? `Setting: ${setting.trim()}` : '',
+      desc.trim() ? `Concept: ${desc.trim()}` : '',
+      charSummary ? `Main character: ${charSummary}` : '',
+      `Visual theme mood: ${preset.labelEn}`,
+      mode === 'mature21' ? 'dramatic candlelit romantic mood' : 'atmospheric anime webtoon book cover',
+    ]
+      .filter(Boolean)
+      .join('. ')
+      .slice(0, 760);
+  };
+
+  const handleGenerateCover = async () => {
+    if (generatingCover || submitting) return;
+    const hasInput =
+      Boolean(title.trim() || setting.trim() || desc.trim()) ||
+      characters.some((c) => Boolean(c.name.trim() || c.details.trim()));
+    if (!hasInput) {
+      setTitleError(ui(lang, 'titleRequiredError'));
+      titleInputRef.current?.focus();
+      return;
+    }
+    setTitleError('');
+    setGeneratingCover(true);
+    try {
+      const adultAllowed = contentMode !== 'mature21' || await hasVerifiedAdultAccess();
+      const finalMode: StoryContentMode = adultAllowed ? contentMode : 'safe';
+      const generated = await generateAiImage({
+        prompt: buildCoverPrompt(finalMode),
+        kind: 'cover',
+        safe: finalMode !== 'mature21',
+      });
+      if (generated?.imageDataUrl) {
+        setAiCoverUrl(generated.imageDataUrl);
+        window.dispatchEvent(
+          new CustomEvent('site-notice', { detail: ui(lang, 'aiCoverReadyNotice') }),
+        );
+      } else {
+        window.dispatchEvent(
+          new CustomEvent('site-notice', { detail: ui(lang, 'aiCoverFallbackNotice') }),
+        );
+      }
+    } finally {
+      setGeneratingCover(false);
+    }
   };
 
   const handleSelectMature = async () => {
@@ -184,54 +244,73 @@ export default function CreateStoryPage() {
       titleInputRef.current?.focus();
       return;
     }
-    if (submitting) return;
+    if (submitting || generatingCover) return;
     setSubmitting(true);
 
-    const adultAllowed = contentMode !== 'mature21' || await hasVerifiedAdultAccess();
-    const finalMode: StoryContentMode = adultAllowed ? contentMode : 'safe';
-    if (!adultAllowed) {
-      setContentMode('safe');
-      window.dispatchEvent(
-        new CustomEvent('site-notice', { detail: ui(lang, 'adultAccessNeeded') }),
-      );
+    try {
+      const adultAllowed = contentMode !== 'mature21' || await hasVerifiedAdultAccess();
+      const finalMode: StoryContentMode = adultAllowed ? contentMode : 'safe';
+      if (!adultAllowed) {
+        setContentMode('safe');
+        window.dispatchEvent(
+          new CustomEvent('site-notice', { detail: ui(lang, 'adultAccessNeeded') }),
+        );
+      }
+
+      const cleanSetting = setting.trim();
+      const cleanDesc =
+        desc.trim() ||
+        cleanSetting ||
+        (lang === 'id' ? 'Cerita interaktif kustom buatanmu.' : 'Custom interactive AI story.');
+
+      const cleanedCharacters = characters
+        .map((c) => ({
+          name: c.name.trim(),
+          role: c.role?.trim() || undefined,
+          details: c.details.trim(),
+        }))
+        .filter((c) => c.name || c.details);
+
+      let chosenCover = aiCoverUrl || COVER_PRESETS[coverIdx]?.image || COVER_PRESETS[0].image;
+      if (!aiCoverUrl && autoGenerateCover) {
+        const generated = await generateAiImage({
+          prompt: buildCoverPrompt(finalMode),
+          kind: 'cover',
+          safe: finalMode !== 'mature21',
+        });
+        if (generated?.imageDataUrl) {
+          chosenCover = generated.imageDataUrl;
+          setAiCoverUrl(generated.imageDataUrl);
+        } else {
+          window.dispatchEvent(
+            new CustomEvent('site-notice', { detail: ui(lang, 'aiCoverFallbackNotice') }),
+          );
+        }
+      }
+
+      const fresh: StorySession = {
+        id: `${makeSessionId(cleanTitle)}-${Date.now().toString(36)}`,
+        title: cleanTitle,
+        description: cleanDesc,
+        coverImage: chosenCover,
+        ownerId: authUser?.id,
+        storySetting: cleanSetting || undefined,
+        characters: cleanedCharacters.length > 0 ? cleanedCharacters : undefined,
+        customPrompt: worldPrompt.trim() || undefined,
+        contentMode: finalMode,
+        messages: [],
+        turns: 0,
+        affection: 15,
+        favorite: false,
+        updatedAt: Date.now(),
+      };
+
+      upsertSession(fresh);
+      window.dispatchEvent(new CustomEvent<string>('zenn-open-session', { detail: fresh.id }));
+      router.push(`/story-sessions/?id=${encodeURIComponent(fresh.id)}&autostart=1`);
+    } catch {
+      setSubmitting(false);
     }
-
-    const cleanSetting = setting.trim();
-    const cleanDesc =
-      desc.trim() ||
-      cleanSetting ||
-      (lang === 'id' ? 'Cerita interaktif kustom buatanmu.' : 'Custom interactive AI story.');
-
-    const cleanedCharacters = characters
-      .map((c) => ({
-        name: c.name.trim(),
-        role: c.role?.trim() || undefined,
-        details: c.details.trim(),
-      }))
-      .filter((c) => c.name || c.details);
-
-    const chosenCover = COVER_PRESETS[coverIdx]?.image || COVER_PRESETS[0].image;
-
-    const fresh: StorySession = {
-      id: `${makeSessionId(cleanTitle)}-${Date.now().toString(36)}`,
-      title: cleanTitle,
-      description: cleanDesc,
-      coverImage: chosenCover,
-      ownerId: authUser?.id,
-      storySetting: cleanSetting || undefined,
-      characters: cleanedCharacters.length > 0 ? cleanedCharacters : undefined,
-      customPrompt: worldPrompt.trim() || undefined,
-      contentMode: finalMode,
-      messages: [],
-      turns: 0,
-      affection: 15,
-      favorite: false,
-      updatedAt: Date.now(),
-    };
-
-    upsertSession(fresh);
-    window.dispatchEvent(new CustomEvent<string>('zenn-open-session', { detail: fresh.id }));
-    router.push(`/story-sessions/?id=${encodeURIComponent(fresh.id)}&autostart=1`);
   };
 
   const activeCover = COVER_PRESETS[coverIdx] || COVER_PRESETS[0];
@@ -376,7 +455,10 @@ export default function CreateStoryPage() {
                     role="radio"
                     aria-checked={coverIdx === idx}
                     className={`${styles.coverPresetBtn} ${coverIdx === idx ? styles.coverPresetActive : ''}`}
-                    onClick={() => setCoverIdx(idx)}
+                    onClick={() => {
+                      setCoverIdx(idx);
+                      setAiCoverUrl(null);
+                    }}
                   >
                     <img
                       className={styles.coverPresetThumb}
@@ -389,6 +471,36 @@ export default function CreateStoryPage() {
                   </button>
                 ))}
               </div>
+              <div className={styles.aiCoverControls}>
+                <button
+                  type="button"
+                  className={styles.aiGenerateBtn}
+                  disabled={generatingCover || submitting}
+                  onClick={() => void handleGenerateCover()}
+                >
+                  <span aria-hidden="true">✨</span>
+                  <span>
+                    {generatingCover ? ui(lang, 'generatingAiCoverBtn') : ui(lang, 'generateAiCoverBtn')}
+                  </span>
+                </button>
+                {aiCoverUrl && (
+                  <button
+                    type="button"
+                    className={styles.aiResetCoverBtn}
+                    onClick={() => setAiCoverUrl(null)}
+                  >
+                    {ui(lang, 'resetCoverPresetBtn')}
+                  </button>
+                )}
+              </div>
+              <label className={styles.aiAutoToggle}>
+                <input
+                  type="checkbox"
+                  checked={autoGenerateCover}
+                  onChange={(e) => setAutoGenerateCover(e.target.checked)}
+                />
+                <span>{ui(lang, 'autoAiCoverToggle')}</span>
+              </label>
             </div>
           </fieldset>
 
@@ -536,7 +648,7 @@ export default function CreateStoryPage() {
             <Link href="/" className={styles.btnGhost}>
               {ui(lang, 'cancel')}
             </Link>
-            <button type="submit" className={styles.btnPrimary} disabled={submitting}>
+            <button type="submit" className={styles.btnPrimary} disabled={submitting || generatingCover}>
               {submitting ? ui(lang, 'creatingStory') : ui(lang, 'generateAndStart')}
             </button>
           </div>
@@ -550,10 +662,10 @@ export default function CreateStoryPage() {
               <p className={styles.previewSub}>{ui(lang, 'livePreviewSubtitle')}</p>
             </div>
 
-            <div className={styles.previewCard}>
+            <div className={styles.previewCard} aria-busy={generatingCover}>
               <img
                 className={styles.previewImg}
-                src={activeCover.image}
+                src={aiCoverUrl || activeCover.image}
                 alt={title.trim() || ui(lang, 'untitledStoryPreview')}
               />
               <div className={styles.previewScrim} aria-hidden="true" />
@@ -561,8 +673,12 @@ export default function CreateStoryPage() {
                 <span className={contentMode === 'mature21' ? styles.modeBadgeMature : styles.modeBadgeSafe}>
                   {contentMode === 'mature21' ? '21+ Mature' : 'Safe Mode'}
                 </span>
-                <span className={styles.previewCharChip}>
-                  {lang === 'id' ? activeCover.labelId : activeCover.labelEn}
+                <span className={aiCoverUrl ? styles.aiCoverChip : styles.previewCharChip}>
+                  {aiCoverUrl
+                    ? `✨ ${ui(lang, 'aiCoverBadge')}`
+                    : lang === 'id'
+                      ? activeCover.labelId
+                      : activeCover.labelEn}
                 </span>
               </div>
               <div className={styles.previewOverlay}>

@@ -200,7 +200,7 @@ export const DEFAULT_AI_SETTINGS: AiSettings = {
   apiKey: '',
   model: 'gemini-3.1-flash-lite',
   safeMode: true,
-  imageGen: true,
+  imageGen: false,
   storyPreference: 2,
   chatProfiles: [],
   activeProfileId: '',
@@ -219,10 +219,98 @@ export function buildStoryChatHref(story: { title: string; description: string; 
   return `/story-sessions/?${params.toString()}`;
 }
 
-export function pollinationsImageUrl(prompt: string, width = 768, height = 512, seed?: number): string {
-  const s = seed ?? Math.floor(Math.random() * 900000) + 100000;
-  const cleanPrompt = (prompt || 'cinematic dark anime webtoon scene, moody lighting').trim().slice(0, 280);
-  return `https://image.pollinations.ai/prompt/${encodeURIComponent(cleanPrompt)}?width=${width}&height=${height}&seed=${s}&nologo=true&model=flux`;
+async function compressImageDataUrl(
+  dataUrl: string,
+  targetWidth = 400,
+  targetHeight = 600,
+  quality = 0.78,
+): Promise<string> {
+  if (typeof window === 'undefined' || !dataUrl.startsWith('data:image/')) {
+    return dataUrl;
+  }
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (value: string) => {
+      if (settled) return;
+      settled = true;
+      resolve(value);
+    };
+    const timer = window.setTimeout(() => finish(dataUrl), 4000);
+    const img = new Image();
+    img.onload = () => {
+      window.clearTimeout(timer);
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = targetWidth;
+        canvas.height = targetHeight;
+        const ctx = canvas.getContext('2d');
+        if (!ctx || !img.naturalWidth || !img.naturalHeight) {
+          finish(dataUrl);
+          return;
+        }
+        const scale = Math.max(targetWidth / img.naturalWidth, targetHeight / img.naturalHeight);
+        const drawW = img.naturalWidth * scale;
+        const drawH = img.naturalHeight * scale;
+        const dx = (targetWidth - drawW) / 2;
+        const dy = (targetHeight - drawH) / 2;
+        ctx.drawImage(img, dx, dy, drawW, drawH);
+        const compressed = canvas.toDataURL('image/jpeg', quality);
+        finish(compressed.startsWith('data:image/jpeg') ? compressed : dataUrl);
+      } catch {
+        finish(dataUrl);
+      }
+    };
+    img.onerror = () => {
+      window.clearTimeout(timer);
+      finish(dataUrl);
+    };
+    img.src = dataUrl;
+  });
+}
+
+export async function generateAiImage(params: {
+  prompt: string;
+  kind?: 'cover' | 'scene';
+  safe?: boolean;
+}): Promise<{ imageDataUrl: string; modelUsed: string } | null> {
+  if (typeof window === 'undefined') return null;
+  const prompt = params.prompt.trim().slice(0, 780);
+  if (!prompt) return null;
+
+  const kind = params.kind === 'scene' ? 'scene' : 'cover';
+  const requestedSafe = params.safe !== false;
+  const hasAdult = requestedSafe ? false : await hasVerifiedAdultAccess();
+  const effectiveSafe = requestedSafe || !hasAdult;
+
+  try {
+    const sessionData = effectiveSafe ? null : (await getSupabaseClient()?.auth.getSession())?.data.session;
+    const res = await fetch('/api/image', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(sessionData?.access_token ? { Authorization: `Bearer ${sessionData.access_token}` } : {}),
+      },
+      body: JSON.stringify({
+        prompt,
+        kind,
+        safe: effectiveSafe,
+      }),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { imageDataUrl?: string; modelUsed?: string };
+    if (!data?.imageDataUrl || !data.imageDataUrl.startsWith('data:image/')) return null;
+
+    const compressed =
+      kind === 'scene'
+        ? await compressImageDataUrl(data.imageDataUrl, 576, 384, 0.76)
+        : await compressImageDataUrl(data.imageDataUrl, 400, 600, 0.78);
+    return {
+      imageDataUrl: compressed,
+      modelUsed: data.modelUsed || '@cf/black-forest-labs/flux-2-klein-4b',
+    };
+  } catch {
+    return null;
+  }
 }
 
 export function loadAiSettings(): AiSettings {
@@ -757,7 +845,7 @@ export async function generateStoryTurn(params: {
     );
     return {
       ...fallback,
-      imageUrl: settings.imageGen ? pollinationsImageUrl(fallback.imagePrompt) : undefined,
+      imageUrl: undefined,
       modelUsed: 'local-fallback',
     };
   }
@@ -858,6 +946,10 @@ export async function generateStoryTurn(params: {
         ? parsed.image.trim()
         : `webtoon scene illustration for ${session.title}, dramatic lighting`;
 
+    const sceneArt = settings.imageGen
+      ? await generateAiImage({ prompt: imagePrompt, kind: 'scene', safe: effectiveSafe })
+      : null;
+
     return {
       reply: legacyReply,
       narration: narration || undefined,
@@ -865,7 +957,7 @@ export async function generateStoryTurn(params: {
       statusCard,
       suggestions,
       imagePrompt,
-      imageUrl: settings.imageGen ? pollinationsImageUrl(imagePrompt) : undefined,
+      imageUrl: sceneArt?.imageDataUrl,
       modelUsed,
       isFallback: false,
     };
@@ -874,7 +966,7 @@ export async function generateStoryTurn(params: {
     const fb = buildFallbackTurn(session, userInput, settings.language, reason);
     return {
       ...fb,
-      imageUrl: settings.imageGen ? pollinationsImageUrl(fb.imagePrompt) : undefined,
+      imageUrl: undefined,
       modelUsed: 'offline-fallback',
     };
   }
