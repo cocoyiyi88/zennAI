@@ -60,7 +60,7 @@ function Links({ compact = false, lang }: { compact?: boolean; lang: string }) {
   const restRoutes = visibleRoutes.slice(1);
   const homeTarget = normalizePath(homeRoute.href);
   return (
-    <nav className="rail-links" aria-label="Main navigation">
+    <nav className="rail-links" aria-label={ui(lang, 'mainNavigation')}>
       <Link key={homeRoute.href} href={homeRoute.href} className="nav-link" aria-current={path === homeTarget ? 'page' : undefined}>
         <span className="symbol" aria-hidden="true">{homeRoute.icon}</span>
         <span className="nav-label">{ui(lang, homeRoute.key)}</span>
@@ -126,11 +126,12 @@ function Search({ lang }: { lang: string }) {
   const matchedStories = useMemo(() => {
     if (!trimmed) return allStories.slice(0, 3);
     return allStories
-      .filter((s) =>
-        `${s.title} ${s.description} ${(s.tags ?? []).join(' ')}`.toLowerCase().includes(trimmed),
-      )
+      .filter((s) => {
+        const localizedDescription = localizeStoryDescription(s.title, s.description, lang);
+        return `${s.title} ${localizedDescription} ${(s.tags ?? []).join(' ')}`.toLowerCase().includes(trimmed);
+      })
       .slice(0, 6);
-  }, [trimmed]);
+  }, [trimmed, lang]);
 
   return (
     <div className="search-wrap" ref={wrapRef}>
@@ -164,7 +165,7 @@ function Search({ lang }: { lang: string }) {
       </form>
 
       {open && (
-        <div className="search-dropdown" role="region" aria-label="Search suggestions">
+        <div className="search-dropdown" role="region" aria-label={ui(lang, 'searchSuggestions')}>
           {!trimmed ? (
             <>
               <div className="search-dd-section">
@@ -272,9 +273,10 @@ export function DiscoveryBar() {
     { label: ui(lang, 'genres'), href: '/discovery/AgD2ZWqFAM5WCw/' },
     { label: ui(lang, 'tags'), href: '/discovery/tags/' },
   ];
-  return <div className="topbar"><nav className="toplinks" aria-label="Story sections">{links.map((item) => { const target = normalizePath(item.href); return <Link key={item.href} href={item.href} aria-current={target === '/' ? (path === '/' ? 'page' : undefined) : (path.startsWith(target) ? 'page' : undefined)}>{item.label}</Link>; })}</nav><Search lang={lang} /></div>;
+  return <div className="topbar"><nav className="toplinks" aria-label={ui(lang, 'storySections')}>{links.map((item) => { const target = normalizePath(item.href); return <Link key={item.href} href={item.href} aria-current={target === '/' ? (path === '/' ? 'page' : undefined) : (path.startsWith(target) ? 'page' : undefined)}>{item.label}</Link>; })}</nav><Search lang={lang} /></div>;
 }
 export function MobileHeader() {
+  const lang = useAppLanguage();
   const [authUser, setAuthUser] = useState<AuthUserSummary | null>(() =>
     isAppHydrated() ? loadCachedUser() : null,
   );
@@ -289,7 +291,7 @@ export function MobileHeader() {
     window.addEventListener(AUTH_EVENT, refresh);
     return () => window.removeEventListener(AUTH_EVENT, refresh);
   }, []);
-  return <header className="mobile-head"><Brand /><div style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: 'auto' }}>{hydrated ? (authUser ? <Link href="/profile/" aria-label="Account profile" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, background: '#202024', border: '1px solid #ffffff1a', fontSize: 12, color: '#fff' }}><img src={authUser.avatarUrl || 'https://bagelchat.ai/icons/logo-app.png'} alt="" width="18" height="18" style={{ borderRadius: '50%', objectFit: 'cover' }} /><span>{authUser.displayName}</span></Link> : <Link href="/login/" style={{ padding: '5px 10px', borderRadius: 999, background: '#4b36e6', color: '#fff', fontSize: 12, fontWeight: 600 }}>Sign In</Link>) : null}<Link className="search-trigger" style={{ marginLeft: 0 }} href="/search/" aria-label="Search stories">⌕<span className="search-label">Search</span></Link></div></header>;
+  return <header className="mobile-head"><Brand /><div style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: 'auto' }}>{hydrated ? (authUser ? <Link href="/profile/" aria-label={ui(lang, 'accountProfile') } style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, background: '#202024', border: '1px solid #ffffff1a', fontSize: 12, color: '#fff' }}><img src={authUser.avatarUrl || 'https://bagelchat.ai/icons/logo-app.png'} alt="" width="18" height="18" style={{ borderRadius: '50%', objectFit: 'cover' }} /><span>{authUser.displayName}</span></Link> : <Link href="/login/" style={{ padding: '5px 10px', borderRadius: 999, background: '#4b36e6', color: '#fff', fontSize: 12, fontWeight: 600 }}>{ui(lang, 'signIn')}</Link>) : null}<Link className="search-trigger" style={{ marginLeft: 0 }} href="/search/" aria-label={ui(lang, 'searchPlaceholder')}>⌕<span className="search-label">{ui(lang, 'searchLabel')}</span></Link></div></header>;
 }
 
 export default function SiteShell({ children }: { children: ReactNode }) {
@@ -515,8 +517,8 @@ export default function SiteShell({ children }: { children: ReactNode }) {
     <aside className={`tablet-rail${tabletExpanded ? ' expanded' : ''}`} role="complementary"><Brand /><button className="sidebar-toggle tablet-sidebar-toggle" type="button" aria-label={tabletExpanded ? 'Collapse sidebar' : 'Expand sidebar'} onClick={() => setTabletExpanded((current) => !current)}>{tabletExpanded ? '‹' : '›'}</button><Links compact lang={lang} /><div className="rail-bottom">{hydrated && !authUser && <Link className="nav-link" href="/login/" aria-current={path === '/login' ? 'page' : undefined}><span className="symbol" aria-hidden="true">↗</span><span className="nav-label">{ui(lang, 'signIn')}</span></Link>}<Link className="nav-link" href="/profile/" aria-current={path === '/profile' ? 'page' : undefined}><span className="symbol">○</span><span className="nav-label">{ui(lang, 'profile')}</span></Link></div></aside>
     {path !== '/' && <MobileHeader />}
     <div className="main" role="main">{path === '/' && <DiscoveryBar />}{children}</div>
-    <nav className="bottom-nav" aria-label="Main navigation" role="navigation"><div className="bottom-inner">{routeMeta.map((item) => <Link key={item.href} href={item.href} className="nav-link" aria-current={path === normalizePath(item.href) ? 'page' : undefined}><span className="symbol" aria-hidden="true">{item.icon}</span><span className="nav-label">{ui(lang, item.key)}</span></Link>)}</div></nav>
-    {modal && <div className="backdrop" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) setModal(false); }}><section className="dialog" role="dialog" aria-modal="true" aria-labelledby="preference-title"><div className="dialog-body"><button className="sheet-grip" onClick={() => setModal(false)} aria-label="Close preferences" /><span className="eyebrow">Personalized story setup</span><h2 id="preference-title">What stories should we recommend?</h2><p className="muted" style={{ margin: 0 }}>You can easily change this from your profile.</p><div className="options">{recommendations.map((item, index) => <button key={item.name} className="option" aria-pressed={preference === index} onClick={() => setPreference(index as StoryPreference)}><span className="avatar">{item.image ? <img src={item.image} alt="" width="54" height="54" /> : item.mark}</span><span className="option-copy"><small>{item.tag}</small>{item.name}</span>{preference === index && <span aria-hidden="true">✓</span>}</button>)}</div><div className="dialog-actions"><button className="primary" disabled={savingPref} onClick={async () => { setSavingPref(true); const latest = loadAiSettings(); await saveAiSettings({ ...latest, storyPreference: preference }); setSavingPref(false); setModal(false); sessionStorage.setItem('story-shelf-preference-set', 'true'); window.dispatchEvent(new CustomEvent('site-notice', { detail: `Story preference: ${STORY_PREFERENCE_LABELS[preference]}` })); }}>{savingPref ? 'Saving...' : 'Done'}</button></div></div></section></div>}
+    <nav className="bottom-nav" aria-label={ui(lang, 'mainNavigation')} role="navigation"><div className="bottom-inner">{routeMeta.map((item) => <Link key={item.href} href={item.href} className="nav-link" aria-current={path === normalizePath(item.href) ? 'page' : undefined}><span className="symbol" aria-hidden="true">{item.icon}</span><span className="nav-label">{ui(lang, item.key)}</span></Link>)}</div></nav>
+    {modal && <div className="backdrop" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) setModal(false); }}><section className="dialog" role="dialog" aria-modal="true" aria-labelledby="preference-title"><div className="dialog-body"><button className="sheet-grip" onClick={() => setModal(false)} aria-label={ui(lang, 'closePreferences')} /><span className="eyebrow">{ui(lang, 'personalizedStorySetup')}</span><h2 id="preference-title">{ui(lang, 'recommendationTitle')}</h2><p className="muted" style={{ margin: 0 }}>{ui(lang, 'recommendationHint')}</p><div className="options">{recommendations.map((item, index) => <button key={item.name} className="option" aria-pressed={preference === index} onClick={() => setPreference(index as StoryPreference)}><span className="avatar">{item.image ? <img src={item.image} alt="" width="54" height="54" /> : item.mark}</span><span className="option-copy"><small>{item.tag}</small>{item.name}</span>{preference === index && <span aria-hidden="true">✓</span>}</button>)}</div><div className="dialog-actions"><button className="primary" disabled={savingPref} onClick={async () => { setSavingPref(true); const latest = loadAiSettings(); await saveAiSettings({ ...latest, storyPreference: preference }); setSavingPref(false); setModal(false); sessionStorage.setItem('story-shelf-preference-set', 'true'); window.dispatchEvent(new CustomEvent('site-notice', { detail: `${ui(lang, 'preferenceSaved')}: ${STORY_PREFERENCE_LABELS[preference]}` })); }}>{savingPref ? ui(lang, 'saving') : ui(lang, 'done')}</button></div></div></section></div>}
     {previewStory && (() => {
       const previewDesc = localizeStoryDescription(previewStory.title, previewStory.description, lang);
       const chatHref = `/story-sessions/?title=${encodeURIComponent(previewStory.title)}&desc=${encodeURIComponent(previewDesc)}&image=${encodeURIComponent(previewStory.image)}`;
@@ -530,7 +532,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               className="story-preview-close"
-              aria-label="Close story preview"
+              aria-label={ui(lang, 'closeStoryPreview')}
               onClick={() => setPreviewStory(null)}
             >
               ×

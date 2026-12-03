@@ -21,6 +21,18 @@ export function resolveLanguage(code?: string): string {
       if (nav.startsWith('th')) return 'th';
       if (nav.startsWith('ar')) return 'ar';
       if (nav.startsWith('vi')) return 'vi';
+      if (nav.startsWith('pt')) return 'pt';
+      if (nav.startsWith('it')) return 'it';
+      if (nav.startsWith('ru')) return 'ru';
+      if (nav.startsWith('hi')) return 'hi';
+      if (nav.startsWith('ms')) return 'ms';
+      if (nav.startsWith('fil') || nav.startsWith('tl')) return 'fil';
+      if (nav.startsWith('tr')) return 'tr';
+      if (nav.startsWith('pl')) return 'pl';
+      if (nav.startsWith('nl')) return 'nl';
+      if (nav.startsWith('uk')) return 'uk';
+      if (nav.startsWith('fa')) return 'fa';
+      if (nav.startsWith('bn')) return 'bn';
     }
     return 'en';
   }
@@ -29,6 +41,17 @@ export function resolveLanguage(code?: string): string {
 
 export function isIndonesian(code?: string): boolean {
   return resolveLanguage(code) === 'id';
+}
+
+export function getSpeechRecognitionLocale(code?: string): string {
+  const language = resolveLanguage(code);
+  const locales: Record<string, string> = {
+    en: 'en-US', ko: 'ko-KR', ja: 'ja-JP', 'zh-Hans': 'zh-CN', 'zh-Hant': 'zh-TW',
+    es: 'es-ES', fr: 'fr-FR', de: 'de-DE', th: 'th-TH', id: 'id-ID', ar: 'ar-SA',
+    vi: 'vi-VN', pt: 'pt-BR', it: 'it-IT', ru: 'ru-RU', hi: 'hi-IN', ms: 'ms-MY',
+    fil: 'fil-PH', tr: 'tr-TR', pl: 'pl-PL', nl: 'nl-NL', uk: 'uk-UA', fa: 'fa-IR', bn: 'bn-IN',
+  };
+  return locales[language] || 'en-US';
 }
 
 export function readStoredLanguage(): string {
@@ -175,6 +198,66 @@ const UI_STRINGS = {
     deleteChat: 'Delete chat',
     confirmDeleteChat: 'Click again to confirm delete',
     signIn: 'Sign In',
+    searchLabel: 'Search',
+    searchSuggestions: 'Search suggestions',
+    mainNavigation: 'Main navigation',
+    storySections: 'Story sections',
+    accountProfile: 'Account profile',
+    personalizedStorySetup: 'Personalized story setup',
+    recommendationTitle: 'What stories should we recommend?',
+    recommendationHint: 'You can easily change this from your profile.',
+    closePreferences: 'Close preferences',
+    saving: 'Saving...',
+    done: 'Done',
+    preferenceSaved: 'Story preference saved',
+    featuredStories: 'Featured stories',
+    previousFeaturedStory: 'Previous featured story',
+    nextFeaturedStory: 'Next featured story',
+    footerNavigation: 'Footer navigation',
+    closeStoryPreview: 'Close story preview',
+    voiceUnsupported: 'Voice dictation is not supported in this browser.',
+    voicePermissionDenied: 'Microphone permission was denied.',
+    voiceFailed: 'Voice dictation could not start. Try again.',
+    messageDeleted: 'Deleted message and replies below',
+    branchCreated: 'Started branched chat from turn',
+    copiedMessage: 'Copied message text',
+    copyFailed: 'Unable to copy',
+    storyDetailsUpdated: 'Story details updated',
+    illustrationsOn: 'Scene illustrations ON',
+    illustrationsOff: 'Scene illustrations OFF',
+    adultAccessNeeded: 'Sign in and confirm 21+ access in Profile to use mature mode.',
+    reportStoryIssue: 'Report story issue',
+    reportReason: 'Reason',
+    reportDetailsOptional: 'Details (optional)',
+    reportPlaceholder: 'Tell us what happened...',
+    reportNotSent: 'This report was not sent. Contact support from Profile.',
+    reportCopyHint: 'This form does not send reports yet. Submit to copy details, then paste them into Profile support.',
+    reportCopied: 'Report details copied. Paste them into Profile support to send.',
+    reportCopyFailed: 'Report was not sent. Copy its details manually and contact support from Profile.',
+    reportStoryLabel: 'Story',
+    reportCategoryInaccurate: 'Inaccurate or out-of-character response',
+    reportCategoryBroken: 'Broken image or display bug',
+    reportCategorySafety: 'Policy / safety concern',
+    reportCategoryOther: 'Other feedback',
+    closeChatSearch: 'Close chat search',
+    closeStoryPanel: 'Close story panel',
+    emptyChatInbox: 'Empty chat inbox',
+    activeStoryChat: 'Active story chat',
+    backHome: 'Back to home',
+    showNavigationSidebar: 'Show navigation sidebar',
+    searchInChat: 'Search messages in chat',
+    previousMatch: 'Previous match',
+    nextMatch: 'Next match',
+    messageActions: 'Message actions',
+    enlargeScene: 'Click to enlarge scene',
+    viewIllustration: 'Click to view full illustration',
+    insertAsterisks: 'Insert action narration with asterisks',
+    toggleSceneImages: 'Toggle scene illustration generation',
+    stopVoice: 'Stop voice dictation',
+    voiceDictation: 'Voice dictation',
+    sendMessage: 'Send message',
+    storyControls: 'Story information and controls',
+    editStoryDetails: 'Edit story details',
     chatProfiles: 'Chat profiles',
     safeMode: 'Safe Mode',
     storyPreference: 'Story preference',
@@ -302,6 +385,66 @@ const UI_STRINGS = {
     deleteChat: 'Hapus chat',
     confirmDeleteChat: 'Klik sekali lagi untuk hapus permanen',
     signIn: 'Masuk',
+    searchLabel: 'Cari',
+    searchSuggestions: 'Saran pencarian',
+    mainNavigation: 'Navigasi utama',
+    storySections: 'Bagian cerita',
+    accountProfile: 'Profil akun',
+    personalizedStorySetup: 'Atur preferensi cerita',
+    recommendationTitle: 'Cerita seperti apa yang ingin kamu lihat?',
+    recommendationHint: 'Ubah preferensi ini kapan saja lewat Profil.',
+    closePreferences: 'Tutup preferensi',
+    saving: 'Menyimpan...',
+    done: 'Selesai',
+    preferenceSaved: 'Preferensi cerita tersimpan',
+    featuredStories: 'Cerita unggulan',
+    previousFeaturedStory: 'Cerita unggulan sebelumnya',
+    nextFeaturedStory: 'Cerita unggulan berikutnya',
+    footerNavigation: 'Navigasi footer',
+    closeStoryPreview: 'Tutup pratinjau cerita',
+    voiceUnsupported: 'Fitur dikte suara tidak didukung browser ini.',
+    voicePermissionDenied: 'Izin mikrofon ditolak.',
+    voiceFailed: 'Dikte suara gagal dimulai. Coba lagi.',
+    messageDeleted: 'Pesan dan balasan setelahnya dihapus',
+    branchCreated: 'Chat cabang dimulai dari giliran',
+    copiedMessage: 'Teks pesan disalin',
+    copyFailed: 'Teks gagal disalin',
+    storyDetailsUpdated: 'Detail cerita diperbarui',
+    illustrationsOn: 'Ilustrasi adegan aktif',
+    illustrationsOff: 'Ilustrasi adegan nonaktif',
+    adultAccessNeeded: 'Masuk dan konfirmasi usia 21+ di Profil sebelum memilih mode dewasa.',
+    reportStoryIssue: 'Laporkan masalah cerita',
+    reportReason: 'Alasan',
+    reportDetailsOptional: 'Detail (opsional)',
+    reportPlaceholder: 'Ceritakan masalah yang terjadi...',
+    reportNotSent: 'Laporan ini belum terkirim. Hubungi dukungan lewat Profil.',
+    reportCopyHint: 'Formulir ini belum mengirim laporan. Tekan tombol untuk menyalin detail, lalu tempel ke dukungan di Profil.',
+    reportCopied: 'Detail laporan disalin. Tempel ke dukungan di Profil untuk mengirimnya.',
+    reportCopyFailed: 'Laporan belum terkirim. Salin detail secara manual dan hubungi dukungan lewat Profil.',
+    reportStoryLabel: 'Cerita',
+    reportCategoryInaccurate: 'Balasan tidak akurat atau keluar karakter',
+    reportCategoryBroken: 'Gambar rusak atau masalah tampilan',
+    reportCategorySafety: 'Masalah kebijakan atau keamanan',
+    reportCategoryOther: 'Masukan lainnya',
+    closeChatSearch: 'Tutup pencarian chat',
+    closeStoryPanel: 'Tutup panel cerita',
+    emptyChatInbox: 'Kotak chat kosong',
+    activeStoryChat: 'Obrolan cerita aktif',
+    backHome: 'Kembali ke Beranda',
+    showNavigationSidebar: 'Tampilkan navigasi samping',
+    searchInChat: 'Cari pesan dalam chat',
+    previousMatch: 'Hasil sebelumnya',
+    nextMatch: 'Hasil berikutnya',
+    messageActions: 'Aksi pesan',
+    enlargeScene: 'Klik untuk memperbesar adegan',
+    viewIllustration: 'Klik untuk melihat ilustrasi penuh',
+    insertAsterisks: 'Sisipkan narasi aksi dengan tanda bintang',
+    toggleSceneImages: 'Atur pembuatan ilustrasi adegan',
+    stopVoice: 'Hentikan dikte suara',
+    voiceDictation: 'Dikte suara',
+    sendMessage: 'Kirim pesan',
+    storyControls: 'Informasi dan kontrol cerita',
+    editStoryDetails: 'Ubah detail cerita',
     chatProfiles: 'Profil chat',
     safeMode: 'Mode Aman',
     storyPreference: 'Preferensi cerita',

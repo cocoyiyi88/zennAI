@@ -611,3 +611,10 @@
     display: none;
   }
 }
+
+@media (max-width: 767px) {
+  .input,
+  .textarea {
+    font-size: 16px;
+  }
+}

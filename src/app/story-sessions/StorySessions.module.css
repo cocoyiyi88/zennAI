@@ -1472,6 +1472,7 @@
   .roomShell,
   .stage {
     height: calc(100vh - 52px);
+    height: calc(100dvh - 52px);
   }
   .floatingHeader {
     padding: 10px 14px;
@@ -1481,5 +1482,9 @@
   }
   .composerDock {
     padding: 4px 12px 68px;
+  }
+  .composerTextarea,
+  .fieldInput {
+    font-size: 16px;
   }
 }
