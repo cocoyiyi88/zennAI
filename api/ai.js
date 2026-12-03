@@ -1,5 +1,9 @@
 // Vercel Serverless Function — Staggered hedged multi-key Gemini rotation + OpenRouter fallback
 // Keys disimpan aman di env var GEMINI_API_KEYS / OPENROUTER_API_KEY, tidak terekspos ke browser
+import { createClient } from "@supabase/supabase-js";
+import aiGuard from "./aiGuard.cjs";
+
+const { isSameOrigin, validateAiPayload, takeRateLimitToken } = aiGuard;
 
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 const GEMINI_MODELS = ["gemini-3.1-flash-lite", "gemini-3-flash-preview", "gemini-2.5-flash"];
@@ -24,7 +28,11 @@ const ALLOWED_OPENROUTER_MODELS = (process.env.ALLOWED_MODELS ? process.env.ALLO
   "qwen/qwen3.8-max-prime",
 ]).map((m) => m.trim()).filter(Boolean);
 
-const MAX_CONTENT_CHARS = 12000;
+const rateLimitByIp = new Map();
+const AI_RATE_LIMIT = 20;
+const AI_RATE_WINDOW_MS = 60_000;
+const SUPABASE_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").trim();
+const SUPABASE_ANON_KEY = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "").trim();
 
 // Warm-instance cooldown for keys that timed out or returned 401/403/429
 const badKeyUntil = new Map();
@@ -147,6 +155,7 @@ async function fetchAbortable(url, options, externalSignal, timeoutMs = 8000) {
 
 async function callGemini(apiKey, model, finalMessages, externalSignal, timeoutMs = 8000, safe = true) {
   const url = `${GEMINI_BASE}/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  let shouldMarkKeyBad = false;
   try {
     const r = await fetchAbortable(
       url,
@@ -160,20 +169,27 @@ async function callGemini(apiKey, model, finalMessages, externalSignal, timeoutM
     );
     const text = await r.text();
     if (!r.ok) {
-      if (r.status === 401 || r.status === 403 || r.status === 429) {
-        markKeyBad(apiKey);
+      if (r.status === 401 || r.status === 403 || r.status === 429 || r.status >= 500) {
+        shouldMarkKeyBad = true;
       }
       throw new Error(`gemini ${r.status}: ${text.slice(0, 140)}`);
     }
     const j = JSON.parse(text);
-    const parts = j.candidates?.[0]?.content?.parts || [];
+    const candidate = j.candidates?.[0];
+    const parts = candidate?.content?.parts || [];
     const content = parts.map((p) => p.text || "").join("").trim();
     if (!content) {
+      const finishReason = candidate?.finishReason || j.promptFeedback?.blockReason || "";
+      if (finishReason === "SAFETY" || finishReason === "PROHIBITED_CONTENT" || finishReason === "BLOCKLIST" || finishReason === "RECITATION") {
+        throw new Error(`gemini safety filter blocked prompt (${finishReason})`);
+      }
       throw new Error("empty completion from gemini");
     }
     return content;
   } catch (err) {
-    if (!externalSignal?.aborted) {
+    const msg = err instanceof Error ? err.message : String(err);
+    const isCallerOrSafety = msg.includes("gemini 400:") || msg.includes("gemini safety filter");
+    if (!externalSignal?.aborted && !isCallerOrSafety && (shouldMarkKeyBad || msg.includes("timeout") || msg.includes("fetch"))) {
       markKeyBad(apiKey);
     }
     throw err;
@@ -340,7 +356,13 @@ async function raceHedgedGemini(geminiKeys, requestedModel, finalMessages, safe 
 }
 
 export default async function handler(req, res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
+  const origin = req.headers.origin || "";
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim();
+  if (!isSameOrigin(origin, host)) return res.status(403).json({ error: "cross-origin request rejected" });
+  if (origin) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+  }
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "content-type, authorization, apikey");
 
@@ -348,12 +370,43 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "method not allowed" });
 
   const { messages, safe = true, model } = req.body || {};
-  if (!Array.isArray(messages) || !messages.length) {
-    return res.status(400).json({ error: "messages required" });
+  const validation = validateAiPayload(req.body);
+  if (!validation.ok) return res.status(400).json({ error: validation.error });
+
+  const vercelFwdFor = String(req.headers["x-vercel-forwarded-for"] || "").split(",")[0].trim();
+  const forwardedFor = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  const clientIp = String(
+    vercelFwdFor || req.headers["x-real-ip"] || forwardedFor || req.socket?.remoteAddress || "unknown",
+  ).slice(0, 80);
+  if (!takeRateLimitToken(rateLimitByIp, clientIp, AI_RATE_LIMIT, AI_RATE_WINDOW_MS)) {
+    return res.status(429).json({ error: "rate limit exceeded; try again shortly" });
   }
 
-  if (!messages.every((m) => m && typeof m.content === "string" && m.content.length <= MAX_CONTENT_CHARS)) {
-    return res.status(400).json({ error: "message too long or invalid" });
+  let safeMode = safe !== false;
+  if (!safeMode) {
+    const authorization = String(req.headers.authorization || "");
+    const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
+    if (!token || !SUPABASE_URL || !SUPABASE_ANON_KEY) {
+      return res.status(403).json({ error: "sign in and confirm 21+ access first" });
+    }
+    try {
+      const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+        global: { headers: { Authorization: `Bearer ${token}` } },
+      });
+      const { data: authData, error: authError } = await supabase.auth.getUser(token);
+      if (authError || !authData.user) return res.status(403).json({ error: "valid sign-in required" });
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("age_verified_at")
+        .eq("id", authData.user.id)
+        .maybeSingle();
+      if (profileError || !profile?.age_verified_at) {
+        return res.status(403).json({ error: "confirm 21+ access in Profile first" });
+      }
+    } catch {
+      return res.status(503).json({ error: "adult access check unavailable" });
+    }
   }
 
   const geminiKeys = getShuffledGeminiKeys();
@@ -362,16 +415,22 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: "server AI key not configured" });
   }
 
-  const policy = safe
+  const policy = safeMode
     ? "SAFE MODE (AMAN / SFW) — jaga cerita tetap aman untuk semua umur; HINDARI konten seksual eksplisit, adegan vulgar, dan kekerasan sadis."
     : "MODE 21+ (DEWASA / EKSPLISIT) — cerita khusus pembaca dewasa (21+); narasi romantis, sensual, intens, dan adegan dewasa/eksplisit antar karakter fiktif dewasa diperbolehkan secara bebas sesuai arahan pemain.";
+
+  const sanitizeTail = (arr) =>
+    arr.slice(-8).map((m) => ({
+      role: m.role === "assistant" ? "assistant" : "user",
+      content: m.content,
+    }));
 
   let finalMessages = [];
   if (messages[0]?.role === "system") {
     const customSys = messages[0].content + "\n\nKebijakan konten: " + policy;
     finalMessages = [
       { role: "system", content: customSys },
-      ...messages.slice(1).slice(-8),
+      ...sanitizeTail(messages.slice(1)),
     ];
   } else {
     const defaultSys = `Kamu penutur AI RPG interaktif ala BagelChat. Lanjutkan narasi imersif orang kedua ("kamu"), 2-4 kalimat dengan dialog karakter jelas. Berikan 3 opsi aksi (A/B/C). Sertakan satu prompt gambar singkat (Inggris).
@@ -379,25 +438,20 @@ Kebijakan konten: ${policy}
 Balas HANYA JSON valid: {"reply":"<dialog & narasi>","suggestions":["<opsi A>","<opsi B>","<opsi C>"],"image":"<prompt gambar singkat>"}`;
     finalMessages = [
       { role: "system", content: defaultSys },
-      ...messages.slice(-8),
+      ...sanitizeTail(messages),
     ];
   }
 
   let lastError = "unknown error";
+  const requestedModel = typeof model === "string" ? model.trim() : "";
+  const preferOpenRouterFirst =
+    Boolean(openrouterKey) &&
+    Boolean(requestedModel) &&
+    !GEMINI_MODELS.includes(requestedModel) &&
+    ALLOWED_OPENROUTER_MODELS.includes(requestedModel);
 
-  // 1. Primary: staggered hedged Gemini race
-  if (geminiKeys.length > 0) {
-    try {
-      const winner = await raceHedgedGemini(geminiKeys, model, finalMessages, safe);
-      return res.status(200).json(winner);
-    } catch (e) {
-      lastError = e instanceof Error ? e.message : String(e);
-    }
-  }
-
-  // 2. Secondary fallback: parallel OpenRouter race across top 2 candidates
-  if (openrouterKey) {
-    const primaryOr = ALLOWED_OPENROUTER_MODELS.includes(model) ? model : OPENROUTER_FALLBACKS[0];
+  const tryOpenRouter = async () => {
+    const primaryOr = ALLOWED_OPENROUTER_MODELS.includes(requestedModel) ? requestedModel : OPENROUTER_FALLBACKS[0];
     const candidates = [primaryOr, ...OPENROUTER_FALLBACKS.filter((m) => m !== primaryOr)].slice(0, 2);
     const orController = new AbortController();
     try {
@@ -410,11 +464,38 @@ Balas HANYA JSON valid: {"reply":"<dialog & narasi>","suggestions":["<opsi A>","
         ),
       );
       orController.abort("winner");
-      return res.status(200).json(winner);
+      return winner;
     } catch (aggErr) {
       orController.abort("failed");
       const first = aggErr?.errors?.[0];
-      lastError = first instanceof Error ? first.message : String(aggErr);
+      throw first instanceof Error ? first : new Error(String(aggErr));
+    }
+  };
+
+  if (preferOpenRouterFirst) {
+    try {
+      return res.status(200).json(await tryOpenRouter());
+    } catch (e) {
+      lastError = e instanceof Error ? e.message : String(e);
+    }
+  }
+
+  // 1. Primary: staggered hedged Gemini race
+  if (geminiKeys.length > 0) {
+    try {
+      const winner = await raceHedgedGemini(geminiKeys, requestedModel, finalMessages, safeMode);
+      return res.status(200).json(winner);
+    } catch (e) {
+      lastError = e instanceof Error ? e.message : String(e);
+    }
+  }
+
+  // 2. Secondary fallback: parallel OpenRouter race across top 2 candidates
+  if (openrouterKey && !preferOpenRouterFirst) {
+    try {
+      return res.status(200).json(await tryOpenRouter());
+    } catch (e) {
+      lastError = e instanceof Error ? e.message : String(e);
     }
   }
 

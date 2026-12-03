@@ -25,9 +25,10 @@ import {
   type StoryContentMode,
   type StorySession,
 } from '../lib/storyEngine';
-import { ui, useAppLanguage } from '../lib/i18n';
+import { getSpeechRecognitionLocale, ui, useAppLanguage } from '../lib/i18n';
 import { isAppHydrated } from '../lib/clientHydration';
-import { AUTH_EVENT, getCurrentUser, loadCachedUser, type AuthUserSummary } from '../lib/supabaseClient';
+import { localizeStoryAsset } from '../components/storyAssetMap';
+import { AUTH_EVENT, getCurrentUser, hasVerifiedAdultAccess, loadCachedUser, type AuthUserSummary } from '../lib/supabaseClient';
 
 type ActiveModal =
   | null
@@ -39,15 +40,23 @@ type ActiveModal =
   | 'restartChat'
   | 'report';
 
+const REPORT_REASON_KEYS = {
+  inaccurate: 'reportCategoryInaccurate',
+  broken: 'reportCategoryBroken',
+  safety: 'reportCategorySafety',
+  other: 'reportCategoryOther',
+} as const;
+
 type SpeechRecognitionAlternativeLike = { transcript: string };
 type SpeechRecognitionResultLike = { 0: SpeechRecognitionAlternativeLike; isFinal: boolean };
 type SpeechRecognitionEventLike = { results: ArrayLike<SpeechRecognitionResultLike> };
+type SpeechRecognitionErrorEventLike = { error?: string };
 type SpeechRecognitionLike = {
   lang: string;
   interimResults: boolean;
   continuous: boolean;
   onresult: ((event: SpeechRecognitionEventLike) => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
   onend: (() => void) | null;
   start: () => void;
   stop: () => void;
@@ -124,6 +133,7 @@ export default function StorySessionsPage() {
   const [authUser, setAuthUser] = useState<AuthUserSummary | null>(() =>
     isAppHydrated() ? loadCachedUser() : null,
   );
+  const [adultVerified, setAdultVerified] = useState(false);
 
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [rightPanelOpen, setRightPanelOpen] = useState(() => getInitialRightPanelOpen());
@@ -156,19 +166,29 @@ export default function StorySessionsPage() {
   const [editPrompt, setEditPrompt] = useState('');
   const [editContentMode, setEditContentMode] = useState<StoryContentMode>('safe');
 
-  const openCreateStoryModal = (overrideSettings?: AiSettings) => {
-    const base = overrideSettings ?? loadAiSettings();
+  const openCreateStoryModal = () => {
     setCustomTitle('');
     setCustomSetting('');
     setCustomDesc('');
     setCustomCharacters([{ name: '', role: '', details: '' }]);
     setCustomPrompt('');
-    setCustomContentMode(base.safeMode ? 'safe' : 'mature21');
+    setCustomContentMode('safe');
     setActiveModal('createStory');
   };
 
+  const requestMatureMode = async (setMode: React.Dispatch<React.SetStateAction<StoryContentMode>>) => {
+    if (await hasVerifiedAdultAccess()) {
+      setMode('mature21');
+      return;
+    }
+    setMode('safe');
+    window.dispatchEvent(new CustomEvent('site-notice', {
+      detail: ui(lang, 'adultAccessNeeded'),
+    }));
+  };
+
   // Report modal state
-  const [reportReason, setReportReason] = useState('Inaccurate or out-of-character response');
+  const [reportReason, setReportReason] = useState<keyof typeof REPORT_REASON_KEYS>('inaccurate');
   const [reportNote, setReportNote] = useState('');
 
   const listEndRef = useRef<HTMLDivElement | null>(null);
@@ -253,8 +273,10 @@ export default function StorySessionsPage() {
     const idParam = params.get('id');
     const titleParam = params.get('title');
     const descParam = params.get('desc') || 'Interactive AI story world.';
+    const rawImageParam = params.get('image');
     const imageParam =
-      params.get('image') || pollinationsImageUrl(titleParam || 'dark webtoon fantasy cover', 640, 880);
+      (rawImageParam ? localizeStoryAsset(rawImageParam) : '') ||
+      pollinationsImageUrl(titleParam || 'dark webtoon fantasy cover', 640, 880);
     const creatorParam = params.get('creator');
 
     if (idParam) {
@@ -288,7 +310,7 @@ export default function StorySessionsPage() {
     }
 
     if (creatorParam === '1') {
-      openCreateStoryModal(loadedSettings);
+      openCreateStoryModal();
       window.history.replaceState({}, '', '/story-sessions/');
     }
 
@@ -318,6 +340,7 @@ export default function StorySessionsPage() {
     const refreshSettings = () => setSettings(loadAiSettings());
     const refreshAuth = () => {
       void getCurrentUser().then((u) => setAuthUser(u));
+      void hasVerifiedAdultAccess().then((ok) => setAdultVerified(ok));
     };
     const openSessionEvent = (event: Event) => {
       const sid = (event as CustomEvent<string>).detail;
@@ -434,7 +457,7 @@ export default function StorySessionsPage() {
     };
     setSessions(upsertSession(updated));
     setOpenMenuMsgId(null);
-    window.dispatchEvent(new CustomEvent('site-notice', { detail: 'Deleted message and replies below' }));
+    window.dispatchEvent(new CustomEvent('site-notice', { detail: ui(lang, 'messageDeleted') }));
   };
 
   const handleBranchFromMessage = (msgId: string) => {
@@ -455,7 +478,7 @@ export default function StorySessionsPage() {
     setSessions(upsertSession(branchSession));
     setActiveId(branchSession.id);
     setOpenMenuMsgId(null);
-    window.dispatchEvent(new CustomEvent('site-notice', { detail: `Started branched chat from turn ${branchSession.turns}` }));
+    window.dispatchEvent(new CustomEvent('site-notice', { detail: `${ui(lang, 'branchCreated')} ${branchSession.turns}` }));
   };
 
   const handleVoiceInput = () => {
@@ -471,13 +494,13 @@ export default function StorySessionsPage() {
     const SpeechRec = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!SpeechRec) {
       window.dispatchEvent(
-        new CustomEvent('site-notice', { detail: 'Voice dictation is not supported in this browser.' }),
+        new CustomEvent('site-notice', { detail: ui(lang, 'voiceUnsupported') }),
       );
       return;
     }
     try {
       const rec = new SpeechRec();
-      rec.lang = settings.language === 'id' ? 'id-ID' : 'en-US';
+      rec.lang = getSpeechRecognitionLocale(settings.language);
       rec.interimResults = false;
       rec.continuous = false;
       rec.onresult = (event: SpeechRecognitionEventLike) => {
@@ -491,13 +514,25 @@ export default function StorySessionsPage() {
           setInput((prev) => (prev ? `${prev.trim()} ${spoken}` : spoken));
         }
       };
-      rec.onerror = () => setListening(false);
-      rec.onend = () => setListening(false);
+      rec.onerror = (event) => {
+        setListening(false);
+        recognitionRef.current = null;
+        const message = event.error === 'not-allowed' || event.error === 'service-not-allowed'
+          ? ui(lang, 'voicePermissionDenied')
+          : ui(lang, 'voiceFailed');
+        window.dispatchEvent(new CustomEvent('site-notice', { detail: message }));
+      };
+      rec.onend = () => {
+        setListening(false);
+        recognitionRef.current = null;
+      };
       recognitionRef.current = rec;
       setListening(true);
       rec.start();
     } catch {
       setListening(false);
+      recognitionRef.current = null;
+      window.dispatchEvent(new CustomEvent('site-notice', { detail: ui(lang, 'voiceFailed') }));
     }
   };
 
@@ -509,9 +544,9 @@ export default function StorySessionsPage() {
         : [narration, ...dialogues.map((d) => `${d.speaker}: "${d.text}"`)].filter(Boolean).join('\n\n') || m.text;
     try {
       await navigator.clipboard.writeText(body);
-      window.dispatchEvent(new CustomEvent('site-notice', { detail: 'Copied message text' }));
+      window.dispatchEvent(new CustomEvent('site-notice', { detail: ui(lang, 'copiedMessage') }));
     } catch {
-      window.dispatchEvent(new CustomEvent('site-notice', { detail: 'Unable to copy' }));
+      window.dispatchEvent(new CustomEvent('site-notice', { detail: ui(lang, 'copyFailed') }));
     }
     setOpenMenuMsgId(null);
   };
@@ -563,6 +598,11 @@ export default function StorySessionsPage() {
     const setting = customSetting.trim();
     const desc = customDesc.trim() || setting || 'Cerita interaktif kustom buatanmu.';
     if (!title || busy) return;
+    const adultAllowed = customContentMode !== 'mature21' || await hasVerifiedAdultAccess();
+    if (!adultAllowed) {
+      setCustomContentMode('safe');
+      window.dispatchEvent(new CustomEvent('site-notice', { detail: ui(lang, 'adultAccessNeeded') }));
+    }
 
     const cleanedCharacters = customCharacters
       .map((c) => ({
@@ -589,7 +629,7 @@ export default function StorySessionsPage() {
       storySetting: setting || undefined,
       characters: cleanedCharacters.length > 0 ? cleanedCharacters : undefined,
       customPrompt: customPrompt.trim() || undefined,
-      contentMode: customContentMode,
+      contentMode: adultAllowed ? customContentMode : 'safe',
       messages: [],
       turns: 0,
       affection: 15,
@@ -623,9 +663,14 @@ export default function StorySessionsPage() {
     await runTurn(resetSession, getOpeningPrompt(resetSession.title, settings.language), false, settings);
   };
 
-  const handleSaveEdit = (e: React.FormEvent) => {
+  const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeSession) return;
+    const adultAllowed = editContentMode !== 'mature21' || await hasVerifiedAdultAccess();
+    if (!adultAllowed) {
+      setEditContentMode('safe');
+      window.dispatchEvent(new CustomEvent('site-notice', { detail: ui(lang, 'adultAccessNeeded') }));
+    }
     const nextTitle = editTitle.trim() || activeSession.title;
     const nextDesc = editDesc.trim() || activeSession.description;
     const updated: StorySession = {
@@ -634,12 +679,12 @@ export default function StorySessionsPage() {
       description: nextDesc,
       storySetting: editSetting.trim() || undefined,
       customPrompt: editPrompt.trim() || undefined,
-      contentMode: editContentMode,
+      contentMode: adultAllowed ? editContentMode : 'safe',
       updatedAt: Date.now(),
     };
     setSessions(upsertSession(updated));
     setActiveModal(null);
-    window.dispatchEvent(new CustomEvent('site-notice', { detail: 'Story details updated' }));
+    window.dispatchEvent(new CustomEvent('site-notice', { detail: ui(lang, 'storyDetailsUpdated') }));
   };
 
   const handleUpdateDisplay = (patch: Partial<AiSettings['chatDisplay']>) => {
@@ -660,7 +705,7 @@ export default function StorySessionsPage() {
     void saveAiSettings(next);
     window.dispatchEvent(
       new CustomEvent('site-notice', {
-        detail: next.imageGen ? 'Scene illustrations ON' : 'Scene illustrations OFF',
+        detail: next.imageGen ? ui(lang, 'illustrationsOn') : ui(lang, 'illustrationsOff'),
       }),
     );
   };
@@ -803,7 +848,7 @@ export default function StorySessionsPage() {
           </div>
           <main className="center" role="main">
             <section className="empty">
-              <svg className="empty-art" width="48" height="40" viewBox="0 0 48 40" fill="none" role="img" aria-label="Empty chat inbox">
+              <svg className="empty-art" width="48" height="40" viewBox="0 0 48 40" fill="none" role="img" aria-label={ui(lang, 'emptyChatInbox')}>
                 <path d="M8 5h32l7 13v18H1V18L8 5Z" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" />
                 <path d="m2 18 10 1 4 6h16l4-6 10-1" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" />
               </svg>
@@ -828,7 +873,7 @@ export default function StorySessionsPage() {
         activeSession && (
           <div className={`${styles.roomShell} ${!rightPanelOpen ? styles.roomShellCollapsed : ''}`}>
             {/* Center Chat Stage */}
-            <section className={styles.stage} aria-label="Active story chat">
+            <section className={styles.stage} aria-label={ui(lang, 'activeStoryChat')}>
               {cd.backgroundEffect && ambientBackdropUrl && (
                 <div className={styles.ambientLayer} aria-hidden="true">
                   <img className={styles.ambientImg} src={ambientBackdropUrl} alt="" />
@@ -839,15 +884,15 @@ export default function StorySessionsPage() {
               {/* Floating Top Header Pill */}
               <header className={styles.floatingHeader}>
                 <div className={styles.headerLeft}>
-                  <Link href="/" className={styles.backCircle} aria-label="Back to home">
+                  <Link href="/" className={styles.backCircle} aria-label={ui(lang, 'backHome')}>
                     ‹
                   </Link>
                   {leftRailHidden && (
                     <button
                       type="button"
                       className={styles.headerIconBtn}
-                      aria-label="Show navigation sidebar"
-                      title="Show navigation sidebar"
+                      aria-label={ui(lang, 'showNavigationSidebar')}
+                      title={ui(lang, 'showNavigationSidebar')}
                       onClick={() => window.dispatchEvent(new CustomEvent('zenn-toggle-left-rail'))}
                     >
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -873,8 +918,8 @@ export default function StorySessionsPage() {
                   <button
                     type="button"
                     className={`${styles.headerIconBtn} ${chatSearchOpen ? styles.headerIconBtnActive : ''}`}
-                    aria-label="Search messages in chat"
-                    title="Search in chat"
+                    aria-label={ui(lang, 'searchInChat')}
+                    title={ui(lang, 'searchInChat')}
                     onClick={() => {
                       setChatSearchOpen((prev) => {
                         const next = !prev;
@@ -931,7 +976,7 @@ export default function StorySessionsPage() {
                         <button
                           type="button"
                           className={styles.searchNavBtn}
-                          aria-label="Previous match"
+                          aria-label={ui(lang, 'previousMatch')}
                           disabled={searchMatches.length === 0}
                           onClick={() => jumpToMatch(activeMatchIdx - 1)}
                         >
@@ -940,7 +985,7 @@ export default function StorySessionsPage() {
                         <button
                           type="button"
                           className={styles.searchNavBtn}
-                          aria-label="Next match"
+                          aria-label={ui(lang, 'nextMatch')}
                           disabled={searchMatches.length === 0}
                           onClick={() => jumpToMatch(activeMatchIdx + 1)}
                         >
@@ -951,7 +996,7 @@ export default function StorySessionsPage() {
                     <button
                       type="button"
                       className={styles.chatSearchClose}
-                      aria-label="Close chat search"
+                      aria-label={ui(lang, 'closeChatSearch')}
                       onClick={() => {
                         setChatSearchOpen(false);
                         setChatSearchQuery('');
@@ -1011,7 +1056,7 @@ export default function StorySessionsPage() {
                             <button
                               type="button"
                               className={styles.msgMenuBtn}
-                              aria-label="Message actions"
+                              aria-label={ui(lang, 'messageActions')}
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setOpenMenuMsgId(openMenuMsgId === m.id ? null : m.id);
@@ -1047,7 +1092,7 @@ export default function StorySessionsPage() {
                                   className={styles.sceneImgBtn}
                                   style={{ maxWidth: sceneMaxWidth }}
                                   onClick={() => setLightboxUrl(m.imageUrl!)}
-                                  title="Click to enlarge scene"
+                                  title={ui(lang, 'enlargeScene')}
                                 >
                                   <img
                                     className={styles.sceneImg}
@@ -1096,7 +1141,7 @@ export default function StorySessionsPage() {
                             <button
                               type="button"
                               className={styles.msgMenuBtn}
-                              aria-label="Message actions"
+                              aria-label={ui(lang, 'messageActions')}
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setOpenMenuMsgId(openMenuMsgId === m.id ? null : m.id);
@@ -1133,7 +1178,7 @@ export default function StorySessionsPage() {
                               className={styles.sceneImgBtn}
                               style={{ maxWidth: sceneMaxWidth }}
                               onClick={() => setLightboxUrl(m.imageUrl!)}
-                              title="Click to view full illustration"
+                              title={ui(lang, 'viewIllustration')}
                             >
                               <img
                                 className={styles.sceneImg}
@@ -1187,7 +1232,7 @@ export default function StorySessionsPage() {
                           <button
                             type="button"
                             className={styles.msgMenuBtn}
-                            aria-label="Message actions"
+                            aria-label={ui(lang, 'messageActions')}
                             onClick={(e) => {
                               e.stopPropagation();
                               setOpenMenuMsgId(openMenuMsgId === m.id ? null : m.id);
@@ -1260,7 +1305,12 @@ export default function StorySessionsPage() {
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.shiftKey) {
+                      if (
+                        e.key === 'Enter' &&
+                        !e.shiftKey &&
+                        !e.nativeEvent.isComposing &&
+                        e.nativeEvent.keyCode !== 229
+                      ) {
                         e.preventDefault();
                         void handleSend();
                       }
@@ -1286,8 +1336,8 @@ export default function StorySessionsPage() {
                         type="button"
                         className={styles.toolCircleBtn}
                         onClick={handleInsertActionAsterisks}
-                        title="Insert action narration (*...*)"
-                        aria-label="Insert action narration asterisks"
+                        title={ui(lang, 'insertAsterisks')}
+                        aria-label={ui(lang, 'insertAsterisks')}
                       >
                         *
                       </button>
@@ -1295,8 +1345,8 @@ export default function StorySessionsPage() {
                         type="button"
                         className={`${styles.toolCircleBtn} ${settings.imageGen ? styles.toolCircleActive : ''}`}
                         onClick={toggleImageGen}
-                        title={settings.imageGen ? 'Scene images ON (click to disable)' : 'Scene images OFF (click to enable)'}
-                        aria-label="Toggle scene illustration generation"
+                        title={settings.imageGen ? ui(lang, 'illustrationsOn') : ui(lang, 'illustrationsOff')}
+                        aria-label={ui(lang, 'toggleSceneImages')}
                       >
                         🖼
                       </button>
@@ -1306,8 +1356,8 @@ export default function StorySessionsPage() {
                         type="button"
                         className={`${styles.toolCircleBtn} ${listening ? styles.toolCircleListening : ''}`}
                         onClick={handleVoiceInput}
-                        title={listening ? 'Stop voice dictation' : 'Voice dictation'}
-                        aria-label="Voice dictation"
+                        title={listening ? ui(lang, 'stopVoice') : ui(lang, 'voiceDictation') }
+                        aria-label={ui(lang, 'voiceDictation')}
                       >
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                           <rect x="9" y="2" width="6" height="12" rx="3" />
@@ -1319,7 +1369,7 @@ export default function StorySessionsPage() {
                         type="submit"
                         className={styles.sendBtn}
                         disabled={busy || !input.trim()}
-                        aria-label="Send message"
+                        aria-label={ui(lang, 'sendMessage')}
                       >
                         »
                       </button>
@@ -1337,7 +1387,7 @@ export default function StorySessionsPage() {
             {/* Right Story Info & Settings Sidebar */}
             <aside
               className={`${styles.rightSidebar} ${rightPanelOpen ? styles.rightSidebarOpen : ''}`}
-              aria-label="Story information and controls"
+              aria-label={ui(lang, 'storyControls')}
             >
               <div className={styles.sidebarStoryHead}>
                 <img className={styles.sidebarCoverThumb} src={activeSession.coverImage} alt="" />
@@ -1347,7 +1397,7 @@ export default function StorySessionsPage() {
                 <button
                   type="button"
                   className={styles.editTitleBtn}
-                  aria-label="Edit story details"
+                  aria-label={ui(lang, 'editStoryDetails')}
                   onClick={() => {
                     setEditTitle(activeSession.title);
                     setEditDesc(activeSession.description);
@@ -1360,8 +1410,8 @@ export default function StorySessionsPage() {
                 <button
                   type="button"
                   className={styles.editTitleBtn}
-                  aria-label="Close story panel"
-                  title="Hide story panel"
+                  aria-label={ui(lang, 'closeStoryPanel')}
+                  title={ui(lang, 'closeStoryPanel')}
                   onClick={() => toggleRightPanel(false)}
                 >
                   ×
@@ -1553,8 +1603,8 @@ export default function StorySessionsPage() {
               <div style={{ display: 'grid', gap: 6 }}>
                 <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
                   <strong style={{ fontSize: 16 }}>{activeSession.title}</strong>
-                  <span className={isSessionSafeMode(activeSession, settings) ? styles.modeBadgeSafe : styles.modeBadgeMature}>
-                    {isSessionSafeMode(activeSession, settings) ? 'Safe Mode' : '21+'}
+                  <span className={(isSessionSafeMode(activeSession, settings) || !adultVerified) ? styles.modeBadgeSafe : styles.modeBadgeMature}>
+                    {(isSessionSafeMode(activeSession, settings) || !adultVerified) ? 'Safe Mode' : '21+'}
                   </span>
                 </div>
                 <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.5 }}>{activeSession.description}</p>
@@ -1610,7 +1660,7 @@ export default function StorySessionsPage() {
                   setEditSetting(activeSession.storySetting || '');
                   setEditDesc(activeSession.description);
                   setEditPrompt(activeSession.customPrompt || '');
-                  setEditContentMode(isSessionSafeMode(activeSession, settings) ? 'safe' : 'mature21');
+                  setEditContentMode((isSessionSafeMode(activeSession, settings) || !adultVerified) ? 'safe' : 'mature21');
                   setActiveModal('edit');
                 }}
               >
@@ -1703,7 +1753,7 @@ export default function StorySessionsPage() {
                   role="radio"
                   aria-checked={editContentMode === 'mature21'}
                   className={`${styles.contentModeCard} ${editContentMode === 'mature21' ? styles.contentModeCardMatureActive : ''}`}
-                  onClick={() => setEditContentMode('mature21')}
+                  onClick={() => void requestMatureMode(setEditContentMode)}
                 >
                   <div className={styles.contentModeTop}>
                     <span className={`${styles.checkBoxIcon} ${editContentMode === 'mature21' ? styles.checkBoxCheckedMature : ''}`} aria-hidden="true">
@@ -2010,7 +2060,7 @@ export default function StorySessionsPage() {
                     role="radio"
                     aria-checked={customContentMode === 'mature21'}
                     className={`${styles.contentModeCard} ${customContentMode === 'mature21' ? styles.contentModeCardMatureActive : ''}`}
-                    onClick={() => setCustomContentMode('mature21')}
+                    onClick={() => void requestMatureMode(setCustomContentMode)}
                   >
                     <div className={styles.contentModeTop}>
                       <span
@@ -2086,52 +2136,61 @@ export default function StorySessionsPage() {
         >
           <form
             className={styles.modalCard}
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
-              setActiveModal(null);
-              setReportNote('');
-              window.dispatchEvent(
-                new CustomEvent('site-notice', { detail: `Report submitted for "${activeSession.title}". Thank you.` }),
-              );
+              const reportText = [
+                `${ui(lang, 'reportStoryLabel')}: ${activeSession.title}`,
+                `${ui(lang, 'reportReason')}: ${ui(lang, REPORT_REASON_KEYS[reportReason])}`,
+                reportNote.trim(),
+              ].filter(Boolean).join('\n');
+              try {
+                await navigator.clipboard.writeText(reportText);
+                setActiveModal(null);
+                setReportNote('');
+                window.dispatchEvent(new CustomEvent('site-notice', { detail: ui(lang, 'reportCopied') }));
+              } catch {
+                window.dispatchEvent(new CustomEvent('site-notice', { detail: ui(lang, 'reportCopyFailed') }));
+              }
             }}
           >
             <div className={styles.modalHead}>
-              <h2>Report story issue</h2>
+              <h2>{ui(lang, 'reportStoryIssue')}</h2>
               <button type="button" className={styles.modalClose} onClick={() => setActiveModal(null)}>
                 ×
               </button>
             </div>
+            <p className="muted" style={{ margin: '0 0 12px', fontSize: 12.5 }}>{ui(lang, 'reportCopyHint')}</p>
             <div className={styles.field}>
-              <label htmlFor="report-reason">Reason</label>
+              <label htmlFor="report-reason">{ui(lang, 'reportReason')}</label>
               <select
                 id="report-reason"
                 className={styles.fieldInput}
                 value={reportReason}
-                onChange={(e) => setReportReason(e.target.value)}
+                onChange={(e) => setReportReason(e.target.value as keyof typeof REPORT_REASON_KEYS)}
               >
-                <option>Inaccurate or out-of-character response</option>
-                <option>Broken image or display bug</option>
-                <option>Policy / safety concern</option>
-                <option>Other feedback</option>
+                <option value="inaccurate">{ui(lang, 'reportCategoryInaccurate')}</option>
+                <option value="broken">{ui(lang, 'reportCategoryBroken')}</option>
+                <option value="safety">{ui(lang, 'reportCategorySafety')}</option>
+                <option value="other">{ui(lang, 'reportCategoryOther')}</option>
               </select>
             </div>
             <div className={styles.field}>
-              <label htmlFor="report-note">Details (optional)</label>
+              <label htmlFor="report-note">{ui(lang, 'reportDetailsOptional')}</label>
               <textarea
                 id="report-note"
                 className={styles.fieldInput}
                 rows={3}
-                placeholder="Tell us what happened..."
+                placeholder={ui(lang, 'reportPlaceholder')}
                 value={reportNote}
                 onChange={(e) => setReportNote(e.target.value)}
               />
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
               <button type="button" className={styles.btnGhost} onClick={() => setActiveModal(null)}>
-                Cancel
+                {ui(lang, 'cancel')}
               </button>
               <button type="submit" className={styles.btnPrimary}>
-                Submit report
+                {ui(lang, 'copyText')}
               </button>
             </div>
           </form>

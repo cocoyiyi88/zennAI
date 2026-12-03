@@ -1,4 +1,6 @@
 import { isIndonesian, resolveLanguage } from './i18n';
+import { localizeStoryAsset } from '../components/storyAssetMap';
+import { getSupabaseClient, hasVerifiedAdultAccess } from './supabaseClient';
 
 export type StoryPreference = 0 | 1 | 2;
 
@@ -162,6 +164,7 @@ export function isSessionSafeMode(session: StorySession, settings: AiSettings): 
 
 const SETTINGS_KEY = 'zenn_ai_settings_v2';
 const SESSIONS_KEY = 'zenn_bagel_sessions_v2';
+const MAX_AI_MESSAGE_CHARS = 12000;
 export const SESSIONS_EVENT = 'zenn-sessions-updated';
 export const SETTINGS_EVENT = 'zenn-settings-updated';
 
@@ -267,7 +270,17 @@ export function loadSessions(): StorySession[] {
     const raw = localStorage.getItem(SESSIONS_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as StorySession[]) : [];
+    if (!Array.isArray(parsed)) return [];
+    return (parsed as StorySession[]).map((session) => ({
+      ...session,
+      coverImage: localizeStoryAsset(session.coverImage || ''),
+      messages: Array.isArray(session.messages)
+        ? session.messages.map((message) => ({
+            ...message,
+            imageUrl: message.imageUrl ? localizeStoryAsset(message.imageUrl) : undefined,
+          }))
+        : [],
+    }));
   } catch {
     return [];
   }
@@ -451,9 +464,9 @@ function formatCharactersPrompt(characters?: StoryCharacterSpec[]): string {
     .join('\n');
 }
 
-function buildSystemPrompt(session: StorySession, settings: AiSettings): string {
+function buildSystemPrompt(session: StorySession, settings: AiSettings, safeOverride?: boolean): string {
   const effectiveLang = resolveLanguage(settings.language);
-  const effectiveSafe = isSessionSafeMode(session, settings);
+  const effectiveSafe = safeOverride ?? isSessionSafeMode(session, settings);
   const policy = effectiveSafe
     ? 'SAFE MODE (AMAN / SFW): jaga cerita tetap aman untuk semua umur, HINDARI konten seksual eksplisit, ketelanjangan, atau kekerasan sadis.'
     : 'MODE 21+ (DEWASA / EKSPLISIT): cerita khusus pembaca dewasa (21+); narasi romantis, sensual, intens, dan adegan dewasa/eksplisit antar karakter fiktif dewasa diperbolehkan secara bebas sesuai arahan pemain.';
@@ -627,8 +640,10 @@ export async function generateStoryTurn(params: {
   isFallback: boolean;
 }> {
   const { session, userInput, settings } = params;
-  const effectiveSafe = isSessionSafeMode(session, settings);
-  const sysPrompt = buildSystemPrompt(session, settings);
+  const requestedSafe = isSessionSafeMode(session, settings);
+  const hasAdultAccess = requestedSafe ? false : await hasVerifiedAdultAccess();
+  const effectiveSafe = requestedSafe || !hasAdultAccess;
+  const sysPrompt = buildSystemPrompt(session, settings, effectiveSafe);
   const effectiveLang = resolveLanguage(settings.language);
   const langReminder =
     effectiveLang === 'id'
@@ -646,6 +661,20 @@ export async function generateStoryTurn(params: {
     ...history,
     { role: 'user', content: langReminder },
   ];
+
+  if (messages.some((message) => message.content.length > MAX_AI_MESSAGE_CHARS)) {
+    const fallback = buildFallbackTurn(
+      session,
+      userInput,
+      settings.language,
+      'Detail cerita terlalu panjang untuk satu permintaan AI. Ringkas latar, aturan dunia, atau profil tokoh.',
+    );
+    return {
+      ...fallback,
+      imageUrl: settings.imageGen ? pollinationsImageUrl(fallback.imagePrompt) : undefined,
+      modelUsed: 'local-fallback',
+    };
+  }
 
   let rawContent = '';
   let modelUsed = settings.model;
@@ -676,9 +705,13 @@ export async function generateStoryTurn(params: {
       rawContent = data.choices?.[0]?.message?.content || '';
       if (data.model) modelUsed = data.model;
     } else {
+      const sessionData = effectiveSafe ? null : (await getSupabaseClient()?.auth.getSession())?.data.session;
       const res = await fetch('/api/ai', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(sessionData?.access_token ? { Authorization: `Bearer ${sessionData.access_token}` } : {}),
+        },
         body: JSON.stringify({
           messages,
           safe: effectiveSafe,

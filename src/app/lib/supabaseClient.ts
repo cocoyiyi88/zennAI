@@ -77,6 +77,37 @@ export function getSupabaseClient(): SupabaseClient | null {
   return cachedClient;
 }
 
+export async function hasVerifiedAdultAccess(): Promise<boolean> {
+  const client = getSupabaseClient();
+  if (!client) return false;
+  try {
+    const { data: sessionData } = await client.auth.getSession();
+    const userId = sessionData.session?.user?.id;
+    if (!userId) return false;
+    const { data, error } = await client
+      .from('profiles')
+      .select('age_verified_at')
+      .eq('id', userId)
+      .maybeSingle();
+    return !error && Boolean(data?.age_verified_at);
+  } catch {
+    return false;
+  }
+}
+
+export async function confirmAdultAccess(): Promise<{ error: string | null }> {
+  const client = getSupabaseClient();
+  if (!client) return { error: 'Supabase belum dikonfigurasi.' };
+  try {
+    const { data, error } = await client.rpc('confirm_adult_access');
+    if (error) return { error: error.message };
+    if (!data) return { error: 'Konfirmasi usia tidak berhasil disimpan.' };
+    return { error: null };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : 'Konfirmasi usia gagal.' };
+  }
+}
+
 export function toUserSummary(user: User | null): AuthUserSummary | null {
   if (!user) return null;
   const meta = (user.user_metadata || {}) as Record<string, unknown>;

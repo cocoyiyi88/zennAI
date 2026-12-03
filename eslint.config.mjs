@@ -1,3 +1,15 @@
-// Re-export the project eslint config that lives in src/app/,
-// because eslint resolves config from the package root (app/).
-export { default } from "./src/app/eslint.config.mjs";
+import coreWebVitals from "eslint-config-next/core-web-vitals";
+import typescript from "eslint-config-next/typescript";
+
+const config = [
+  { ignores: [".next/**", "out/**", "node_modules/**", "api/aiGuard.cjs", "api/aiGuard.test.cjs"] },
+  ...coreWebVitals,
+  ...typescript,
+  {
+    rules: {
+      "@next/next/no-img-element": "off",
+    },
+  },
+];
+
+export default config;

@@ -19,6 +19,7 @@ import {
 } from './lib/storyEngine';
 import { localizeStoryDescription, ui, useAppLanguage } from './lib/i18n';
 import { isAppHydrated } from './lib/clientHydration';
+import { AUTH_EVENT, hasVerifiedAdultAccess } from './lib/supabaseClient';
 import styles from './HomePage.module.css';
 
 export default function HomePage() {
@@ -28,9 +29,12 @@ export default function HomePage() {
   const [safeMode, setSafeMode] = useState(() =>
     isAppHydrated() ? loadAiSettings().safeMode : DEFAULT_AI_SETTINGS.safeMode,
   );
+  const [adultVerified, setAdultVerified] = useState(false);
   const [storyPreference, setStoryPreference] = useState<StoryPreference>(() =>
     isAppHydrated() ? loadAiSettings().storyPreference : DEFAULT_AI_SETTINGS.storyPreference,
   );
+
+  const effectiveSafeMode = safeMode || !adultVerified;
 
   const activeSlides = getFilteredHeroSlides(storyPreference);
   const totalHeroes = activeSlides.length;
@@ -42,9 +46,17 @@ export default function HomePage() {
       setSafeMode(s.safeMode);
       setStoryPreference(s.storyPreference);
     };
+    const syncAdult = () => {
+      void hasVerifiedAdultAccess().then((ok) => setAdultVerified(ok));
+    };
     syncSettings();
+    syncAdult();
     window.addEventListener(SETTINGS_EVENT, syncSettings);
-    return () => window.removeEventListener(SETTINGS_EVENT, syncSettings);
+    window.addEventListener(AUTH_EVENT, syncAdult);
+    return () => {
+      window.removeEventListener(SETTINGS_EVENT, syncSettings);
+      window.removeEventListener(AUTH_EVENT, syncAdult);
+    };
   }, []);
 
   useEffect(() => {
@@ -70,26 +82,49 @@ export default function HomePage() {
   const currentHeroDesc = localizeStoryDescription(currentSlide.title, currentSlide.description, lang);
   const startHref = `/story-sessions/?title=${encodeURIComponent(currentSlide.title)}&desc=${encodeURIComponent(currentHeroDesc)}&image=${encodeURIComponent(currentSlide.image)}`;
 
-  const toggleSafeMode = () => {
+  const toggleSafeMode = async () => {
     const latest = loadAiSettings();
-    const nextVal = !latest.safeMode;
-    saveAiSettings({ ...latest, safeMode: nextVal });
-    setSafeMode(nextVal);
+    if (effectiveSafeMode) {
+      const verified = await hasVerifiedAdultAccess();
+      setAdultVerified(verified);
+      if (!verified) {
+        if (!latest.safeMode) {
+          void saveAiSettings({ ...latest, safeMode: true });
+          setSafeMode(true);
+        }
+        window.dispatchEvent(
+          new CustomEvent('site-notice', {
+            detail: ui(lang, 'adultAccessNeeded'),
+          }),
+        );
+        return;
+      }
+      await saveAiSettings({ ...latest, safeMode: false });
+      setSafeMode(false);
+      window.dispatchEvent(
+        new CustomEvent('site-notice', {
+          detail: ui(lang, 'safeOff'),
+        }),
+      );
+      return;
+    }
+    await saveAiSettings({ ...latest, safeMode: true });
+    setSafeMode(true);
     window.dispatchEvent(
       new CustomEvent('site-notice', {
-        detail: nextVal ? 'Safe Mode is currently ON.' : 'Safe Mode OFF (21+ mode active).',
+        detail: ui(lang, 'safeOn'),
       }),
     );
   };
 
   return (
     <>
-      <section className="hero-wrap" aria-label="Featured stories">
+      <section className="hero-wrap" aria-label={ui(lang, 'featuredStories')}>
         <div className="hero-carousel">
           <button
             type="button"
             className="hero-side hero-side-left"
-            aria-label={`Previous featured story: ${prevSlide.title}`}
+            aria-label={`${ui(lang, 'previousFeaturedStory')}: ${prevSlide.title}`}
             onClick={goPrev}
           >
             <img src={prevSlide.image} alt="" width="1080" height="463" />
@@ -124,7 +159,7 @@ export default function HomePage() {
             <div className="count">
               <button
                 type="button"
-                aria-label="Previous featured story"
+                aria-label={ui(lang, 'previousFeaturedStory')}
                 className="hero-step"
                 onClick={goPrev}
               >
@@ -141,7 +176,7 @@ export default function HomePage() {
               </button>
               <button
                 type="button"
-                aria-label="Next featured story"
+                aria-label={ui(lang, 'nextFeaturedStory')}
                 className="hero-step"
                 onClick={goNext}
               >
@@ -153,7 +188,7 @@ export default function HomePage() {
           <button
             type="button"
             className="hero-side hero-side-right"
-            aria-label={`Next featured story: ${nextSlide.title}`}
+            aria-label={`${ui(lang, 'nextFeaturedStory')}: ${nextSlide.title}`}
             onClick={goNext}
           >
             <img src={nextSlide.image} alt="" width="1080" height="463" />
@@ -187,11 +222,11 @@ export default function HomePage() {
               type="button"
               className="safe"
               style={{ flex: '1 1 280px', marginTop: 0, textAlign: 'left' }}
-              onClick={toggleSafeMode}
-              aria-pressed={safeMode}
+              onClick={() => void toggleSafeMode()}
+              aria-pressed={effectiveSafeMode}
             >
               <span aria-hidden="true">♧</span>
-              <strong>{safeMode ? ui(lang, 'safeOn') : ui(lang, 'safeOff')}</strong>
+              <strong>{effectiveSafeMode ? ui(lang, 'safeOn') : ui(lang, 'safeOff')}</strong>
               <span className={styles.safeArrow} aria-hidden="true">{ui(lang, 'change')} ›</span>
             </button>
             <button
@@ -218,7 +253,7 @@ export default function HomePage() {
           ))}
 
           <footer className={styles.homeFooter} role="contentinfo">
-            <nav className={styles.footerLinks} aria-label="Footer navigation">
+            <nav className={styles.footerLinks} aria-label={ui(lang, 'footerNavigation')}>
               <Link href="/discovery/AgD2Y4wXAQr7Cw">{ui(lang, 'rankings')}</Link>
               <Link href="/store/">{ui(lang, 'store')}</Link>
               <Link href="/story-sessions/">{ui(lang, 'chat')}</Link>

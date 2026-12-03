@@ -13,6 +13,7 @@ import {
   toUserSummary,
   type AuthUserSummary,
 } from './supabaseClient';
+import { localizeStoryAsset } from '../components/storyAssetMap';
 
 type ProfileRow = {
   persona_name?: string | null;
@@ -32,6 +33,10 @@ type StorySessionRow = {
   description?: string | null;
   cover_image?: string | null;
   custom_prompt?: string | null;
+  story_setting?: string | null;
+  characters?: unknown;
+  content_mode?: 'safe' | 'mature21' | null;
+  favorite?: boolean | null;
   messages?: unknown;
   turns?: number | null;
   affection?: number | null;
@@ -45,16 +50,23 @@ function rowToSession(row: StorySessionRow): StorySession {
     id: row.session_id,
     title: row.title || 'Untitled Story',
     description: row.description || '',
-    coverImage: row.cover_image || '',
+    coverImage: row.cover_image ? localizeStoryAsset(row.cover_image) : '',
     customPrompt: row.custom_prompt || undefined,
-    messages: msgs,
+    storySetting: row.story_setting || undefined,
+    characters: Array.isArray(row.characters) ? row.characters as StorySession['characters'] : undefined,
+    contentMode: row.content_mode === 'mature21' ? 'mature21' : row.content_mode === 'safe' ? 'safe' : undefined,
+    favorite: typeof row.favorite === 'boolean' ? row.favorite : undefined,
+    messages: msgs.map((message) => ({
+      ...message,
+      imageUrl: message.imageUrl ? localizeStoryAsset(message.imageUrl) : undefined,
+    })),
     turns: typeof row.turns === 'number' ? row.turns : msgs.filter((m) => m.role === 'assistant').length,
     affection: typeof row.affection === 'number' ? row.affection : 15,
     updatedAt: typeof rawUpdated === 'number' && Number.isFinite(rawUpdated) ? rawUpdated : Date.now(),
   };
 }
 
-function sessionToRow(ownerId: string, session: StorySession) {
+function sessionToLegacyRow(ownerId: string, session: StorySession) {
   return {
     owner: ownerId,
     session_id: session.id,
@@ -67,6 +79,28 @@ function sessionToRow(ownerId: string, session: StorySession) {
     affection: session.affection ?? 15,
     updated_at: session.updatedAt || Date.now(),
   };
+}
+
+function sessionToRow(ownerId: string, session: StorySession) {
+  return {
+    ...sessionToLegacyRow(ownerId, session),
+    story_setting: session.storySetting ?? null,
+    characters: session.characters ?? null,
+    content_mode: session.contentMode ?? null,
+    favorite: Boolean(session.favorite),
+  };
+}
+
+function isMissing0005ColumnError(error: { code?: string; message?: string } | null | undefined): boolean {
+  if (!error) return false;
+  if (error.code === '42703' || error.code === 'PGRST204') return true;
+  const msg = String(error.message || '').toLowerCase();
+  return (
+    msg.includes('story_setting') ||
+    msg.includes('content_mode') ||
+    msg.includes('characters') ||
+    msg.includes('favorite')
+  );
 }
 
 async function getSignedInUid(): Promise<string | null> {
@@ -85,9 +119,15 @@ export async function pushSessionToCloud(session: StorySession): Promise<void> {
   const uid = await getSignedInUid();
   if (!client || !uid) return;
   try {
-    const { error } = await client
+    let { error } = await client
       .from('story_sessions')
       .upsert(sessionToRow(uid, session), { onConflict: 'owner,session_id' });
+    if (error && isMissing0005ColumnError(error)) {
+      const legacyRes = await client
+        .from('story_sessions')
+        .upsert(sessionToLegacyRow(uid, session), { onConflict: 'owner,session_id' });
+      error = legacyRes.error;
+    }
     if (error) {
       console.warn('pushSessionToCloud:', error.message);
     }
@@ -211,11 +251,22 @@ export async function syncCloudOnLogin(): Promise<{
       });
     }
 
-    // 2. Sync story_sessions (bidirectional merge: newest updatedAt wins)
-    const { data: cloudRows, error: sessionsErr } = await client
+    // 2. Sync story_sessions (bidirectional merge: newest updatedAt wins; fallback to 0004 columns if 0005 not yet applied)
+    let hasCreatorSchema = true;
+    let { data: cloudRows, error: sessionsErr } = await client
       .from('story_sessions')
-      .select('session_id, title, description, cover_image, custom_prompt, messages, turns, affection, updated_at')
+      .select('session_id, title, description, cover_image, custom_prompt, story_setting, characters, content_mode, favorite, messages, turns, affection, updated_at')
       .eq('owner', uid);
+
+    if (sessionsErr && isMissing0005ColumnError(sessionsErr)) {
+      hasCreatorSchema = false;
+      const legacyQuery = await client
+        .from('story_sessions')
+        .select('session_id, title, description, cover_image, custom_prompt, messages, turns, affection, updated_at')
+        .eq('owner', uid);
+      cloudRows = legacyQuery.data as typeof cloudRows;
+      sessionsErr = legacyQuery.error;
+    }
 
     if (sessionsErr) {
       console.warn('syncCloudOnLogin story_sessions:', sessionsErr.message);
@@ -244,28 +295,36 @@ export async function syncCloudOnLogin(): Promise<{
         const useLocal =
           local.updatedAt > cloud.updatedAt ||
           (local.updatedAt === cloud.updatedAt && local.messages.length > cloud.messages.length);
-        const fav = local.favorite ?? false;
         if (useLocal) {
-          merged.push({ ...local, favorite: fav });
+          merged.push({ ...local, favorite: Boolean(local.favorite) });
           toUpload.push(local);
         } else {
-          merged.push({ ...cloud, favorite: fav });
+          merged.push({
+            ...cloud,
+            storySetting: hasCreatorSchema ? cloud.storySetting : (local.storySetting ?? cloud.storySetting),
+            characters: hasCreatorSchema ? cloud.characters : (local.characters ?? cloud.characters),
+            contentMode: hasCreatorSchema ? cloud.contentMode : (local.contentMode ?? cloud.contentMode),
+            favorite:
+              typeof cloud.favorite === 'boolean'
+                ? cloud.favorite
+                : Boolean(local.favorite),
+          });
         }
       } else if (local) {
         merged.push(local);
         toUpload.push(local);
       } else if (cloud) {
-        merged.push(cloud);
+        merged.push({ ...cloud, favorite: Boolean(cloud.favorite) });
       }
     }
 
     if (toUpload.length > 0) {
+      const rows = hasCreatorSchema
+        ? toUpload.map((s) => sessionToRow(uid, s))
+        : toUpload.map((s) => sessionToLegacyRow(uid, s));
       const { error: upsertErr } = await client
         .from('story_sessions')
-        .upsert(
-          toUpload.map((s) => sessionToRow(uid, s)),
-          { onConflict: 'owner,session_id' },
-        );
+        .upsert(rows, { onConflict: 'owner,session_id' });
       if (upsertErr) {
         console.warn('syncCloudOnLogin upload:', upsertErr.message);
       }

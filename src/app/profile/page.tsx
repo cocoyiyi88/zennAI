@@ -22,7 +22,9 @@ import { ui, useAppLanguage } from '../lib/i18n';
 import { isAppHydrated } from '../lib/clientHydration';
 import {
   AUTH_EVENT,
+  confirmAdultAccess,
   getCurrentUser,
+  hasVerifiedAdultAccess,
   loadCachedUser,
   signOutUser,
   type AuthUserSummary,
@@ -212,6 +214,10 @@ export default function ProfilePage() {
   const [activePanel, setActivePanel] = useState<PanelKey | null>(null);
   const [syncBusy, setSyncBusy] = useState(false);
   const [safeVerifyModal, setSafeVerifyModal] = useState(false);
+  const [adultAttestation, setAdultAttestation] = useState(false);
+  const [safeVerifyError, setSafeVerifyError] = useState('');
+  const [adultVerifyBusy, setAdultVerifyBusy] = useState(false);
+  const [adultVerified, setAdultVerified] = useState(false);
 
   // Story preference draft inside panel
   const [prefDraft, setPrefDraft] = useState<StoryPreference>(() =>
@@ -252,6 +258,7 @@ export default function ProfilePage() {
         setAuthUser(u);
         if (u?.email) setContactEmail((prev) => prev || u.email);
       });
+      void hasVerifiedAdultAccess().then((ok) => setAdultVerified(ok));
     };
 
     const cached = loadCachedUser();
@@ -279,13 +286,34 @@ export default function ProfilePage() {
     if (toast) notify(toast);
   };
 
+  const effectiveSafeMode = settings.safeMode || !adultVerified;
+
   const handleToggleSafeMode = async () => {
-    if (settings.safeMode && !authUser) {
+    if (effectiveSafeMode) {
+      setAdultAttestation(false);
+      setSafeVerifyError('');
       setSafeVerifyModal(true);
       return;
     }
-    const nextVal = !settings.safeMode;
-    await updateAndSave({ safeMode: nextVal }, nextVal ? 'Safe Mode ON' : 'Safe Mode OFF (21+)');
+    await updateAndSave({ safeMode: true }, 'Safe Mode ON');
+  };
+
+  const handleConfirmAdultAccess = async () => {
+    if (!adultAttestation || !authUser || adultVerifyBusy) return;
+    setAdultVerifyBusy(true);
+    setSafeVerifyError('');
+    try {
+      const result = await confirmAdultAccess();
+      if (result.error) {
+        setSafeVerifyError(`Konfirmasi gagal: ${result.error}. Pastikan migration 0005 sudah diterapkan.`);
+        return;
+      }
+      setAdultVerified(true);
+      await updateAndSave({ safeMode: false }, 'Safe Mode OFF (21+)');
+      setSafeVerifyModal(false);
+    } finally {
+      setAdultVerifyBusy(false);
+    }
   };
 
   const handleSyncNow = async () => {
@@ -450,7 +478,7 @@ export default function ProfilePage() {
                 <button type="button" className={styles.settingBtn} onClick={() => void handleToggleSafeMode()}>
                   <span className={styles.settingIcon}><MenuIcon name="safe" /></span>
                   <span className={styles.settingCopy}>{ui(lang, 'safeMode')}</span>
-                  <span className={styles.toggle} role="switch" aria-checked={settings.safeMode} aria-label="Safe Mode" />
+                  <span className={styles.toggle} role="switch" aria-checked={effectiveSafeMode} aria-label="Safe Mode" />
                 </button>
               </li>
               <li>
@@ -1459,17 +1487,30 @@ export default function ProfilePage() {
         >
           <section className="dialog" role="dialog" aria-modal="true" aria-labelledby="safe-verify-title">
             <div className="dialog-body" style={{ display: 'grid', gap: 12 }}>
-              <span className="eyebrow">Age Verification</span>
-              <h2 id="safe-verify-title" style={{ margin: 0 }}>Sign-in is required for age verification.</h2>
+              <span className="eyebrow">Konfirmasi akses 21+</span>
+              <h2 id="safe-verify-title" style={{ margin: 0 }}>Mode dewasa memerlukan akun dan pernyataan usia.</h2>
               <p className="muted" style={{ margin: 0, fontSize: 13 }}>
-                Masuk dengan Google atau Email untuk menonaktifkan Safe Mode sekaligus menyinkronkan progress ceritamu ke cloud.
+                Pernyataan ini mencatat waktu konfirmasi pada akun. Ini bukan pemeriksaan identitas.
               </p>
               <div style={{ display: 'grid', gap: 8, marginTop: 6 }}>
-                <Link className="primary" href="/login/?next=/profile/" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none', color: '#fff' }}>
-                  Continue with Google / Email
-                </Link>
+                {!authUser ? (
+                  <Link className="primary" href="/login/?next=/profile/" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none', color: '#fff' }}>
+                    Masuk dengan Google atau Email
+                  </Link>
+                ) : (
+                  <>
+                    <label style={{ display: 'flex', alignItems: 'flex-start', gap: 9, fontSize: 13 }}>
+                      <input type="checkbox" checked={adultAttestation} onChange={(e) => setAdultAttestation(e.target.checked)} />
+                      <span>Saya menyatakan berusia 21 tahun atau lebih dan meminta akses mode dewasa.</span>
+                    </label>
+                    {safeVerifyError && <p role="alert" className="muted" style={{ margin: 0, color: '#ef4444', fontSize: 12 }}>{safeVerifyError}</p>}
+                    <button type="button" className="primary" disabled={!adultAttestation || adultVerifyBusy} onClick={() => void handleConfirmAdultAccess()}>
+                      {adultVerifyBusy ? 'Menyimpan...' : 'Konfirmasi dan matikan Safe Mode'}
+                    </button>
+                  </>
+                )}
                 <button type="button" className="secondary" onClick={() => setSafeVerifyModal(false)}>
-                  Keep Safe Mode ON
+                  Tetap aktifkan Safe Mode
                 </button>
               </div>
             </div>
