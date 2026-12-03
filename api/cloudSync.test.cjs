@@ -1,0 +1,603 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const ts = require('typescript');
+
+const LIB_DIR = path.resolve(__dirname, '..', 'src', 'app', 'lib');
+const SRC_APP_DIR = path.resolve(__dirname, '..', 'src', 'app');
+
+function createStorageMock() {
+  const store = new Map();
+  return {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => { store.set(k, String(v)); },
+    removeItem: (k) => { store.delete(k); },
+    clear: () => { store.clear(); },
+  };
+}
+
+function createWindowMock(storage) {
+  const listeners = new Map();
+  return {
+    localStorage: storage,
+    addEventListener(type, fn) {
+      if (!listeners.has(type)) listeners.set(type, new Set());
+      listeners.get(type).add(fn);
+    },
+    removeEventListener(type, fn) {
+      listeners.get(type)?.delete(fn);
+    },
+    dispatchEvent(event) {
+      const fns = listeners.get(event.type);
+      if (!fns) return true;
+      for (const fn of fns) fn(event);
+      return true;
+    },
+  };
+}
+
+function deferred() {
+  let resolve;
+  let reject;
+  const promise = new Promise((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+function createHarness(fakeSupabase) {
+  const storage = createStorageMock();
+  const win = createWindowMock(storage);
+
+  const prevWindow = globalThis.window;
+  const prevLocalStorage = globalThis.localStorage;
+  const prevCustomEvent = globalThis.CustomEvent;
+  const prevUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const prevKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  globalThis.window = win;
+  globalThis.localStorage = storage;
+  if (typeof globalThis.CustomEvent === 'undefined') {
+    globalThis.CustomEvent = class CustomEvent {
+      constructor(type, init = {}) {
+        this.type = type;
+        this.detail = init.detail;
+      }
+    };
+  }
+  process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://mock.supabase.co';
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'mock-anon-key';
+
+  const compiledCache = new Map();
+  const resolveTs = (fromDir, specifier) => {
+    const abs = path.resolve(fromDir, specifier);
+    for (const ext of ['', '.ts', '.tsx']) {
+      if (fs.existsSync(abs + ext) && fs.statSync(abs + ext).isFile()) {
+        return abs + ext;
+      }
+    }
+    throw new Error(`Cannot resolve ${specifier} from ${fromDir}`);
+  };
+
+  const loadTsModule = (filePath) => {
+    if (compiledCache.has(filePath)) return compiledCache.get(filePath).exports;
+    const mod = { exports: {} };
+    compiledCache.set(filePath, mod);
+
+    const source = fs.readFileSync(filePath, 'utf8');
+    const out = ts.transpileModule(source, {
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2022,
+        esModuleInterop: true,
+      },
+      fileName: filePath,
+    });
+
+    const localRequire = (specifier) => {
+      if (specifier === 'react') {
+        return {
+          useSyncExternalStore: (_sub, getSnap) => getSnap(),
+        };
+      }
+      if (specifier === '@supabase/supabase-js') {
+        return {
+          createClient: () => fakeSupabase,
+        };
+      }
+      if (specifier.startsWith('.')) {
+        return loadTsModule(resolveTs(path.dirname(filePath), specifier));
+      }
+      if (specifier.startsWith('@/')) {
+        return loadTsModule(resolveTs(SRC_APP_DIR, specifier.slice(2)));
+      }
+      return require(specifier);
+    };
+
+    const fn = vm.runInThisContext(
+      `(function(exports, require, module, __filename, __dirname) {\n${out.outputText}\n})`,
+      { filename: filePath },
+    );
+    fn(mod.exports, localRequire, mod, filePath, path.dirname(filePath));
+    return mod.exports;
+  };
+
+  const cleanup = () => {
+    globalThis.window = prevWindow;
+    globalThis.localStorage = prevLocalStorage;
+    globalThis.CustomEvent = prevCustomEvent;
+    process.env.NEXT_PUBLIC_SUPABASE_URL = prevUrl;
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = prevKey;
+  };
+
+  const cloudSync = loadTsModule(path.join(LIB_DIR, 'cloudSync.ts'));
+  const storyEngine = loadTsModule(path.join(LIB_DIR, 'storyEngine.ts'));
+  return { cloudSync, storyEngine, cleanup };
+}
+
+test('syncCloudOnLogin coalesces concurrent calls via singleflight lock', async () => {
+  const profileGate = deferred();
+  let profileSelectCount = 0;
+  let sessionSelectCount = 0;
+
+  const fakeClient = {
+    auth: {
+      async getSession() {
+        return {
+          data: {
+            session: {
+              user: { id: 'user-1', email: 'a@example.com', user_metadata: { full_name: 'Ari' }, app_metadata: { provider: 'email' } },
+            },
+          },
+        };
+      },
+    },
+    from(table) {
+      if (table === 'profiles') {
+        return {
+          select() {
+            profileSelectCount += 1;
+            return {
+              eq() {
+                return {
+                  maybeSingle() {
+                    return profileGate.promise;
+                  },
+                };
+              },
+            };
+          },
+          async upsert() {
+            return { error: null };
+          },
+        };
+      }
+      return {
+        select() {
+          sessionSelectCount += 1;
+          return {
+            async eq() {
+              return {
+                data: [
+                  {
+                    session_id: 'story-1',
+                    title: 'Moonlit Train',
+                    description: 'Cloud story',
+                    cover_image: '/stories/moonlit.jpg',
+                    messages: [],
+                    turns: 0,
+                    affection: 20,
+                    favorite: true,
+                    updated_at: 2000,
+                  },
+                ],
+                error: null,
+              };
+            },
+          };
+        },
+        async upsert() {
+          return { error: null };
+        },
+      };
+    },
+  };
+
+  const { cloudSync, storyEngine, cleanup } = createHarness(fakeClient);
+  try {
+    const p1 = cloudSync.syncCloudOnLogin();
+    const p2 = cloudSync.syncCloudOnLogin();
+    profileGate.resolve({ data: { persona_name: 'Ari', updated_at: '2026-01-01T00:00:00.000Z' }, error: null });
+
+    const [r1, r2] = await Promise.all([p1, p2]);
+    assert.equal(profileSelectCount, 1);
+    assert.equal(sessionSelectCount, 1);
+    assert.equal(r1.syncedSessions, 1);
+    assert.equal(r2.syncedSessions, 1);
+    assert.equal(storyEngine.loadSessions()[0].ownerId, 'user-1');
+  } finally {
+    cleanup();
+  }
+});
+
+test('syncCloudOnLogin re-reads post-fetch local snapshot and preserves concurrent local turns', async () => {
+  const cloudFetchGate = deferred();
+  const uploadedPayloads = [];
+
+  const fakeClient = {
+    auth: {
+      async getSession() {
+        return {
+          data: {
+            session: {
+              user: { id: 'user-1', email: 'a@example.com', user_metadata: {}, app_metadata: {} },
+            },
+          },
+        };
+      },
+    },
+    from(table) {
+      if (table === 'profiles') {
+        return {
+          select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { updated_at: '2026-01-01T00:00:00.000Z' }, error: null }) }) }),
+          upsert: async () => ({ error: null }),
+        };
+      }
+      return {
+        select() {
+          return {
+            eq() {
+              return cloudFetchGate.promise;
+            },
+          };
+        },
+        async upsert(rows) {
+          uploadedPayloads.push(rows);
+          return { error: null };
+        },
+      };
+    },
+  };
+
+  const { cloudSync, storyEngine, cleanup } = createHarness(fakeClient);
+  try {
+    storyEngine.saveSessionsLocalOnly([
+      {
+        id: 'story-1',
+        title: 'Moonlit Train',
+        description: 'Desc',
+        coverImage: '',
+        messages: [{ id: 'm1', role: 'assistant', text: 'Opening', createdAt: 1000 }],
+        turns: 1,
+        affection: 15,
+        favorite: false,
+        updatedAt: 1000,
+      },
+    ]);
+
+    const syncPromise = cloudSync.syncCloudOnLogin();
+    // Wait a tick until sync reaches cloud story_sessions select
+    await new Promise((r) => setTimeout(r, 15));
+
+    // User finishes a brand new turn locally while cloud fetch is still in flight
+    storyEngine.saveSessionsLocalOnly([
+      {
+        id: 'story-1',
+        title: 'Moonlit Train',
+        description: 'Desc',
+        coverImage: '',
+        messages: [
+          { id: 'm1', role: 'assistant', text: 'Opening', createdAt: 1000 },
+          { id: 'm2', role: 'user', text: 'Board train', createdAt: 5000 },
+        ],
+        turns: 2,
+        affection: 25,
+        favorite: true,
+        updatedAt: 5000,
+      },
+    ]);
+
+    cloudFetchGate.resolve({
+      data: [
+        {
+          session_id: 'story-1',
+          title: 'Moonlit Train',
+          description: 'Desc',
+          messages: [{ id: 'm1', role: 'assistant', text: 'Opening', createdAt: 1000 }],
+          turns: 1,
+          affection: 15,
+          favorite: false,
+          updated_at: 2000,
+        },
+      ],
+      error: null,
+    });
+
+    await syncPromise;
+    const saved = storyEngine.loadSessions();
+    assert.equal(saved.length, 1);
+    assert.equal(saved[0].messages.length, 2);
+    assert.equal(saved[0].turns, 2);
+    assert.equal(saved[0].favorite, true);
+    assert.equal(uploadedPayloads.length, 1);
+    assert.equal(uploadedPayloads[0][0].turns, 2);
+  } finally {
+    cleanup();
+  }
+});
+
+test('cross-account isolation excludes foreign owner sessions from push and login merge', async () => {
+  let currentUid = 'user-b';
+  const uploaded = [];
+
+  const fakeClient = {
+    auth: {
+      async getSession() {
+        return {
+          data: {
+            session: currentUid
+              ? { user: { id: currentUid, email: `${currentUid}@example.com`, user_metadata: {}, app_metadata: {} } }
+              : null,
+          },
+        };
+      },
+    },
+    from(table) {
+      if (table === 'profiles') {
+        return {
+          select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { updated_at: '2026-01-01T00:00:00.000Z' }, error: null }) }) }),
+          upsert: async () => ({ error: null }),
+        };
+      }
+      return {
+        select: () => ({
+          eq: async () => ({
+            data: [
+              {
+                session_id: 'story-b',
+                title: 'User B Story',
+                description: '',
+                messages: [],
+                turns: 1,
+                affection: 15,
+                favorite: false,
+                updated_at: 3000,
+              },
+            ],
+            error: null,
+          }),
+        }),
+        upsert: async (rows) => {
+          uploaded.push(...rows);
+          return { error: null };
+        },
+      };
+    },
+  };
+
+  const { cloudSync, storyEngine, cleanup } = createHarness(fakeClient);
+  try {
+    const foreignSession = {
+      id: 'story-a',
+      ownerId: 'user-a',
+      title: 'Private A Story',
+      description: '',
+      coverImage: '',
+      messages: [],
+      turns: 1,
+      affection: 15,
+      updatedAt: 9999,
+    };
+    const guestSession = {
+      id: 'story-guest',
+      title: 'Guest Draft',
+      description: '',
+      coverImage: '',
+      messages: [],
+      turns: 1,
+      affection: 15,
+      updatedAt: 4000,
+    };
+
+    await cloudSync.pushSessionToCloud(foreignSession);
+    assert.equal(uploaded.length, 0);
+
+    storyEngine.saveSessionsLocalOnly([foreignSession, guestSession]);
+    await cloudSync.syncCloudOnLogin();
+
+    assert.equal(uploaded.some((r) => r.session_id === 'story-a'), false);
+    assert.equal(uploaded.some((r) => r.session_id === 'story-guest' && r.owner === 'user-b'), true);
+
+    const localAfter = storyEngine.loadSessions();
+    assert.equal(localAfter.some((s) => s.id === 'story-a'), false);
+    assert.equal(localAfter.find((s) => s.id === 'story-b')?.ownerId, 'user-b');
+    assert.equal(localAfter.find((s) => s.id === 'story-guest')?.ownerId, 'user-b');
+  } finally {
+    cleanup();
+  }
+});
+
+test('syncCloudOnLogin aborts cleanly if account signs out or switches mid-flight', async () => {
+  let activeUid = 'user-a';
+  const gate = deferred();
+  const upserts = [];
+
+  const fakeClient = {
+    auth: {
+      async getSession() {
+        return {
+          data: {
+            session: activeUid ? { user: { id: activeUid, email: 'a@example.com', user_metadata: {}, app_metadata: {} } } : null,
+          },
+        };
+      },
+    },
+    from(table) {
+      if (table === 'profiles') {
+        return {
+          select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { updated_at: '2026-01-01T00:00:00.000Z' }, error: null }) }) }),
+          upsert: async () => ({ error: null }),
+        };
+      }
+      return {
+        select: () => ({ eq: () => gate.promise }),
+        upsert: async (rows) => {
+          upserts.push(rows);
+          return { error: null };
+        },
+      };
+    },
+  };
+
+  const { cloudSync, storyEngine, cleanup } = createHarness(fakeClient);
+  try {
+    const localBefore = [
+      { id: 'local-1', title: 'Stay', description: '', coverImage: '', messages: [], turns: 0, affection: 15, updatedAt: 100 },
+    ];
+    storyEngine.saveSessionsLocalOnly(localBefore);
+
+    const pending = cloudSync.syncCloudOnLogin();
+    await new Promise((r) => setTimeout(r, 15));
+    activeUid = 'user-b';
+    gate.resolve({ data: [], error: null });
+
+    const res = await pending;
+    assert.equal(res.user, null);
+    assert.equal(res.syncedSessions, 0);
+    assert.equal(upserts.length, 0);
+    assert.equal(storyEngine.loadSessions()[0].id, 'local-1');
+  } finally {
+    cleanup();
+  }
+});
+
+test('legacy 0004 fallback preserves creator fields and 0005 respects cloud favorite', async () => {
+  let simulatePre0005 = true;
+  const fakeClient = {
+    auth: {
+      async getSession() {
+        return {
+          data: { session: { user: { id: 'user-1', email: 'a@example.com', user_metadata: {}, app_metadata: {} } } },
+        };
+      },
+    },
+    from(table) {
+      if (table === 'profiles') {
+        return {
+          select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { updated_at: '2026-01-01T00:00:00.000Z' }, error: null }) }) }),
+          upsert: async () => ({ error: null }),
+        };
+      }
+      return {
+        select(cols) {
+          return {
+            async eq() {
+              if (simulatePre0005 && cols.includes('story_setting')) {
+                return { data: null, error: { code: 'PGRST204', message: "Could not find the 'story_setting' column" } };
+              }
+              return {
+                data: [
+                  {
+                    session_id: 'story-1',
+                    title: 'Updated Cloud',
+                    description: 'Cloud desc',
+                    favorite: simulatePre0005 ? undefined : false,
+                    messages: [],
+                    turns: 4,
+                    affection: 50,
+                    updated_at: 9000,
+                  },
+                ],
+                error: null,
+              };
+            },
+          };
+        },
+        upsert: async () => ({ error: null }),
+      };
+    },
+  };
+
+  const { cloudSync, storyEngine, cleanup } = createHarness(fakeClient);
+  try {
+    storyEngine.saveSessionsLocalOnly([
+      {
+        id: 'story-1',
+        title: 'Local',
+        description: 'Local desc',
+        coverImage: '',
+        storySetting: 'Rainy Neo-Jakarta rooftop',
+        characters: [{ name: 'Nadia', role: 'Rival', details: 'Sharp wit' }],
+        contentMode: 'safe',
+        favorite: true,
+        messages: [],
+        turns: 2,
+        affection: 30,
+        updatedAt: 1000,
+      },
+    ]);
+
+    // Case 1: pre-0005 DB keeps local creator fields & favorite fallback
+    await cloudSync.syncCloudOnLogin();
+    let merged = storyEngine.loadSessions()[0];
+    assert.equal(merged.turns, 4);
+    assert.equal(merged.storySetting, 'Rainy Neo-Jakarta rooftop');
+    assert.equal(merged.characters?.[0]?.name, 'Nadia');
+    assert.equal(merged.favorite, true);
+
+    // Case 2: post-0005 DB explicitly overriding favorite = false when cloud row is newer
+    simulatePre0005 = false;
+    storyEngine.saveSessionsLocalOnly([{ ...merged, favorite: true, updatedAt: 1000 }]);
+    await cloudSync.syncCloudOnLogin();
+    merged = storyEngine.loadSessions()[0];
+    assert.equal(merged.favorite, false);
+  } finally {
+    cleanup();
+  }
+});
+
+test('pushSessionToCloud serializes rapid concurrent updates per session', async () => {
+  const firstWriteGate = deferred();
+  let writeCount = 0;
+  const committedTurns = [];
+
+  const fakeClient = {
+    auth: {
+      async getSession() {
+        return { data: { session: { user: { id: 'user-1', email: 'a@example.com', user_metadata: {}, app_metadata: {} } } } };
+      },
+    },
+    from() {
+      return {
+        async upsert(row) {
+          writeCount += 1;
+          if (writeCount === 1) {
+            await firstWriteGate.promise;
+          }
+          committedTurns.push(row.turns);
+          return { error: null };
+        },
+      };
+    },
+  };
+
+  const { cloudSync, cleanup } = createHarness(fakeClient);
+  try {
+    const base = { id: 's-seq', title: 'Seq', description: '', coverImage: '', messages: [], affection: 15, updatedAt: 100 };
+    const p1 = cloudSync.pushSessionToCloud({ ...base, turns: 1 });
+    const p2 = cloudSync.pushSessionToCloud({ ...base, turns: 2, updatedAt: 200 });
+
+    await new Promise((r) => setTimeout(r, 15));
+    // While p1 is blocked inside upsert, p2 must wait and must not overtake p1
+    assert.equal(writeCount, 1);
+
+    firstWriteGate.resolve();
+    await Promise.all([p1, p2]);
+    assert.deepEqual(committedTurns, [1, 2]);
+  } finally {
+    cleanup();
+  }
+});

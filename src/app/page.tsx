@@ -14,7 +14,6 @@ import {
   loadAiSettings,
   saveAiSettings,
   SETTINGS_EVENT,
-  STORY_PREFERENCE_LABELS,
   type StoryPreference,
 } from './lib/storyEngine';
 import { localizeStoryDescription, ui, useAppLanguage } from './lib/i18n';
@@ -24,7 +23,10 @@ import styles from './HomePage.module.css';
 
 export default function HomePage() {
   const lang = useAppLanguage();
-  const [heroPage, setHeroPage] = useState(1);
+  const [heroState, setHeroState] = useState<{ page: number; pref: StoryPreference }>({
+    page: 1,
+    pref: DEFAULT_AI_SETTINGS.storyPreference,
+  });
   const [heroPaused, setHeroPaused] = useState(false);
   const [safeMode, setSafeMode] = useState(() =>
     isAppHydrated() ? loadAiSettings().safeMode : DEFAULT_AI_SETTINGS.safeMode,
@@ -34,6 +36,7 @@ export default function HomePage() {
     isAppHydrated() ? loadAiSettings().storyPreference : DEFAULT_AI_SETTINGS.storyPreference,
   );
 
+  const heroPage = heroState.pref === storyPreference ? heroState.page : 1;
   const effectiveSafeMode = safeMode || !adultVerified;
 
   const activeSlides = getFilteredHeroSlides(storyPreference);
@@ -49,8 +52,10 @@ export default function HomePage() {
     const syncAdult = () => {
       void hasVerifiedAdultAccess().then((ok) => setAdultVerified(ok));
     };
-    syncSettings();
-    syncAdult();
+    void Promise.resolve().then(() => {
+      syncSettings();
+      syncAdult();
+    });
     window.addEventListener(SETTINGS_EVENT, syncSettings);
     window.addEventListener(AUTH_EVENT, syncAdult);
     return () => {
@@ -60,24 +65,28 @@ export default function HomePage() {
   }, []);
 
   useEffect(() => {
-    setHeroPage(1);
-  }, [storyPreference]);
-
-  useEffect(() => {
     if (heroPaused || totalHeroes <= 1) return;
     const timer = window.setInterval(() => {
-      setHeroPage((page) => (page >= totalHeroes ? 1 : page + 1));
+      setHeroState((curr) => {
+        const currentPage = curr.pref === storyPreference ? curr.page : 1;
+        return {
+          pref: storyPreference,
+          page: currentPage >= totalHeroes ? 1 : currentPage + 1,
+        };
+      });
     }, 6000);
     return () => window.clearInterval(timer);
-  }, [heroPaused, totalHeroes]);
+  }, [heroPaused, totalHeroes, storyPreference]);
 
   const safeIndex = (heroPage - 1) % totalHeroes;
   const prevSlide = activeSlides[(safeIndex - 1 + totalHeroes) % totalHeroes];
   const currentSlide = activeSlides[safeIndex];
   const nextSlide = activeSlides[(safeIndex + 1) % totalHeroes];
 
-  const goPrev = () => setHeroPage((page) => (page <= 1 ? totalHeroes : page - 1));
-  const goNext = () => setHeroPage((page) => (page >= totalHeroes ? 1 : page + 1));
+  const goPrev = () =>
+    setHeroState({ pref: storyPreference, page: heroPage <= 1 ? totalHeroes : heroPage - 1 });
+  const goNext = () =>
+    setHeroState({ pref: storyPreference, page: heroPage >= totalHeroes ? 1 : heroPage + 1 });
 
   const currentHeroDesc = localizeStoryDescription(currentSlide.title, currentSlide.description, lang);
   const startHref = `/story-sessions/?title=${encodeURIComponent(currentSlide.title)}&desc=${encodeURIComponent(currentHeroDesc)}&image=${encodeURIComponent(currentSlide.image)}`;
@@ -217,7 +226,7 @@ export default function HomePage() {
             <DiscoveryBar />
           </div>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 28, alignItems: 'center' }}>
+          <div className={styles.safetyRow} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 28, alignItems: 'center' }}>
             <button
               type="button"
               className="safe"
@@ -236,7 +245,7 @@ export default function HomePage() {
               onClick={() => window.dispatchEvent(new Event('open-preferences'))}
             >
               <span aria-hidden="true">♡</span>
-              <strong>{ui(lang, 'feed')}: {STORY_PREFERENCE_LABELS[storyPreference]}</strong>
+              <strong>{ui(lang, 'feed')}: {ui(lang, (['prefFemaleTitle', 'prefMaleTitle', 'prefAllTitle'] as const)[storyPreference])}</strong>
               <span className={styles.safeArrow} aria-hidden="true">{ui(lang, 'edit')} ›</span>
             </button>
           </div>

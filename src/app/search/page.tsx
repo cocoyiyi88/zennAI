@@ -3,29 +3,34 @@
 import { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { allStories, StoryCard } from '../components/StoryCatalog';
+import { localizeStoryDescription, ui, useAppLanguage } from '../lib/i18n';
 import styles from './Search.module.css';
 
 function SearchResults() {
+  const lang = useAppLanguage();
   const params = useSearchParams();
   const query = params.get('q')?.trim() ?? '';
   const normalized = query.toLocaleLowerCase();
   const results = normalized
-    ? allStories.filter((story) => `${story.title} ${story.description}`.toLocaleLowerCase().includes(normalized))
+    ? allStories.filter((story) => {
+        const desc = localizeStoryDescription(story.title, story.description, lang);
+        return `${story.title} ${desc} ${(story.tags ?? []).join(' ')}`.toLocaleLowerCase().includes(normalized);
+      })
     : [];
 
   return <main className={`width content ${styles.searchPage}`}>
-    <h1>Search stories</h1>
+    <h1>{ui(lang, 'searchStoriesHeading')}</h1>
     <form className={styles.searchForm} action="/search" role="search">
-      <label className="visually-hidden" htmlFor="story-search">Search stories</label>
-      <input id="story-search" name="q" defaultValue={query} placeholder="Search stories..."/>
-      <button className="primary" type="submit">Search</button>
+      <label className="visually-hidden" htmlFor="story-search">{ui(lang, 'searchStoriesHeading')}</label>
+      <input id="story-search" name="q" defaultValue={query} placeholder={ui(lang, 'searchPlaceholder')}/>
+      <button className="primary" type="submit">{ui(lang, 'searchLabel')}</button>
     </form>
-    {query ? <p className={styles.resultLabel}>Results for “{query}”</p> : <p className={styles.resultLabel}>Type a story title or detail in the search box.</p>}
+    {query ? <p className={styles.resultLabel}>{ui(lang, 'searchResultsFor')} &ldquo;{query}&rdquo;</p> : <p className={styles.resultLabel}>{ui(lang, 'searchTypePrompt')}</p>}
     {query && results.length > 0 ? <div className={styles.results}>{results.map((story) => <StoryCard key={story.title} story={story}/>)}</div>
-      : query ? <p className={styles.empty}>No stories found. Try another search.</p> : null}
+      : query ? <p className={styles.empty}>{ui(lang, 'searchNoStoriesFound')}</p> : null}
   </main>;
 }
 
 export default function SearchPage() {
-  return <Suspense fallback={<main className={`width content ${styles.searchPage}`}><h1>Search stories</h1></main>}><SearchResults/></Suspense>;
+  return <Suspense fallback={<main className={`width content ${styles.searchPage}`}><h1>Cari cerita</h1></main>}><SearchResults/></Suspense>;
 }

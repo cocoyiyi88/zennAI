@@ -9,25 +9,23 @@ import {
   DEFAULT_AI_SETTINGS,
   getLanguageLabel,
   LANGUAGE_OPTIONS,
-  loadAiSettings,
   saveAiSettings,
-  SETTINGS_EVENT,
   STORY_PREFERENCE_LABELS,
+  useAiSettings,
   type AiSettings,
   type ChatProfile,
   type StoryPreference,
   type ThemePreference,
 } from '../lib/storyEngine';
 import { ui, useAppLanguage } from '../lib/i18n';
-import { isAppHydrated } from '../lib/clientHydration';
+import { useIsClient } from '../lib/clientHydration';
 import {
   AUTH_EVENT,
   confirmAdultAccess,
   getCurrentUser,
   hasVerifiedAdultAccess,
-  loadCachedUser,
   signOutUser,
-  type AuthUserSummary,
+  useCachedAuthUser,
 } from '../lib/supabaseClient';
 import { syncCloudOnLogin } from '../lib/cloudSync';
 
@@ -204,13 +202,12 @@ function MenuIcon({ name }: { name: string }) {
 
 export default function ProfilePage() {
   const lang = useAppLanguage();
-  const [settings, setSettings] = useState<AiSettings>(() =>
-    isAppHydrated() ? loadAiSettings() : DEFAULT_AI_SETTINGS,
-  );
-  const [hydrated, setHydrated] = useState(() => isAppHydrated());
-  const [authUser, setAuthUser] = useState<AuthUserSummary | null>(() =>
-    isAppHydrated() ? loadCachedUser() : null,
-  );
+  const hydrated = useIsClient();
+  const storeSettings = useAiSettings();
+  const authUser = useCachedAuthUser();
+  const [settingsDraft, setSettingsDraft] = useState<Partial<AiSettings> | null>(null);
+  const settings = settingsDraft ? { ...storeSettings, ...settingsDraft } : storeSettings;
+
   const [activePanel, setActivePanel] = useState<PanelKey | null>(null);
   const [syncBusy, setSyncBusy] = useState(false);
   const [safeVerifyModal, setSafeVerifyModal] = useState(false);
@@ -220,9 +217,8 @@ export default function ProfilePage() {
   const [adultVerified, setAdultVerified] = useState(false);
 
   // Story preference draft inside panel
-  const [prefDraft, setPrefDraft] = useState<StoryPreference>(() =>
-    isAppHydrated() ? loadAiSettings().storyPreference : 2,
-  );
+  const [prefDraftOverride, setPrefDraftOverride] = useState<StoryPreference | null>(null);
+  const prefDraft = prefDraftOverride ?? settings.storyPreference;
   const [prefSaved, setPrefSaved] = useState(false);
 
   // Chat profiles editor state
@@ -239,39 +235,22 @@ export default function ProfilePage() {
   const [showLicenses, setShowLicenses] = useState(false);
 
   // Contact form
-  const [contactEmail, setContactEmail] = useState(() =>
-    isAppHydrated() ? (loadCachedUser()?.email || '') : '',
-  );
+  const [contactEmailOverride, setContactEmailOverride] = useState<string | null>(null);
+  const contactEmail = contactEmailOverride ?? (authUser?.email || '');
   const [contactUsername, setContactUsername] = useState('');
   const [contactSubject, setContactSubject] = useState('');
   const [contactMessage, setContactMessage] = useState('');
   const [contactSent, setContactSent] = useState(false);
 
   useEffect(() => {
-    const refreshSettings = () => {
-      const loaded = loadAiSettings();
-      setSettings(loaded);
-      setPrefDraft(loaded.storyPreference);
-    };
     const refreshAuth = () => {
-      void getCurrentUser().then((u) => {
-        setAuthUser(u);
-        if (u?.email) setContactEmail((prev) => prev || u.email);
-      });
+      void getCurrentUser();
       void hasVerifiedAdultAccess().then((ok) => setAdultVerified(ok));
     };
 
-    const cached = loadCachedUser();
-    setAuthUser(cached);
-    if (cached?.email) setContactEmail(cached.email);
-    refreshSettings();
-    setHydrated(true);
     refreshAuth();
-
-    window.addEventListener(SETTINGS_EVENT, refreshSettings);
     window.addEventListener(AUTH_EVENT, refreshAuth);
     return () => {
-      window.removeEventListener(SETTINGS_EVENT, refreshSettings);
       window.removeEventListener(AUTH_EVENT, refreshAuth);
     };
   }, []);
@@ -281,7 +260,7 @@ export default function ProfilePage() {
 
   const updateAndSave = async (patch: Partial<AiSettings>, toast?: string) => {
     const next = { ...settings, ...patch };
-    setSettings(next);
+    setSettingsDraft(null);
     await saveAiSettings(next);
     if (toast) notify(toast);
   };
@@ -295,7 +274,7 @@ export default function ProfilePage() {
       setSafeVerifyModal(true);
       return;
     }
-    await updateAndSave({ safeMode: true }, 'Safe Mode ON');
+    await updateAndSave({ safeMode: true }, ui(lang, 'safeOn'));
   };
 
   const handleConfirmAdultAccess = async () => {
@@ -309,7 +288,7 @@ export default function ProfilePage() {
         return;
       }
       setAdultVerified(true);
-      await updateAndSave({ safeMode: false }, 'Safe Mode OFF (21+)');
+      await updateAndSave({ safeMode: false }, ui(lang, 'safeOff'));
       setSafeVerifyModal(false);
     } finally {
       setAdultVerifyBusy(false);
@@ -325,14 +304,14 @@ export default function ProfilePage() {
 
   const handleSignOut = async () => {
     await signOutUser();
-    setAuthUser(null);
-    notify('Berhasil Sign Out (mode Guest lokal aktif).');
+    setAdultVerified(false);
+    notify('Berhasil keluar (mode Guest lokal aktif).');
   };
 
   const openPanel = (key: PanelKey) => {
     setActivePanel(key);
     if (key === 'story-preference') {
-      setPrefDraft(settings.storyPreference);
+      setPrefDraftOverride(null);
       setPrefSaved(false);
     }
     if (key === 'chat-profiles') {
@@ -397,9 +376,10 @@ export default function ProfilePage() {
   };
 
   const profileCount = settings.chatProfiles.length;
-  const profileCountLabel = `${profileCount} ${profileCount === 1 ? 'profile' : 'profiles'}`;
-  const chatDisplayLabel = settings.chatDisplay.style === 'novel' ? 'Novel' : 'Chat';
-  const themeLabel = settings.theme === 'light' ? 'Light' : settings.theme === 'system' ? 'System' : 'Dark';
+  const profileCountLabel = `${profileCount} ${profileCount === 1 ? ui(lang, 'prefSingle') : ui(lang, 'prefPlural')}`;
+  const chatDisplayLabel = settings.chatDisplay.style === 'novel' ? ui(lang, 'novelModeLabel') : ui(lang, 'chatModeLabel');
+  const themeLabel = settings.theme === 'light' ? ui(lang, 'themeLight') : settings.theme === 'system' ? ui(lang, 'themeSystem') : ui(lang, 'themeDark');
+  const prefSubtitle = settings.storyPreference === 0 ? ui(lang, 'prefFemaleTitle') : settings.storyPreference === 1 ? ui(lang, 'prefMaleTitle') : STORY_PREFERENCE_LABELS[2];
 
   const recommendedLangs = LANGUAGE_OPTIONS.filter((l) => l.group === 'recommended');
   const otherLangs = LANGUAGE_OPTIONS.filter(
@@ -409,12 +389,12 @@ export default function ProfilePage() {
   return (
     <div className={styles.profilePage}>
       <div className={styles.profileGrid}>
-        <section className={`${styles.profilePanel} ${activePanel ? styles.mobileHide : ''}`} aria-label="Profile navigation">
-          <h1 className={styles.pageTitle}>Profile</h1>
+        <section className={`${styles.profilePanel} ${activePanel ? styles.mobileHide : ''}`} aria-label={ui(lang, 'profile')}>
+          <h1 className={styles.pageTitle}>{ui(lang, 'profile')}</h1>
 
           <div className={styles.accountBox}>
             {!hydrated ? (
-              <p className={styles.guestPrompt}>Memuat akun...</p>
+              <p className={styles.guestPrompt}>{ui(lang, 'loadingAccount')}</p>
             ) : authUser ? (
               <>
                 <div className={styles.accountRow}>
@@ -431,7 +411,7 @@ export default function ProfilePage() {
                       <div className={styles.accountEmail}>{authUser.email}</div>
                     </div>
                   </div>
-                  <span className={styles.cloudBadge}>Cloud Sync ON</span>
+                  <span className={styles.cloudBadge}>{ui(lang, 'cloudSyncOn')}</span>
                 </div>
                 <div className={styles.accountActions}>
                   <button
@@ -440,18 +420,18 @@ export default function ProfilePage() {
                     onClick={() => void handleSyncNow()}
                     disabled={syncBusy}
                   >
-                    {syncBusy ? 'Syncing...' : 'Sync Now'}
+                    {syncBusy ? ui(lang, 'syncing') : ui(lang, 'syncNow')}
                   </button>
                   <button type="button" className={styles.smallDangerBtn} onClick={() => void handleSignOut()}>
-                    Sign out
+                    {ui(lang, 'signOut')}
                   </button>
                 </div>
               </>
             ) : (
               <>
-                <p className={styles.guestPrompt}>Sign up to use more features.</p>
+                <p className={styles.guestPrompt}>{ui(lang, 'signUpPrompt')}</p>
                 <Link className={styles.signinPrimaryBtn} href="/login/">
-                  Sign in · Sign up
+                  {ui(lang, 'signInSignUp')}
                 </Link>
               </>
             )}
@@ -478,7 +458,7 @@ export default function ProfilePage() {
                 <button type="button" className={styles.settingBtn} onClick={() => void handleToggleSafeMode()}>
                   <span className={styles.settingIcon}><MenuIcon name="safe" /></span>
                   <span className={styles.settingCopy}>{ui(lang, 'safeMode')}</span>
-                  <span className={styles.toggle} role="switch" aria-checked={effectiveSafeMode} aria-label="Safe Mode" />
+                  <span className={styles.toggle} role="switch" aria-checked={effectiveSafeMode} aria-label={ui(lang, 'safeMode')} />
                 </button>
               </li>
               <li>
@@ -490,7 +470,7 @@ export default function ProfilePage() {
                   <span className={styles.settingIcon}><MenuIcon name="pref" /></span>
                   <span className={styles.settingCopy}>
                     {ui(lang, 'storyPreference')}
-                    <small className={styles.settingSub}>{STORY_PREFERENCE_LABELS[settings.storyPreference ?? 2]}</small>
+                    <small className={styles.settingSub}>{settings.storyPreference === 2 ? ui(lang, 'prefAllTitle') : prefSubtitle}</small>
                   </span>
                   <span className={styles.settingChevron} aria-hidden="true">›</span>
                 </button>
@@ -517,7 +497,7 @@ export default function ProfilePage() {
                 >
                   <span className={styles.settingIcon}><MenuIcon name="ai" /></span>
                   <span className={styles.settingCopy}>
-                    AI Engine &amp; Images
+                    {ui(lang, 'aiEngineMenu')}
                     <small className={styles.settingSub}>{settings.model}</small>
                   </span>
                   <span className={styles.settingChevron} aria-hidden="true">›</span>
@@ -527,7 +507,7 @@ export default function ProfilePage() {
           </section>
 
           <section className={styles.group}>
-            <h2 className={styles.groupHeading}>App</h2>
+            <h2 className={styles.groupHeading}>{ui(lang, 'appSection')}</h2>
             <ul className={styles.settingList}>
               <li>
                 <button
@@ -538,7 +518,7 @@ export default function ProfilePage() {
                   <span className={styles.settingIcon}><MenuIcon name="lang" /></span>
                   <span className={styles.settingCopy}>
                     {ui(lang, 'languageLabel')}
-                    <small className={styles.settingSub}>{getLanguageLabel(settings.language)}</small>
+                    <small className={styles.settingSub}>{settings.language === 'system' ? ui(lang, 'systemDefaultLabel') : getLanguageLabel(settings.language)}</small>
                   </span>
                   <span className={styles.settingChevron} aria-hidden="true">›</span>
                 </button>
@@ -561,7 +541,7 @@ export default function ProfilePage() {
           </section>
 
           <section className={styles.group}>
-            <h2 className={styles.groupHeading}>Support</h2>
+            <h2 className={styles.groupHeading}>{ui(lang, 'supportSection')}</h2>
             <ul className={styles.settingList}>
               <li>
                 <button
@@ -635,7 +615,7 @@ export default function ProfilePage() {
             <div className={styles.panelWrap}>
               <div className={styles.panelTopBar}>
                 <button type="button" className={styles.backBtn} onClick={() => setActivePanel(null)}>
-                  ← Go back
+                  {ui(lang, 'goBack')}
                 </button>
               </div>
 
@@ -644,13 +624,13 @@ export default function ProfilePage() {
                   {editingProfile ? (
                     <form onSubmit={(e) => void handleSaveChatProfile(e)} style={{ display: 'grid', gap: 16 }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                        <h2 className={styles.panelTitle} style={{ margin: 0 }}>Create profile</h2>
+                        <h2 className={styles.panelTitle} style={{ margin: 0 }}>{ui(lang, 'createProfileTitle')}</h2>
                         <div style={{ display: 'flex', gap: 8 }}>
                           <button type="button" className={styles.ghostBtn} onClick={() => setEditingProfile(null)}>
-                            Back to profiles
+                            {ui(lang, 'backToProfiles')}
                           </button>
                           <button type="button" className={styles.ghostBtn} onClick={fillRandomProfile}>
-                            Random
+                            {ui(lang, 'randomBtn')}
                           </button>
                         </div>
                       </div>
@@ -658,7 +638,7 @@ export default function ProfilePage() {
                       <div className={styles.panelBox}>
                         <label className={styles.formField}>
                           <div className={styles.fieldRowHeader}>
-                            <span>Name</span>
+                            <span>{ui(lang, 'nameLabel')}</span>
                             <span>{new TextEncoder().encode(editingProfile.name).length} / 50</span>
                           </div>
                           <input
@@ -667,14 +647,14 @@ export default function ProfilePage() {
                             maxLength={50}
                             value={editingProfile.name}
                             onChange={(e) => setEditingProfile({ ...editingProfile, name: e.target.value })}
-                            placeholder="Enter a name, up to 50 UTF-8 bytes."
+                            placeholder={ui(lang, 'nameLabel')}
                           />
                         </label>
 
                         {showGenderField ? (
                           <div className={styles.formField}>
                             <div className={styles.fieldRowHeader}>
-                              <span>Gender</span>
+                              <span>{ui(lang, 'genderLabel')}</span>
                               <button
                                 type="button"
                                 onClick={() => {
@@ -683,18 +663,22 @@ export default function ProfilePage() {
                                 }}
                                 style={{ background: 'none', border: 0, color: '#a5b4fc', fontSize: 12, cursor: 'pointer' }}
                               >
-                                Remove Gender field
+                                {ui(lang, 'removeGenderField')}
                               </button>
                             </div>
                             <div className={styles.chipRow}>
-                              {(['Male', 'Female', 'Non-binary'] as const).map((g) => (
+                              {([
+                                { val: 'Male', label: ui(lang, 'genderMale') },
+                                { val: 'Female', label: ui(lang, 'genderFemale') },
+                                { val: 'Non-binary', label: ui(lang, 'genderNonBinary') },
+                              ] as const).map((g) => (
                                 <button
-                                  key={g}
+                                  key={g.val}
                                   type="button"
-                                  className={`${styles.chipBtn} ${editingProfile.gender === g ? styles.chipBtnActive : ''}`}
-                                  onClick={() => setEditingProfile({ ...editingProfile, gender: g })}
+                                  className={`${styles.chipBtn} ${editingProfile.gender === g.val ? styles.chipBtnActive : ''}`}
+                                  onClick={() => setEditingProfile({ ...editingProfile, gender: g.val })}
                                 >
-                                  {g}
+                                  {g.label}
                                 </button>
                               ))}
                             </div>
@@ -702,7 +686,7 @@ export default function ProfilePage() {
                         ) : (
                           <div>
                             <button type="button" className={styles.chipBtn} onClick={() => setShowGenderField(true)}>
-                              + Gender
+                              + {ui(lang, 'genderLabel')}
                             </button>
                           </div>
                         )}
@@ -721,7 +705,7 @@ export default function ProfilePage() {
                                   }}
                                   style={{ background: 'none', border: 0, color: '#a5b4fc', fontSize: 12, cursor: 'pointer' }}
                                 >
-                                  Remove
+                                  {ui(lang, 'removeBtn')}
                                 </button>
                               </div>
                               <input
@@ -736,7 +720,7 @@ export default function ProfilePage() {
 
                         {EXTRA_FIELDS.some((f) => !visibleExtraFields.includes(f.key)) && (
                           <div className={styles.formField}>
-                            <span>Add a field</span>
+                            <span>{ui(lang, 'addFieldLabel')}</span>
                             <div className={styles.chipRow}>
                               {EXTRA_FIELDS.filter((f) => !visibleExtraFields.includes(f.key)).map((f) => (
                                 <button
@@ -754,9 +738,8 @@ export default function ProfilePage() {
 
                         <label className={styles.formField}>
                           <div className={styles.fieldRowHeader}>
-                            <span>Other</span>
+                            <span>{ui(lang, 'otherLabel')}</span>
                             <span>
-                              Total description{' '}
                               {(editingProfile.personality || '').length +
                                 (editingProfile.appearance || '').length +
                                 (editingProfile.likes || '').length +
@@ -771,33 +754,33 @@ export default function ProfilePage() {
                             className={styles.textarea}
                             value={editingProfile.other || ''}
                             onChange={(e) => setEditingProfile({ ...editingProfile, other: e.target.value })}
-                            placeholder="Add anything else you would like to share."
+                            placeholder={ui(lang, 'otherLabel')}
                           />
                         </label>
 
                         <button type="submit" className={styles.primaryBtn} disabled={!editingProfile.name.trim()}>
-                          Save
+                          {ui(lang, 'saveLabel')}
                         </button>
                       </div>
                     </form>
                   ) : (
                     <>
-                      <h2 className={styles.panelTitle}>Chat profiles</h2>
+                      <h2 className={styles.panelTitle}>{ui(lang, 'chatProfiles')}</h2>
                       {settings.chatProfiles.length === 0 ? (
                         <div className={styles.panelBox} style={{ justifyItems: 'start' }}>
-                          <p className={styles.panelLead} style={{ margin: 0 }}>Create your first chat profile.</p>
+                          <p className={styles.panelLead} style={{ margin: 0 }}>{ui(lang, 'firstProfilePrompt')}</p>
                           <button type="button" className={styles.primaryBtn} onClick={startCreateProfile}>
-                            Create profile
+                            {ui(lang, 'createProfileTitle')}
                           </button>
                         </div>
                       ) : (
                         <div style={{ display: 'grid', gap: 12 }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                             <p className={styles.panelLead} style={{ margin: 0 }}>
-                              Pilih persona aktif untuk semua sesi cerita AI kamu.
+                              {ui(lang, 'activeProfilesSub')}
                             </p>
                             <button type="button" className={styles.primaryBtn} onClick={startCreateProfile}>
-                              + Create profile
+                              + {ui(lang, 'createProfileTitle')}
                             </button>
                           </div>
                           {settings.chatProfiles.map((prof) => {
@@ -808,7 +791,7 @@ export default function ProfilePage() {
                                   <div>
                                     <strong style={{ fontSize: 15 }}>{prof.name}</strong>
                                     {prof.gender && <span style={{ marginLeft: 8, fontSize: 11.5, color: 'var(--muted)' }}>({prof.gender})</span>}
-                                    {isActive && <span className={styles.cloudBadge} style={{ marginLeft: 8 }}>Active</span>}
+                                    {isActive && <span className={styles.cloudBadge} style={{ marginLeft: 8 }}>{ui(lang, 'activeBadge')}</span>}
                                   </div>
                                   <div style={{ display: 'flex', gap: 8 }}>
                                     {!isActive && (
@@ -822,15 +805,15 @@ export default function ProfilePage() {
                                               personaName: prof.name,
                                               personaBio: buildPersonaSummary(prof),
                                             },
-                                            `Active profile: ${prof.name}`,
+                                            `${prof.name} ✓`,
                                           )
                                         }
                                       >
-                                        Use
+                                        {ui(lang, 'useBtn')}
                                       </button>
                                     )}
                                     <button type="button" className={styles.smallBtn} onClick={() => startEditProfile(prof)}>
-                                      Edit
+                                      {ui(lang, 'editBtn')}
                                     </button>
                                     <button
                                       type="button"
@@ -846,7 +829,7 @@ export default function ProfilePage() {
                                         });
                                       }}
                                     >
-                                      Delete
+                                      {ui(lang, 'deleteBtn')}
                                     </button>
                                   </div>
                                 </div>
@@ -863,26 +846,26 @@ export default function ProfilePage() {
 
               {activePanel === 'story-preference' && (
                 <>
-                  <h2 className={styles.panelTitle}>Story preference</h2>
-                  <p className={styles.panelLead}>What stories should we recommend? You can easily change this anytime.</p>
+                  <h2 className={styles.panelTitle}>{ui(lang, 'storyPreference')}</h2>
+                  <p className={styles.panelLead}>{ui(lang, 'prefPanelLead')}</p>
                   <div className={styles.radioStack}>
                     {[
                       {
                         idx: 0 as StoryPreference,
-                        tag: 'Popular with male users',
-                        name: 'Stories with female characters',
+                        tag: ui(lang, 'prefFemaleTag'),
+                        name: ui(lang, 'prefFemaleTitle'),
                         image: 'https://bagelchat.ai/illustrations/story-preference-female.jpg',
                       },
                       {
                         idx: 1 as StoryPreference,
-                        tag: 'Popular with female users',
-                        name: 'Stories with male characters',
+                        tag: ui(lang, 'prefMaleTag'),
+                        name: ui(lang, 'prefMaleTitle'),
                         image: 'https://bagelchat.ai/illustrations/story-preference-male.jpg',
                       },
                       {
                         idx: 2 as StoryPreference,
-                        tag: 'Popular with everyone',
-                        name: 'Stories anyone can enjoy',
+                        tag: ui(lang, 'prefAllTag'),
+                        name: ui(lang, 'prefAllTitle'),
                         mark: 'ALL',
                       },
                     ].map((opt) => (
@@ -892,7 +875,7 @@ export default function ProfilePage() {
                         className={styles.radioCard}
                         aria-pressed={prefDraft === opt.idx}
                         onClick={() => {
-                          setPrefDraft(opt.idx);
+                          setPrefDraftOverride(opt.idx);
                           setPrefSaved(false);
                         }}
                       >
@@ -915,12 +898,13 @@ export default function ProfilePage() {
                       onClick={async () => {
                         await updateAndSave(
                           { storyPreference: prefDraft },
-                          `Story preference: ${STORY_PREFERENCE_LABELS[prefDraft]}`,
+                          `${ui(lang, 'preferenceSaved')}: ${prefDraft === 0 ? ui(lang, 'prefFemaleTitle') : prefDraft === 1 ? ui(lang, 'prefMaleTitle') : ui(lang, 'prefAllTitle')}`,
                         );
+                        setPrefDraftOverride(null);
                         setPrefSaved(true);
                       }}
                     >
-                      {prefSaved ? '✓ Saved' : 'Done'}
+                      {prefSaved ? ui(lang, 'savedLabel') : ui(lang, 'done')}
                     </button>
                   </div>
                 </>
@@ -928,8 +912,8 @@ export default function ProfilePage() {
 
               {activePanel === 'chat-display' && (
                 <>
-                  <h2 className={styles.panelTitle}>Chat display settings</h2>
-                  <p className={styles.panelLead}>Sesuaikan tampilan obrolan cerita dan lihat pratinjau langsung di bawah ini.</p>
+                  <h2 className={styles.panelTitle}>{ui(lang, 'chatDisplaySettings')}</h2>
+                  <p className={styles.panelLead}>{ui(lang, 'displayPanelLead')}</p>
 
                   <div style={{ display: 'grid', gap: 18 }}>
                     <div
@@ -943,7 +927,7 @@ export default function ProfilePage() {
                       }}
                     >
                       <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: 0.6 }}>
-                        Preview
+                        {ui(lang, 'previewLabel')}
                       </span>
                       <p style={{ margin: 0, color: 'var(--muted)' }}>
                         Lampu lorong sedikit redup saat pintu ruangan terbuka perlahan.
@@ -975,13 +959,13 @@ export default function ProfilePage() {
                         />
                       )}
                       <div style={{ justifySelf: 'end', padding: '7px 12px', borderRadius: 12, background: 'var(--deep)', color: '#fff', fontSize: 13 }}>
-                        Oh, I see!
+                        Baik, aku mengerti!
                       </div>
                     </div>
 
                     <div className={styles.panelBox}>
                       <div className={styles.formField}>
-                        <span>Display style</span>
+                        <span>{ui(lang, 'displayStyleLabel')}</span>
                         <div className={styles.segmented}>
                           {(['chat', 'novel'] as const).map((mode) => (
                             <button
@@ -994,7 +978,7 @@ export default function ProfilePage() {
                                 })
                               }
                             >
-                              {mode === 'chat' ? 'Chat' : 'Novel'}
+                              {mode === 'chat' ? ui(lang, 'chatModeLabel') : ui(lang, 'novelModeLabel')}
                             </button>
                           ))}
                         </div>
@@ -1002,7 +986,7 @@ export default function ProfilePage() {
 
                       <div className={styles.sliderRow}>
                         <div className={styles.sliderHead}>
-                          <span>Text size</span>
+                          <span>{ui(lang, 'textSizeLabel')}</span>
                           <strong>{settings.chatDisplay.textSize}</strong>
                         </div>
                         <input
@@ -1020,7 +1004,7 @@ export default function ProfilePage() {
 
                       <div className={styles.sliderRow}>
                         <div className={styles.sliderHead}>
-                          <span>Line spacing</span>
+                          <span>{ui(lang, 'lineSpacingLabel')}</span>
                           <strong>{settings.chatDisplay.lineSpacing}</strong>
                         </div>
                         <input
@@ -1038,7 +1022,7 @@ export default function ProfilePage() {
 
                       <div className={styles.sliderRow}>
                         <div className={styles.sliderHead}>
-                          <span>Image size</span>
+                          <span>{ui(lang, 'imageSizeLabel')}</span>
                           <strong>{settings.chatDisplay.imageSize}</strong>
                         </div>
                         <input
@@ -1055,7 +1039,7 @@ export default function ProfilePage() {
                       </div>
 
                       <div className={styles.switchRow}>
-                        <span>Always show assets</span>
+                        <span>{ui(lang, 'alwaysShowAssetsLabel')}</span>
                         <button
                           type="button"
                           className={styles.toggle}
@@ -1073,7 +1057,7 @@ export default function ProfilePage() {
                       </div>
 
                       <div className={styles.switchRow}>
-                        <span>Background effect</span>
+                        <span>{ui(lang, 'ambientBackdropLabel')}</span>
                         <button
                           type="button"
                           className={styles.toggle}
@@ -1096,15 +1080,15 @@ export default function ProfilePage() {
 
               {activePanel === 'ai-engine' && (
                 <>
-                  <h2 className={styles.panelTitle}>AI Story &amp; Image Backend</h2>
+                  <h2 className={styles.panelTitle}>{ui(lang, 'aiBackendTitle')}</h2>
                   <p className={styles.panelLead}>
-                    Kosongkan Endpoint &amp; API Key untuk memakai proxy server Vercel (/api/ai — rotasi otomatis 11 key Gemini + fallback OpenRouter).
+                    {ui(lang, 'aiBackendLead')}
                   </p>
                   <form
                     className={styles.panelBox}
                     onSubmit={(e) => {
                       e.preventDefault();
-                      void updateAndSave(settings, 'AI settings saved!');
+                      void updateAndSave(settings, `${ui(lang, 'saveSettingsBtn')} ✓`);
                     }}
                   >
                     <label className={styles.formField}>
@@ -1112,7 +1096,7 @@ export default function ProfilePage() {
                       <input
                         className={styles.input}
                         value={settings.model}
-                        onChange={(e) => setSettings({ ...settings, model: e.target.value })}
+                        onChange={(e) => setSettingsDraft({ ...(settingsDraft || {}), model: e.target.value })}
                         placeholder="gemini-3.1-flash-lite"
                       />
                       <div className={styles.chipRow} style={{ marginTop: 4 }}>
@@ -1134,7 +1118,7 @@ export default function ProfilePage() {
                       <input
                         className={styles.input}
                         value={settings.endpoint}
-                        onChange={(e) => setSettings({ ...settings, endpoint: e.target.value })}
+                        onChange={(e) => setSettingsDraft({ ...(settingsDraft || {}), endpoint: e.target.value })}
                         placeholder="Kosong = Vercel /api/ai (atau http://localhost:20128/v1)"
                       />
                     </label>
@@ -1145,7 +1129,7 @@ export default function ProfilePage() {
                         className={styles.input}
                         type="password"
                         value={settings.apiKey}
-                        onChange={(e) => setSettings({ ...settings, apiKey: e.target.value })}
+                        onChange={(e) => setSettingsDraft({ ...(settingsDraft || {}), apiKey: e.target.value })}
                         placeholder="Kosong = pakai key server Vercel"
                       />
                     </label>
@@ -1156,19 +1140,19 @@ export default function ProfilePage() {
                         checked={settings.imageGen}
                         onChange={(e) => void updateAndSave({ imageGen: e.target.checked })}
                       />
-                      <span>Generate scene illustrations with AI (Pollinations Flux)</span>
+                      <span>{ui(lang, 'generateIllustrationsLabel')} (Pollinations Flux)</span>
                     </label>
 
                     <div style={{ display: 'flex', gap: 10 }}>
                       <button type="submit" className={styles.primaryBtn}>
-                        Save Settings
+                        {ui(lang, 'saveSettingsBtn')}
                       </button>
                       <button
                         type="button"
                         className={styles.ghostBtn}
-                        onClick={() => void updateAndSave(DEFAULT_AI_SETTINGS, 'Reset to default settings')}
+                        onClick={() => void updateAndSave(DEFAULT_AI_SETTINGS, `${ui(lang, 'resetBtn')} ✓`)}
                       >
-                        Reset
+                        {ui(lang, 'resetBtn')}
                       </button>
                     </div>
                   </form>
@@ -1177,32 +1161,32 @@ export default function ProfilePage() {
 
               {activePanel === 'language' && (
                 <>
-                  <h2 className={styles.panelTitle}>Language</h2>
+                  <h2 className={styles.panelTitle}>{ui(lang, 'languageLabel')}</h2>
                   <p className={styles.panelLead}>
-                    Choose your preferred language. Pilihan ini mengatur bahasa respons AI cerita baru yang kamu mulai.
+                    {ui(lang, 'langPanelLead')}
                   </p>
                   <div style={{ display: 'grid', gap: 18 }}>
                     <button
                       type="button"
                       className={`${styles.langBtn} ${settings.language === 'system' ? styles.langBtnActive : ''}`}
-                      onClick={() => void updateAndSave({ language: 'system' }, 'Language: System default')}
+                      onClick={() => void updateAndSave({ language: 'system' }, `${ui(lang, 'languageLabel')}: ${ui(lang, 'systemDefaultLabel')}`)}
                     >
                       <div>
-                        <strong>System default</strong>
-                        <div style={{ fontSize: 12, color: 'var(--muted)' }}>Follow your device language settings.</div>
+                        <strong>{ui(lang, 'systemDefaultLabel')}</strong>
+                        <div style={{ fontSize: 12, color: 'var(--muted)' }}>{ui(lang, 'systemDefaultDesc')}</div>
                       </div>
                       {settings.language === 'system' && <span>✓</span>}
                     </button>
 
                     <div>
-                      <h3 style={{ margin: '0 0 10px', fontSize: 14 }}>Recommended</h3>
+                      <h3 style={{ margin: '0 0 10px', fontSize: 14 }}>{ui(lang, 'recommendedLabel')}</h3>
                       <div className={styles.langGrid}>
                         {recommendedLangs.map((l) => (
                           <button
                             key={l.code}
                             type="button"
                             className={`${styles.langBtn} ${settings.language === l.code ? styles.langBtnActive : ''}`}
-                            onClick={() => void updateAndSave({ language: l.code }, `Language: ${l.label}`)}
+                            onClick={() => void updateAndSave({ language: l.code }, `${ui(lang, 'languageLabel')}: ${l.label}`)}
                           >
                             <span>{l.label}</span>
                             {settings.language === l.code && <span>✓</span>}
@@ -1212,13 +1196,13 @@ export default function ProfilePage() {
                     </div>
 
                     <div>
-                      <h3 style={{ margin: '0 0 10px', fontSize: 14 }}>All other languages</h3>
+                      <h3 style={{ margin: '0 0 10px', fontSize: 14 }}>{ui(lang, 'otherLangsLabel')}</h3>
                       <input
                         className={styles.input}
                         style={{ marginBottom: 10 }}
                         value={langQuery}
                         onChange={(e) => setLangQuery(e.target.value)}
-                        placeholder="Search languages..."
+                        placeholder={ui(lang, 'searchLanguagesPlaceholder')}
                       />
                       <div className={styles.langGrid}>
                         {otherLangs.map((l) => (
@@ -1226,7 +1210,7 @@ export default function ProfilePage() {
                             key={l.code}
                             type="button"
                             className={`${styles.langBtn} ${settings.language === l.code ? styles.langBtnActive : ''}`}
-                            onClick={() => void updateAndSave({ language: l.code }, `Language: ${l.label}`)}
+                            onClick={() => void updateAndSave({ language: l.code }, `${ui(lang, 'languageLabel')}: ${l.label}`)}
                           >
                             <span>{l.label}</span>
                             {settings.language === l.code && <span>✓</span>}
@@ -1240,20 +1224,21 @@ export default function ProfilePage() {
 
               {activePanel === 'theme' && (
                 <>
-                  <h2 className={styles.panelTitle}>Display theme</h2>
-                  <p className={styles.panelLead}>Pilih tema tampilan untuk seluruh antarmuka zennAI.</p>
-                  <div className={styles.radioStack}>
+                  <h2 className={styles.panelTitle}>{ui(lang, 'displayTheme')}</h2>
+                  <p className={styles.panelLead}>{ui(lang, 'displayThemeLead')}</p>
+                  <div className={styles.radioStack} role="radiogroup" aria-label={ui(lang, 'displayTheme')}>
                     {([
-                      { id: 'system', name: 'System', desc: 'Mengikuti pengaturan tema perangkatmu' },
-                      { id: 'light', name: 'Light', desc: 'Tampilan terang yang bersih' },
-                      { id: 'dark', name: 'Dark', desc: 'Tampilan gelap nyaman di mata (Default)' },
+                      { id: 'system', name: ui(lang, 'themeSystem'), desc: ui(lang, 'themeSystemDesc') },
+                      { id: 'light', name: ui(lang, 'themeLight'), desc: ui(lang, 'themeLightDesc') },
+                      { id: 'dark', name: ui(lang, 'themeDark'), desc: ui(lang, 'themeDarkDesc') },
                     ] as Array<{ id: ThemePreference; name: string; desc: string }>).map((t) => (
                       <button
                         key={t.id}
                         type="button"
+                        role="radio"
                         className={styles.radioCard}
                         aria-checked={settings.theme === t.id}
-                        onClick={() => void updateAndSave({ theme: t.id }, `Display theme: ${t.name}`)}
+                        onClick={() => void updateAndSave({ theme: t.id }, `${ui(lang, 'displayTheme')}: ${t.name}`)}
                       >
                         <span style={{ flex: 1 }}>
                           <strong style={{ display: 'block', fontSize: 15 }}>{t.name}</strong>
@@ -1268,8 +1253,8 @@ export default function ProfilePage() {
 
               {activePanel === 'notice' && (
                 <>
-                  <h2 className={styles.panelTitle}>Notice</h2>
-                  <p className={styles.panelLead}>Pengumuman &amp; pembaruan terbaru platform zennAI.</p>
+                  <h2 className={styles.panelTitle}>{ui(lang, 'notice')}</h2>
+                  <p className={styles.panelLead}>{ui(lang, 'noticePanelLead')}</p>
                   <div style={{ display: 'grid', gap: 10 }}>
                     {NOTICES.map((n) => (
                       <button
@@ -1293,14 +1278,14 @@ export default function ProfilePage() {
 
               {activePanel === 'faq' && (
                 <>
-                  <h2 className={styles.panelTitle}>FAQ</h2>
-                  <p className={styles.panelLead}>Pertanyaan yang sering diajukan seputar zennAI.</p>
+                  <h2 className={styles.panelTitle}>{ui(lang, 'faq')}</h2>
+                  <p className={styles.panelLead}>{ui(lang, 'faqPanelLead')}</p>
                   <input
                     className={styles.input}
                     style={{ marginBottom: 16 }}
                     value={faqQuery}
                     onChange={(e) => setFaqQuery(e.target.value)}
-                    placeholder="Search questions..."
+                    placeholder={ui(lang, 'searchQuestionsPlaceholder')}
                   />
                   <div style={{ display: 'grid', gap: 18 }}>
                     {FAQ_CATEGORIES.map((cat) => {
@@ -1333,10 +1318,10 @@ export default function ProfilePage() {
                       );
                     })}
                     <div className={styles.panelBox}>
-                      <span style={{ fontSize: 13, color: 'var(--muted)' }}>If you can&apos;t find your answer, send us a message.</span>
+                      <span style={{ fontSize: 13, color: 'var(--muted)' }}>{ui(lang, 'faqContactPrompt')}</span>
                       <div>
                         <button type="button" className={styles.primaryBtn} onClick={() => openPanel('contact')}>
-                          Contact us
+                          {ui(lang, 'contactUs')}
                         </button>
                       </div>
                     </div>
@@ -1346,8 +1331,8 @@ export default function ProfilePage() {
 
               {activePanel === 'contact' && (
                 <>
-                  <h2 className={styles.panelTitle}>Contact Us</h2>
-                  <p className={styles.panelLead}>We&apos;ll reply to the email address you enter.</p>
+                  <h2 className={styles.panelTitle}>{ui(lang, 'contactUs')}</h2>
+                  <p className={styles.panelLead}>{ui(lang, 'contactLead')}</p>
                   <form
                     className={styles.panelBox}
                     onSubmit={(e) => {
@@ -1357,18 +1342,18 @@ export default function ProfilePage() {
                     }}
                   >
                     <label className={styles.formField}>
-                      <span>Email address</span>
+                      <span>{ui(lang, 'emailAddressLabel')}</span>
                       <input
                         className={styles.input}
                         type="email"
                         required
                         value={contactEmail}
-                        onChange={(e) => setContactEmail(e.target.value)}
+                        onChange={(e) => setContactEmailOverride(e.target.value)}
                         placeholder="name@example.com"
                       />
                     </label>
                     <label className={styles.formField}>
-                      <span>Username (optional)</span>
+                      <span>{ui(lang, 'usernameOptionalLabel')}</span>
                       <input
                         className={styles.input}
                         value={contactUsername}
@@ -1377,28 +1362,28 @@ export default function ProfilePage() {
                       />
                     </label>
                     <label className={styles.formField}>
-                      <span>Subject</span>
+                      <span>{ui(lang, 'subjectLabel')}</span>
                       <input
                         className={styles.input}
                         required
                         value={contactSubject}
                         onChange={(e) => setContactSubject(e.target.value)}
-                        placeholder="Ringkasan singkat pertanyaanmu"
+                        placeholder={ui(lang, 'subjectLabel')}
                       />
                     </label>
                     <label className={styles.formField}>
-                      <span>How can we help?</span>
+                      <span>{ui(lang, 'howCanWeHelpLabel')}</span>
                       <textarea
                         className={styles.textarea}
                         required
                         rows={4}
                         value={contactMessage}
                         onChange={(e) => setContactMessage(e.target.value)}
-                        placeholder="Jelaskan apa yang terjadi serta perangkat atau browser yang kamu pakai."
+                        placeholder={ui(lang, 'howCanWeHelpLabel')}
                       />
                     </label>
                     <button type="submit" className={styles.primaryBtn}>
-                      Send message
+                      {ui(lang, 'sendMessageBtn')}
                     </button>
                     {contactSent && (
                       <div style={{ fontSize: 12.5, color: '#22c55e' }}>
@@ -1411,22 +1396,22 @@ export default function ProfilePage() {
 
               {activePanel === 'terms' && (
                 <>
-                  <h2 className={styles.panelTitle}>Terms &amp; Policies</h2>
+                  <h2 className={styles.panelTitle}>{ui(lang, 'termsPolicies')}</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
                     {[
                       {
                         id: 'tos',
-                        title: 'Terms of Service',
+                        title: ui(lang, 'termsOfService'),
                         body: 'zennAI menyediakan platform cerita interaktif berbasis AI. Konten yang dihasilkan ditujukan untuk hiburan fiktif pribadi.',
                       },
                       {
                         id: 'privacy',
-                        title: 'Privacy Policy',
+                        title: ui(lang, 'privacyPolicy'),
                         body: 'Data sesi cerita & preferensi tersimpan secara privat di browser atau terenkripsi di akun Supabase pribadimu (RLS aktif). API key kustom milikmu tidak pernah dikirim ke database cloud.',
                       },
                       {
                         id: 'other',
-                        title: 'Other Policies & Safe Mode Guidelines',
+                        title: 'Safe Mode Guidelines',
                         body: 'Safe Mode aktif secara default untuk menyaring konten sensitif. Pengguna berusia 21+ yang sudah masuk akun dapat mengatur preferensi sesuai kebijakan komunitas.',
                       },
                     ].map((doc) => (
@@ -1448,7 +1433,7 @@ export default function ProfilePage() {
 
               {activePanel === 'about' && (
                 <>
-                  <h2 className={styles.panelTitle}>About zennAI</h2>
+                  <h2 className={styles.panelTitle}>{ui(lang, 'aboutZennAi')}</h2>
                   <div className={styles.panelBox}>
                     <button
                       type="button"
@@ -1456,7 +1441,7 @@ export default function ProfilePage() {
                       style={{ justifyContent: 'space-between' }}
                       onClick={() => setShowLicenses(!showLicenses)}
                     >
-                      <span>Open source licenses</span>
+                      <span>{ui(lang, 'openSourceLicenses')}</span>
                       <span>{showLicenses ? '⌃' : '⌄'}</span>
                     </button>
                     {showLicenses && (
@@ -1487,30 +1472,30 @@ export default function ProfilePage() {
         >
           <section className="dialog" role="dialog" aria-modal="true" aria-labelledby="safe-verify-title">
             <div className="dialog-body" style={{ display: 'grid', gap: 12 }}>
-              <span className="eyebrow">Konfirmasi akses 21+</span>
-              <h2 id="safe-verify-title" style={{ margin: 0 }}>Mode dewasa memerlukan akun dan pernyataan usia.</h2>
+              <span className="eyebrow">{ui(lang, 'verify21Eyebrow')}</span>
+              <h2 id="safe-verify-title" style={{ margin: 0 }}>{ui(lang, 'verify21Heading')}</h2>
               <p className="muted" style={{ margin: 0, fontSize: 13 }}>
-                Pernyataan ini mencatat waktu konfirmasi pada akun. Ini bukan pemeriksaan identitas.
+                {ui(lang, 'verify21Note')}
               </p>
               <div style={{ display: 'grid', gap: 8, marginTop: 6 }}>
                 {!authUser ? (
                   <Link className="primary" href="/login/?next=/profile/" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none', color: '#fff' }}>
-                    Masuk dengan Google atau Email
+                    {ui(lang, 'signInWithGoogleOrEmail')}
                   </Link>
                 ) : (
                   <>
                     <label style={{ display: 'flex', alignItems: 'flex-start', gap: 9, fontSize: 13 }}>
                       <input type="checkbox" checked={adultAttestation} onChange={(e) => setAdultAttestation(e.target.checked)} />
-                      <span>Saya menyatakan berusia 21 tahun atau lebih dan meminta akses mode dewasa.</span>
+                      <span>{ui(lang, 'adultCheckboxText')}</span>
                     </label>
                     {safeVerifyError && <p role="alert" className="muted" style={{ margin: 0, color: '#ef4444', fontSize: 12 }}>{safeVerifyError}</p>}
                     <button type="button" className="primary" disabled={!adultAttestation || adultVerifyBusy} onClick={() => void handleConfirmAdultAccess()}>
-                      {adultVerifyBusy ? 'Menyimpan...' : 'Konfirmasi dan matikan Safe Mode'}
+                      {adultVerifyBusy ? ui(lang, 'saving') : ui(lang, 'confirmDisableSafeBtn')}
                     </button>
                   </>
                 )}
                 <button type="button" className="secondary" onClick={() => setSafeVerifyModal(false)}>
-                  Tetap aktifkan Safe Mode
+                  {ui(lang, 'keepSafeModeBtn')}
                 </button>
               </div>
             </div>

@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { isIndonesian, resolveLanguage } from './i18n';
 import { localizeStoryAsset } from '../components/storyAssetMap';
 import { getSupabaseClient, hasVerifiedAdultAccess } from './supabaseClient';
@@ -142,6 +143,7 @@ export type StoryContentMode = 'safe' | 'mature21';
 
 export type StorySession = {
   id: string;
+  ownerId?: string;
   title: string;
   description: string;
   coverImage: string;
@@ -155,6 +157,20 @@ export type StorySession = {
   favorite?: boolean;
   updatedAt: number;
 };
+
+export function buildBranchedSession(source: StorySession, messages: ChatMessage[]): StorySession {
+  const baseTitle = source.title.replace(/\s*\(Branch.*\)$/, '');
+  const now = Date.now();
+  return {
+    ...source,
+    id: `${source.id}-br-${now.toString(36)}`,
+    title: `${baseTitle} (Branch)`,
+    messages,
+    turns: messages.filter((m) => m.role === 'assistant').length,
+    favorite: false,
+    updatedAt: now,
+  };
+}
 
 export function isSessionSafeMode(session: StorySession, settings: AiSettings): boolean {
   if (session.contentMode === 'mature21') return false;
@@ -240,6 +256,76 @@ export function loadAiSettings(): AiSettings {
   } catch {
     return DEFAULT_AI_SETTINGS;
   }
+}
+
+const EMPTY_SESSIONS: StorySession[] = [];
+let cachedSettingsRaw: string | null = null;
+let cachedSettingsVal: AiSettings = DEFAULT_AI_SETTINGS;
+let cachedSessionsRaw: string | null = null;
+let cachedSessionsVal: StorySession[] = EMPTY_SESSIONS;
+
+function subscribeSettingsStore(callback: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const onChange = () => callback();
+  window.addEventListener(SETTINGS_EVENT, onChange);
+  window.addEventListener('storage', onChange);
+  return () => {
+    window.removeEventListener(SETTINGS_EVENT, onChange);
+    window.removeEventListener('storage', onChange);
+  };
+}
+
+function getSettingsSnapshot(): AiSettings {
+  if (typeof window === 'undefined') return DEFAULT_AI_SETTINGS;
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (raw === cachedSettingsRaw) return cachedSettingsVal;
+    cachedSettingsRaw = raw;
+    cachedSettingsVal = loadAiSettings();
+    return cachedSettingsVal;
+  } catch {
+    return DEFAULT_AI_SETTINGS;
+  }
+}
+
+export function useAiSettings(): AiSettings {
+  return useSyncExternalStore(
+    subscribeSettingsStore,
+    getSettingsSnapshot,
+    () => DEFAULT_AI_SETTINGS,
+  );
+}
+
+function subscribeSessionsStore(callback: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const onChange = () => callback();
+  window.addEventListener(SESSIONS_EVENT, onChange);
+  window.addEventListener('storage', onChange);
+  return () => {
+    window.removeEventListener(SESSIONS_EVENT, onChange);
+    window.removeEventListener('storage', onChange);
+  };
+}
+
+function getSessionsSnapshot(): StorySession[] {
+  if (typeof window === 'undefined') return EMPTY_SESSIONS;
+  try {
+    const raw = localStorage.getItem(SESSIONS_KEY);
+    if (raw === cachedSessionsRaw) return cachedSessionsVal;
+    cachedSessionsRaw = raw;
+    cachedSessionsVal = loadSessions();
+    return cachedSessionsVal;
+  } catch {
+    return EMPTY_SESSIONS;
+  }
+}
+
+export function useStorySessions(): StorySession[] {
+  return useSyncExternalStore(
+    subscribeSessionsStore,
+    getSessionsSnapshot,
+    () => EMPTY_SESSIONS,
+  );
 }
 
 export function saveAiSettingsLocalOnly(settings: AiSettings, preserveTimestamp = false): AiSettings {

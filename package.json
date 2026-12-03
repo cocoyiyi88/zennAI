@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "build": "next build",
+    "test": "node --test api/aiGuard.test.cjs api/cloudSync.test.cjs",
     "test:ai": "node --test api/aiGuard.test.cjs"
   },
   "dependencies": {

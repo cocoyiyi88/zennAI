@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import styles from './StorySessions.module.css';
 import {
-  DEFAULT_AI_SETTINGS,
+  buildBranchedSession,
   deleteSession,
   formatMessageDate,
   generateStoryTurn,
@@ -17,8 +17,9 @@ import {
   pollinationsImageUrl,
   saveAiSettings,
   SESSIONS_EVENT,
-  SETTINGS_EVENT,
   upsertSession,
+  useAiSettings,
+  useStorySessions,
   type AiSettings,
   type ChatMessage,
   type StoryCharacterSpec,
@@ -26,9 +27,14 @@ import {
   type StorySession,
 } from '../lib/storyEngine';
 import { getSpeechRecognitionLocale, ui, useAppLanguage } from '../lib/i18n';
-import { isAppHydrated } from '../lib/clientHydration';
+import { isAppHydrated, useIsClient } from '../lib/clientHydration';
 import { localizeStoryAsset } from '../components/storyAssetMap';
-import { AUTH_EVENT, getCurrentUser, hasVerifiedAdultAccess, loadCachedUser, type AuthUserSummary } from '../lib/supabaseClient';
+import {
+  AUTH_EVENT,
+  hasVerifiedAdultAccess,
+  loadCachedUser,
+  useCachedAuthUser,
+} from '../lib/supabaseClient';
 
 type ActiveModal =
   | null
@@ -118,21 +124,15 @@ function getInitialActiveSessionId(existing: StorySession[]): string {
 
 export default function StorySessionsPage() {
   const lang = useAppLanguage();
-  const [sessions, setSessions] = useState<StorySession[]>(() =>
-    isAppHydrated() ? loadSessions() : [],
-  );
+  const ready = useIsClient();
+  const sessions = useStorySessions();
+  const settings = useAiSettings();
+  const authUser = useCachedAuthUser();
   const [activeId, setActiveId] = useState<string>(() =>
     isAppHydrated() ? getInitialActiveSessionId(loadSessions()) : '',
   );
-  const [settings, setSettings] = useState<AiSettings>(() =>
-    isAppHydrated() ? loadAiSettings() : DEFAULT_AI_SETTINGS,
-  );
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
-  const [ready, setReady] = useState(() => isAppHydrated());
-  const [authUser, setAuthUser] = useState<AuthUserSummary | null>(() =>
-    isAppHydrated() ? loadCachedUser() : null,
-  );
   const [adultVerified, setAdultVerified] = useState(false);
 
   const [suggestOpen, setSuggestOpen] = useState(false);
@@ -141,13 +141,16 @@ export default function StorySessionsPage() {
   const [leftRailHidden, setLeftRailHidden] = useState(false);
   const [chatSearchOpen, setChatSearchOpen] = useState(false);
   const [chatSearchQuery, setChatSearchQuery] = useState('');
-  const [activeMatchIdx, setActiveMatchIdx] = useState(0);
-  const [highlightedMsgId, setHighlightedMsgId] = useState<string | null>(null);
+  const [searchNav, setSearchNav] = useState<{ key: string; idx: number; msgId: string | null }>({
+    key: '',
+    idx: 0,
+    msgId: null,
+  });
   const [listening, setListening] = useState(false);
   const [activeModal, setActiveModal] = useState<ActiveModal>(null);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [openMenuMsgId, setOpenMenuMsgId] = useState<string | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   // Custom story creator modal state
   const [customTitle, setCustomTitle] = useState('');
@@ -200,6 +203,7 @@ export default function StorySessionsPage() {
     () => sessions.find((s) => s.id === activeId) ?? sessions[0] ?? null,
     [sessions, activeId],
   );
+  const confirmDelete = Boolean(activeSession?.id && confirmDeleteId === activeSession.id);
 
   const runTurn = async (
     session: StorySession,
@@ -222,7 +226,7 @@ export default function StorySessionsPage() {
         messages: [...session.messages, userMsg],
         updatedAt: Date.now(),
       };
-      setSessions(upsertSession(working));
+      upsertSession(working);
     }
 
     const res = await generateStoryTurn({
@@ -258,89 +262,86 @@ export default function StorySessionsPage() {
       affection: nextAffection,
       updatedAt: Date.now(),
     };
-    setSessions(upsertSession(updated));
+    upsertSession(updated);
     setActiveId(updated.id);
     setBusy(false);
   };
 
   useEffect(() => {
-    const loadedSettings = loadAiSettings();
-    setSettings(loadedSettings);
-    const existing = loadSessions();
-    setSessions(existing);
+    let mounted = true;
+    void Promise.resolve().then(() => {
+      if (!mounted) return;
+      const loadedSettings = loadAiSettings();
+      const existing = loadSessions();
 
-    const params = new URLSearchParams(window.location.search);
-    const idParam = params.get('id');
-    const titleParam = params.get('title');
-    const descParam = params.get('desc') || 'Interactive AI story world.';
-    const rawImageParam = params.get('image');
-    const imageParam =
-      (rawImageParam ? localizeStoryAsset(rawImageParam) : '') ||
-      pollinationsImageUrl(titleParam || 'dark webtoon fantasy cover', 640, 880);
-    const creatorParam = params.get('creator');
+      const params = new URLSearchParams(window.location.search);
+      const idParam = params.get('id');
+      const titleParam = params.get('title');
+      const descParam =
+        params.get('desc') ||
+        (loadedSettings.language === 'id' ? 'Dunia cerita AI interaktif.' : 'Interactive AI story world.');
+      const rawImageParam = params.get('image');
+      const imageParam =
+        (rawImageParam ? localizeStoryAsset(rawImageParam) : '') ||
+        pollinationsImageUrl(titleParam || 'dark webtoon fantasy cover', 640, 880);
+      const creatorParam = params.get('creator');
 
-    if (idParam) {
-      const found = existing.find((s) => s.id === idParam);
-      if (found) setActiveId(found.id);
-      else if (existing.length > 0) setActiveId(existing[0].id);
-    } else if (titleParam) {
-      const targetId = makeSessionId(titleParam);
-      const found = existing.find((s) => s.id === targetId);
-      if (found) {
-        setActiveId(found.id);
-      } else {
-        const fresh: StorySession = {
-          id: targetId,
-          title: titleParam,
-          description: descParam,
-          coverImage: imageParam,
-          messages: [],
-          turns: 0,
-          affection: 15,
-          favorite: false,
-          updatedAt: Date.now(),
-        };
-        setSessions(upsertSession(fresh));
-        setActiveId(fresh.id);
-        void runTurn(fresh, getOpeningPrompt(titleParam, loadedSettings.language), false, loadedSettings);
+      if (idParam) {
+        const found = existing.find((s) => s.id === idParam);
+        if (found) setActiveId(found.id);
+        else if (existing.length > 0) setActiveId(existing[0].id);
+      } else if (titleParam) {
+        const targetId = makeSessionId(titleParam);
+        const found = existing.find((s) => s.id === targetId);
+        if (found) {
+          setActiveId(found.id);
+        } else {
+          const fresh: StorySession = {
+            id: targetId,
+            title: titleParam,
+            description: descParam,
+            coverImage: imageParam,
+            ownerId: loadCachedUser()?.id,
+            messages: [],
+            turns: 0,
+            affection: 15,
+            favorite: false,
+            updatedAt: Date.now(),
+          };
+          upsertSession(fresh);
+          setActiveId(fresh.id);
+          void runTurn(fresh, getOpeningPrompt(titleParam, loadedSettings.language), false, loadedSettings);
+        }
+        window.history.replaceState({}, '', '/story-sessions/');
+      } else if (existing.length > 0) {
+        setActiveId((prev) => (prev && existing.some((s) => s.id === prev) ? prev : existing[0].id));
       }
-      window.history.replaceState({}, '', '/story-sessions/');
-    } else if (existing.length > 0) {
-      setActiveId(existing[0].id);
-    }
 
-    if (creatorParam === '1') {
-      openCreateStoryModal();
-      window.history.replaceState({}, '', '/story-sessions/');
-    }
+      if (creatorParam === '1') {
+        openCreateStoryModal();
+        window.history.replaceState({}, '', '/story-sessions/');
+      }
 
-    try {
-      const savedPanel = localStorage.getItem('zenn_chat_right_panel_v1');
-      if (savedPanel === 'false') {
-        setRightPanelOpen(false);
-      } else if (savedPanel === 'true') {
+      try {
+        const savedPanel = localStorage.getItem('zenn_chat_right_panel_v1');
+        if (savedPanel === 'false') {
+          setRightPanelOpen(false);
+        } else if (savedPanel === 'true') {
+          setRightPanelOpen(true);
+        } else {
+          setRightPanelOpen(window.innerWidth > 1080);
+        }
+      } catch {
         setRightPanelOpen(true);
-      } else {
-        setRightPanelOpen(window.innerWidth > 1080);
       }
-    } catch {
-      setRightPanelOpen(true);
-    }
-
-    setReady(true);
+    });
 
     const refreshSessions = () => {
       const updatedList = loadSessions();
-      setSessions(updatedList);
       setActiveId((prev) => {
         if (prev && updatedList.some((item) => item.id === prev)) return prev;
         return updatedList[0]?.id || '';
       });
-    };
-    const refreshSettings = () => setSettings(loadAiSettings());
-    const refreshAuth = () => {
-      void getCurrentUser().then((u) => setAuthUser(u));
-      void hasVerifiedAdultAccess().then((ok) => setAdultVerified(ok));
     };
     const openSessionEvent = (event: Event) => {
       const sid = (event as CustomEvent<string>).detail;
@@ -371,11 +372,7 @@ export default function StorySessionsPage() {
       }
     };
 
-    setAuthUser(loadCachedUser());
-    refreshAuth();
     window.addEventListener(SESSIONS_EVENT, refreshSessions);
-    window.addEventListener(SETTINGS_EVENT, refreshSettings);
-    window.addEventListener(AUTH_EVENT, refreshAuth);
     window.addEventListener('zenn-open-session', openSessionEvent);
     window.addEventListener('zenn-left-rail-state', onLeftRailState);
     window.addEventListener('zenn-open-creator', onOpenCreator);
@@ -383,9 +380,8 @@ export default function StorySessionsPage() {
     window.addEventListener('click', handleGlobalClick);
     window.addEventListener('keydown', handleEsc);
     return () => {
+      mounted = false;
       window.removeEventListener(SESSIONS_EVENT, refreshSessions);
-      window.removeEventListener(SETTINGS_EVENT, refreshSettings);
-      window.removeEventListener(AUTH_EVENT, refreshAuth);
       window.removeEventListener('zenn-open-session', openSessionEvent);
       window.removeEventListener('zenn-left-rail-state', onLeftRailState);
       window.removeEventListener('zenn-open-creator', onOpenCreator);
@@ -395,15 +391,29 @@ export default function StorySessionsPage() {
   }, []);
 
   useEffect(() => {
+    let mounted = true;
+    const syncAdultAccess = () => {
+      void hasVerifiedAdultAccess().then((ok) => {
+        if (mounted) setAdultVerified(ok);
+      });
+    };
+    syncAdultAccess();
+    window.addEventListener(AUTH_EVENT, syncAdultAccess);
+    return () => {
+      mounted = false;
+      window.removeEventListener(AUTH_EVENT, syncAdultAccess);
+    };
+  }, [authUser?.id]);
+
+  useEffect(() => {
     window.dispatchEvent(new CustomEvent<string>('zenn-active-session', { detail: activeSession?.id || '' }));
-    setConfirmDelete(false);
   }, [activeSession?.id]);
 
   useEffect(() => {
-    if (!confirmDelete) return;
-    const timer = window.setTimeout(() => setConfirmDelete(false), 4000);
+    if (!confirmDeleteId) return;
+    const timer = window.setTimeout(() => setConfirmDeleteId(null), 4000);
     return () => window.clearTimeout(timer);
-  }, [confirmDelete]);
+  }, [confirmDeleteId]);
 
   useEffect(() => {
     const switchedSession = prevActiveIdRef.current !== (activeSession?.id || '');
@@ -440,7 +450,7 @@ export default function StorySessionsPage() {
       turns: Math.max(0, activeSession.turns - 1),
       updatedAt: Date.now(),
     };
-    setSessions(upsertSession(baseSession));
+    upsertSession(baseSession);
     await runTurn(baseSession, promptInput, false, settings);
   };
 
@@ -455,7 +465,7 @@ export default function StorySessionsPage() {
       turns: nextMsgs.filter((m) => m.role === 'assistant').length,
       updatedAt: Date.now(),
     };
-    setSessions(upsertSession(updated));
+    upsertSession(updated);
     setOpenMenuMsgId(null);
     window.dispatchEvent(new CustomEvent('site-notice', { detail: ui(lang, 'messageDeleted') }));
   };
@@ -465,17 +475,8 @@ export default function StorySessionsPage() {
     const idx = activeSession.messages.findIndex((m) => m.id === msgId);
     if (idx < 0) return;
     const sliced = activeSession.messages.slice(0, idx + 1);
-    const baseTitle = activeSession.title.replace(/\s*\(Branch.*\)$/, '');
-    const branchSession: StorySession = {
-      ...activeSession,
-      id: `${activeSession.id}-br-${Date.now().toString(36)}`,
-      title: `${baseTitle} (Branch)`,
-      messages: sliced,
-      turns: sliced.filter((m) => m.role === 'assistant').length,
-      favorite: false,
-      updatedAt: Date.now(),
-    };
-    setSessions(upsertSession(branchSession));
+    const branchSession = buildBranchedSession(activeSession, sliced);
+    upsertSession(branchSession);
     setActiveId(branchSession.id);
     setOpenMenuMsgId(null);
     window.dispatchEvent(new CustomEvent('site-notice', { detail: `${ui(lang, 'branchCreated')} ${branchSession.turns}` }));
@@ -577,7 +578,7 @@ export default function StorySessionsPage() {
       favorite: !activeSession.favorite,
       updatedAt: activeSession.updatedAt,
     };
-    setSessions(upsertSession(updated));
+    upsertSession(updated);
   };
 
   const toggleRightPanel = (nextVal?: boolean) => {
@@ -596,7 +597,10 @@ export default function StorySessionsPage() {
     e.preventDefault();
     const title = customTitle.trim();
     const setting = customSetting.trim();
-    const desc = customDesc.trim() || setting || 'Cerita interaktif kustom buatanmu.';
+    const desc =
+      customDesc.trim() ||
+      setting ||
+      (lang === 'id' ? 'Cerita interaktif kustom buatanmu.' : 'Custom interactive AI story.');
     if (!title || busy) return;
     const adultAllowed = customContentMode !== 'mature21' || await hasVerifiedAdultAccess();
     if (!adultAllowed) {
@@ -626,6 +630,7 @@ export default function StorySessionsPage() {
       title,
       description: desc,
       coverImage: cover,
+      ownerId: authUser?.id,
       storySetting: setting || undefined,
       characters: cleanedCharacters.length > 0 ? cleanedCharacters : undefined,
       customPrompt: customPrompt.trim() || undefined,
@@ -636,7 +641,7 @@ export default function StorySessionsPage() {
       favorite: false,
       updatedAt: Date.now(),
     };
-    setSessions(upsertSession(fresh));
+    upsertSession(fresh);
     setActiveId(fresh.id);
     setActiveModal(null);
     if (window.innerWidth <= 1080) toggleRightPanel(false);
@@ -657,7 +662,7 @@ export default function StorySessionsPage() {
       affection: 15,
       updatedAt: Date.now(),
     };
-    setSessions(upsertSession(resetSession));
+    upsertSession(resetSession);
     setActiveModal(null);
     if (window.innerWidth <= 1080) toggleRightPanel(false);
     await runTurn(resetSession, getOpeningPrompt(resetSession.title, settings.language), false, settings);
@@ -682,7 +687,7 @@ export default function StorySessionsPage() {
       contentMode: adultAllowed ? editContentMode : 'safe',
       updatedAt: Date.now(),
     };
-    setSessions(upsertSession(updated));
+    upsertSession(updated);
     setActiveModal(null);
     window.dispatchEvent(new CustomEvent('site-notice', { detail: ui(lang, 'storyDetailsUpdated') }));
   };
@@ -695,13 +700,11 @@ export default function StorySessionsPage() {
         ...patch,
       },
     };
-    setSettings(next);
     void saveAiSettings(next);
   };
 
   const toggleImageGen = () => {
     const next: AiSettings = { ...settings, imageGen: !settings.imageGen };
-    setSettings(next);
     void saveAiSettings(next);
     window.dispatchEvent(
       new CustomEvent('site-notice', {
@@ -747,6 +750,7 @@ export default function StorySessionsPage() {
   const totalAlbumSlots = Math.max(12, albumImages.length);
 
   const normalizedSearch = chatSearchQuery.trim().toLowerCase();
+  const searchKey = `${activeSession?.id || ''}:${normalizedSearch}`;
   const searchMatches = useMemo(() => {
     if (!activeSession || !normalizedSearch) return [] as Array<{ id: string; snippet: string }>;
     const out: Array<{ id: string; snippet: string }> = [];
@@ -766,25 +770,25 @@ export default function StorySessionsPage() {
     return out;
   }, [activeSession, normalizedSearch]);
 
+  const activeMatchIdx =
+    searchNav.key === searchKey && searchMatches.length > 0
+      ? Math.min(searchNav.idx, searchMatches.length - 1)
+      : 0;
+  const highlightedMsgId =
+    !normalizedSearch || searchMatches.length === 0
+      ? null
+      : searchNav.key === searchKey && searchNav.msgId
+        ? searchNav.msgId
+        : searchMatches[0].id;
+
   const jumpToMatch = (idx: number) => {
     if (searchMatches.length === 0) return;
     const safeIdx = ((idx % searchMatches.length) + searchMatches.length) % searchMatches.length;
-    setActiveMatchIdx(safeIdx);
     const targetId = searchMatches[safeIdx].id;
-    setHighlightedMsgId(targetId);
+    setSearchNav({ key: searchKey, idx: safeIdx, msgId: targetId });
     const el = document.querySelector(`[data-msg-id="${targetId}"]`);
     el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
-
-  useEffect(() => {
-    setActiveMatchIdx(0);
-    if (!normalizedSearch || searchMatches.length === 0) {
-      setHighlightedMsgId(null);
-      return;
-    }
-    const firstId = searchMatches[0].id;
-    setHighlightedMsgId(firstId);
-  }, [normalizedSearch, searchMatches]);
 
   const renderMsgPopover = (m: ChatMessage, isLastAssistant: boolean, isUser = false) => {
     if (openMenuMsgId !== m.id) return null;
@@ -940,9 +944,9 @@ export default function StorySessionsPage() {
                   <button
                     type="button"
                     className={`${styles.headerIconBtn} ${rightPanelOpen ? styles.headerIconBtnActive : ''}`}
-                    aria-label={rightPanelOpen ? 'Hide story panel' : 'Show story panel'}
+                    aria-label={rightPanelOpen ? ui(lang, 'closeStoryPanel') : ui(lang, 'showStoryPanel')}
                     aria-expanded={rightPanelOpen}
-                    title={rightPanelOpen ? 'Hide story panel' : 'Show story panel'}
+                    title={rightPanelOpen ? ui(lang, 'closeStoryPanel') : ui(lang, 'showStoryPanel')}
                     onClick={() => toggleRightPanel()}
                   >
                     ⋮
@@ -1000,7 +1004,7 @@ export default function StorySessionsPage() {
                       onClick={() => {
                         setChatSearchOpen(false);
                         setChatSearchQuery('');
-                        setHighlightedMsgId(null);
+                        setSearchNav({ key: '', idx: 0, msgId: null });
                       }}
                     >
                       ×
@@ -1010,7 +1014,7 @@ export default function StorySessionsPage() {
                     <div className={styles.searchJumpPanel}>
                       {searchMatches.length === 0 ? (
                         <div style={{ padding: '6px 10px', fontSize: 12, color: 'rgba(255,255,255,0.6)' }}>
-                          No matches for &ldquo;{chatSearchQuery}&rdquo;
+                          {ui(lang, 'noMatchesFor')} &ldquo;{chatSearchQuery}&rdquo;
                         </div>
                       ) : (
                         searchMatches.map((match, mIdx) => (
@@ -1477,7 +1481,7 @@ export default function StorySessionsPage() {
                     <span>
                       <span>{ui(lang, 'chatDisplaySettings')}</span>
                       <span className={styles.sidebarSubText}>
-                        {cd.style === 'novel' ? 'Novel' : 'Chat'} · {cd.textSize}
+                        {cd.style === 'novel' ? ui(lang, 'novelModeLabel') : ui(lang, 'chatModeLabel')} · {cd.textSize}
                       </span>
                     </span>
                   </span>
@@ -1527,13 +1531,12 @@ export default function StorySessionsPage() {
                 className={styles.deleteCardBtn}
                 onClick={() => {
                   if (!confirmDelete) {
-                    setConfirmDelete(true);
+                    setConfirmDeleteId(activeSession.id);
                     return;
                   }
                   const remaining = deleteSession(activeSession.id);
-                  setSessions(remaining);
                   setActiveId(remaining[0]?.id || '');
-                  setConfirmDelete(false);
+                  setConfirmDeleteId(null);
                   if (window.innerWidth <= 1080) toggleRightPanel(false);
                 }}
               >
@@ -1555,13 +1558,13 @@ export default function StorySessionsPage() {
         >
           <section className={`${styles.modalCard} ${styles.modalWide}`} role="dialog" aria-modal="true">
             <div className={styles.modalHead}>
-              <h2>Collection album ({albumImages.length}/{totalAlbumSlots})</h2>
+              <h2>{ui(lang, 'collectionAlbum')} ({albumImages.length}/{totalAlbumSlots})</h2>
               <button type="button" className={styles.modalClose} onClick={() => setActiveModal(null)}>
                 ×
               </button>
             </div>
             <p className="muted" style={{ margin: 0, fontSize: 13 }}>
-              All cover art and unlocked AI scene illustrations from <strong>{activeSession.title}</strong>.
+              {ui(lang, 'albumModalDescPrefix')} <strong>{activeSession.title}</strong>.
             </p>
             <div className={styles.albumGrid}>
               {albumImages.map((imgUrl, idx) => (
@@ -1615,16 +1618,16 @@ export default function StorySessionsPage() {
                 )}
                 {activeSession.customPrompt && (
                   <p className="muted" style={{ margin: 0, fontSize: 12.5 }}>
-                    <strong>World note:</strong> {activeSession.customPrompt}
+                    <strong>{ui(lang, 'worldNoteLabel')}:</strong> {activeSession.customPrompt}
                   </p>
                 )}
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4, fontSize: 12 }}>
-                  <span style={{ color: '#a5b4fc' }}>Turn {activeSession.turns}</span>
+                  <span style={{ color: '#a5b4fc' }}>{ui(lang, 'turnLabel')} {activeSession.turns}</span>
                   <span>·</span>
-                  <span style={{ color: '#f9a8d4' }}>Affection {activeSession.affection}%</span>
+                  <span style={{ color: '#f9a8d4' }}>{ui(lang, 'affection')} {activeSession.affection}%</span>
                   <span>·</span>
                   <span style={{ color: authUser ? '#86efac' : '#a1a1b5' }}>
-                    {authUser ? `Cloud Sync ON (${authUser.displayName})` : 'Guest local storage'}
+                    {authUser ? `${ui(lang, 'cloudSyncOn')} (${authUser.displayName})` : ui(lang, 'guestLocalStorage')}
                   </span>
                 </div>
               </div>
@@ -1638,7 +1641,7 @@ export default function StorySessionsPage() {
                   {activeSession.characters.map((ch, idx) => (
                     <div key={`${ch.name}-${idx}`} className={styles.charCard}>
                       <div style={{ fontSize: 13, fontWeight: 600 }}>
-                        {ch.name || `Tokoh #${idx + 1}`}
+                        {ch.name || `${ui(lang, 'characterPrefix')} #${idx + 1}`}
                         {ch.role ? <span className="muted" style={{ fontWeight: 400 }}> · {ch.role}</span> : null}
                       </div>
                       {ch.details && (
@@ -1788,34 +1791,34 @@ export default function StorySessionsPage() {
         >
           <section className={styles.modalCard} role="dialog" aria-modal="true">
             <div className={styles.modalHead}>
-              <h2>Chat display settings</h2>
+              <h2>{ui(lang, 'chatDisplaySettings')}</h2>
               <button type="button" className={styles.modalClose} onClick={() => setActiveModal(null)}>
                 ×
               </button>
             </div>
 
             <div className={styles.field}>
-              <label>Display style</label>
+              <label>{ui(lang, 'displayStyleLabel')}</label>
               <div className={styles.segmented}>
                 <button
                   type="button"
                   className={`${styles.segBtn} ${cd.style === 'chat' ? styles.segBtnActive : ''}`}
                   onClick={() => handleUpdateDisplay({ style: 'chat' })}
                 >
-                  Chat bubbles
+                  {ui(lang, 'chatBubblesLabel')}
                 </button>
                 <button
                   type="button"
                   className={`${styles.segBtn} ${cd.style === 'novel' ? styles.segBtnActive : ''}`}
                   onClick={() => handleUpdateDisplay({ style: 'novel' })}
                 >
-                  Novel prose
+                  {ui(lang, 'novelProseLabel')}
                 </button>
               </div>
             </div>
 
             <div className={styles.field}>
-              <label htmlFor="disp-text-size">Text size: {cd.textSize}</label>
+              <label htmlFor="disp-text-size">{ui(lang, 'textSizeLabel')}: {cd.textSize}</label>
               <input
                 id="disp-text-size"
                 type="range"
@@ -1827,7 +1830,7 @@ export default function StorySessionsPage() {
             </div>
 
             <div className={styles.field}>
-              <label htmlFor="disp-line-spacing">Line spacing: {cd.lineSpacing}</label>
+              <label htmlFor="disp-line-spacing">{ui(lang, 'lineSpacingLabel')}: {cd.lineSpacing}</label>
               <input
                 id="disp-line-spacing"
                 type="range"
@@ -1839,7 +1842,7 @@ export default function StorySessionsPage() {
             </div>
 
             <div className={styles.field}>
-              <label htmlFor="disp-img-size">Scene image size: {cd.imageSize}</label>
+              <label htmlFor="disp-img-size">{ui(lang, 'imageSizeLabel')}: {cd.imageSize}</label>
               <input
                 id="disp-img-size"
                 type="range"
@@ -1851,7 +1854,7 @@ export default function StorySessionsPage() {
             </div>
 
             <label className={styles.displayOptionRow} style={{ cursor: 'pointer' }}>
-              <span>Always show scene images</span>
+              <span>{ui(lang, 'alwaysShowAssetsLabel')}</span>
               <input
                 type="checkbox"
                 checked={cd.alwaysShowAssets}
@@ -1860,7 +1863,7 @@ export default function StorySessionsPage() {
             </label>
 
             <label className={styles.displayOptionRow} style={{ cursor: 'pointer' }}>
-              <span>Ambient blurred backdrop</span>
+              <span>{ui(lang, 'ambientBackdropLabel')}</span>
               <input
                 type="checkbox"
                 checked={cd.backgroundEffect}
@@ -1869,16 +1872,16 @@ export default function StorySessionsPage() {
             </label>
 
             <label className={styles.displayOptionRow} style={{ cursor: 'pointer' }}>
-              <span>Generate new AI scene illustrations</span>
+              <span>{ui(lang, 'generateIllustrationsLabel')}</span>
               <input type="checkbox" checked={settings.imageGen} onChange={toggleImageGen} />
             </label>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 }}>
               <Link href="/profile/" className="muted" style={{ fontSize: 12.5, textDecoration: 'underline' }}>
-                More settings in Profile
+                {ui(lang, 'moreSettingsProfile')}
               </Link>
               <button type="button" className={styles.btnPrimary} onClick={() => setActiveModal(null)}>
-                Done
+                {ui(lang, 'done')}
               </button>
             </div>
           </section>
@@ -1961,7 +1964,7 @@ export default function StorySessionsPage() {
                   {customCharacters.map((char, idx) => (
                     <div key={idx} className={styles.charCard}>
                       <div className={styles.charCardTop}>
-                        <span>Tokoh #{idx + 1}</span>
+                        <span>{ui(lang, 'characterPrefix')} #{idx + 1}</span>
                         {customCharacters.length > 1 && (
                           <button
                             type="button"

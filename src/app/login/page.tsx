@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import styles from './LoginPage.module.css';
 import { allStories } from '../components/StoryCatalog';
+import { ui, useAppLanguage } from '../lib/i18n';
+import { useIsClient } from '../lib/clientHydration';
 import {
   AUTH_EVENT,
   formatSupabaseError,
@@ -41,17 +43,24 @@ function GoogleIcon() {
 }
 
 export default function LoginPage() {
+  const lang = useAppLanguage();
+  const isClient = useIsClient();
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [showEmailForm, setShowEmailForm] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
-  const [nextPath, setNextPath] = useState('/profile/');
   const [user, setUser] = useState<AuthUserSummary | null>(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+
+  const nextPath = useMemo(() => {
+    if (!isClient) return '/profile/';
+    const next = new URLSearchParams(window.location.search).get('next');
+    return next && next.startsWith('/') && !next.startsWith('//') ? next : '/profile/';
+  }, [isClient]);
 
   const configured = isSupabaseConfigured();
 
@@ -65,12 +74,6 @@ export default function LoginPage() {
   }, []);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const next = params.get('next');
-    if (next && next.startsWith('/') && !next.startsWith('//')) {
-      setNextPath(next);
-    }
-
     const refresh = () => {
       void getCurrentUser().then((u) => {
         setUser(u);
@@ -194,11 +197,11 @@ export default function LoginPage() {
             <span className={styles.brandText}>zennAI</span>
           </div>
 
-          <h1 className={styles.authTitle}>{user ? 'Account Sync' : 'Sign In'}</h1>
+          <h1 className={styles.authTitle}>{user ? ui(lang, 'loginAccountSyncTitle') : ui(lang, 'signIn')}</h1>
           <p className={styles.authSub}>
             {user
-              ? 'Your stories, personas, and settings are synced to Cloud.'
-              : 'Sign in easily with a social account'}
+              ? ui(lang, 'loginAccountSyncedSub')
+              : ui(lang, 'loginSub')}
           </p>
 
           {!configured && (
@@ -220,7 +223,7 @@ export default function LoginPage() {
                   <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.62)', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {user.email}
                   </div>
-                  <span className={styles.badge}>Cloud Sync ON · {user.provider}</span>
+                  <span className={styles.badge}>{ui(lang, 'cloudSyncOn')} · {user.provider}</span>
                 </div>
               </div>
 
@@ -231,10 +234,10 @@ export default function LoginPage() {
                   onClick={() => void handleManualSync()}
                   disabled={busy}
                 >
-                  {busy ? 'Menyinkronkan...' : 'Sync Cloud Sekarang'}
+                  {busy ? ui(lang, 'loginSyncingBtn') : ui(lang, 'loginSyncNowBtn')}
                 </button>
                 <Link className={styles.ghostBtn} href="/story-sessions/">
-                  Open Story Chats
+                  {ui(lang, 'loginOpenChats')}
                 </Link>
                 <button
                   type="button"
@@ -242,7 +245,7 @@ export default function LoginPage() {
                   onClick={() => void handleSignOut()}
                   disabled={busy}
                 >
-                  Sign Out
+                  {ui(lang, 'signOut')}
                 </button>
               </div>
             </div>
@@ -250,7 +253,7 @@ export default function LoginPage() {
             <>
               <div className={styles.promoBanner}>
                 <span>✨</span>
-                <span>Sign up now and unlock free Cloud Sync &amp; AI Memory</span>
+                <span>{ui(lang, 'loginPromo')}</span>
               </div>
 
               <button
@@ -260,7 +263,7 @@ export default function LoginPage() {
                 disabled={!configured || busy}
               >
                 <GoogleIcon />
-                <span>{busy ? 'Connecting...' : 'Continue with Google'}</span>
+                <span>{busy ? ui(lang, 'loginConnecting') : ui(lang, 'loginGoogleBtn')}</span>
               </button>
 
               <button
@@ -269,7 +272,7 @@ export default function LoginPage() {
                 aria-expanded={showEmailForm}
                 onClick={() => setShowEmailForm((prev) => !prev)}
               >
-                <span>Show more options</span>
+                <span>{ui(lang, 'loginMoreOptions')}</span>
                 <span aria-hidden="true">{showEmailForm ? '▴' : '▾'}</span>
               </button>
 
@@ -287,7 +290,7 @@ export default function LoginPage() {
                         setSuccessMsg('');
                       }}
                     >
-                      Sign In
+                      {ui(lang, 'signIn')}
                     </button>
                     <button
                       type="button"
@@ -300,7 +303,7 @@ export default function LoginPage() {
                         setSuccessMsg('');
                       }}
                     >
-                      Sign Up
+                      {ui(lang, 'loginSignUpTab')}
                     </button>
                   </div>
 
@@ -343,17 +346,17 @@ export default function LoginPage() {
                         autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Minimal 6 karakter"
+                        placeholder={lang === 'id' ? 'Minimal 6 karakter' : 'Minimum 6 characters'}
                         disabled={!configured || busy}
                       />
                     </label>
 
                     <button type="submit" className={styles.submitBtn} disabled={!configured || busy}>
                       {busy
-                        ? 'Memproses...'
+                        ? (lang === 'id' ? 'Memproses...' : 'Processing...')
                         : mode === 'signin'
-                          ? 'Sign In dengan Email'
-                          : 'Buat Akun Baru'}
+                          ? (lang === 'id' ? 'Masuk dengan Email' : 'Sign In with Email')
+                          : (lang === 'id' ? 'Buat Akun Baru' : 'Create New Account')}
                     </button>
                   </form>
                 </div>
@@ -366,7 +369,7 @@ export default function LoginPage() {
 
           <div className={styles.footerLinks}>
             <Link className={styles.guestLink} href="/">
-              ← Continue without login (Guest Mode)
+              {ui(lang, 'loginGuestContinue')}
             </Link>
           </div>
         </div>

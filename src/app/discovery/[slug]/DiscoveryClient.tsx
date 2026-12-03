@@ -387,7 +387,7 @@ export default function DiscoveryClient({ slug, initialGenre = 'All' }: { slug: 
               </li>
             ))}
           </ol>
-          {filteredStories.length === 0 && <p className="muted">No stories match this category.</p>}
+          {filteredStories.length === 0 && <p className="muted">{ui(lang, 'noStoriesMatch')}</p>}
         </section>
       </div>
     </main>

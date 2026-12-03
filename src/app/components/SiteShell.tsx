@@ -12,27 +12,23 @@ import {
 import {
   formatRelativeTime,
   loadAiSettings,
-  loadSessions,
   saveAiSettings,
-  SESSIONS_EVENT,
-  SETTINGS_EVENT,
-  STORY_PREFERENCE_LABELS,
+  useAiSettings,
+  useStorySessions,
   type StoryPreference,
-  type StorySession,
 } from '../lib/storyEngine';
-import { isIndonesian, localizeStoryDescription, ui, useAppLanguage, type UiKey } from '../lib/i18n';
+import { localizeStoryDescription, ui, useAppLanguage, type UiKey } from '../lib/i18n';
 import {
   AUTH_EVENT,
   emitAuthChanged,
   getCurrentUser,
   getSupabaseClient,
-  loadCachedUser,
   saveCachedUser,
   toUserSummary,
-  type AuthUserSummary,
+  useCachedAuthUser,
 } from '../lib/supabaseClient';
 import { syncCloudOnLogin } from '../lib/cloudSync';
-import { markAppHydrated, isAppHydrated } from '../lib/clientHydration';
+import { markAppHydrated, useIsClient } from '../lib/clientHydration';
 
 const routeMeta: Array<{ href: string; key: UiKey; icon: string }> = [
   { href: '/', key: 'home', icon: '⌂' },
@@ -40,10 +36,10 @@ const routeMeta: Array<{ href: string; key: UiKey; icon: string }> = [
   { href: '/story-sessions/', key: 'chat', icon: '◌' },
   { href: '/profile/', key: 'profile', icon: '○' },
 ];
-const recommendations = [
-  { name: 'Stories with female characters', tag: 'Popular with male users', image: 'https://bagelchat.ai/illustrations/story-preference-female.jpg' },
-  { name: 'Stories with male characters', tag: 'Popular with female users', image: 'https://bagelchat.ai/illustrations/story-preference-male.jpg' },
-  { name: 'Stories anyone can enjoy', tag: 'Popular with everyone', mark: 'ALL' },
+const recommendations: Array<{ nameKey: UiKey; tagKey: UiKey; image?: string; mark?: string }> = [
+  { nameKey: 'prefFemaleTitle', tagKey: 'prefFemaleTag', image: 'https://bagelchat.ai/illustrations/story-preference-female.jpg' },
+  { nameKey: 'prefMaleTitle', tagKey: 'prefMaleTag', image: 'https://bagelchat.ai/illustrations/story-preference-male.jpg' },
+  { nameKey: 'prefAllTitle', tagKey: 'prefAllTag', mark: 'ALL' },
 ];
 
 function normalizePath(path: string) {
@@ -277,77 +273,61 @@ export function DiscoveryBar() {
 }
 export function MobileHeader() {
   const lang = useAppLanguage();
-  const [authUser, setAuthUser] = useState<AuthUserSummary | null>(() =>
-    isAppHydrated() ? loadCachedUser() : null,
-  );
-  const [hydrated, setHydrated] = useState(() => isAppHydrated());
+  const hydrated = useIsClient();
+  const authUser = useCachedAuthUser();
   useEffect(() => {
-    setAuthUser(loadCachedUser());
-    setHydrated(true);
     const refresh = () => {
-      void getCurrentUser().then((u) => setAuthUser(u));
+      void getCurrentUser();
     };
     refresh();
     window.addEventListener(AUTH_EVENT, refresh);
     return () => window.removeEventListener(AUTH_EVENT, refresh);
   }, []);
-  return <header className="mobile-head"><Brand /><div style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: 'auto' }}>{hydrated ? (authUser ? <Link href="/profile/" aria-label={ui(lang, 'accountProfile') } style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, background: '#202024', border: '1px solid #ffffff1a', fontSize: 12, color: '#fff' }}><img src={authUser.avatarUrl || 'https://bagelchat.ai/icons/logo-app.png'} alt="" width="18" height="18" style={{ borderRadius: '50%', objectFit: 'cover' }} /><span>{authUser.displayName}</span></Link> : <Link href="/login/" style={{ padding: '5px 10px', borderRadius: 999, background: '#4b36e6', color: '#fff', fontSize: 12, fontWeight: 600 }}>{ui(lang, 'signIn')}</Link>) : null}<Link className="search-trigger" style={{ marginLeft: 0 }} href="/search/" aria-label={ui(lang, 'searchPlaceholder')}>⌕<span className="search-label">{ui(lang, 'searchLabel')}</span></Link></div></header>;
+  return <header className="mobile-head"><Brand /><div style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: 'auto' }}>{hydrated ? (authUser ? <Link href="/profile/" aria-label={ui(lang, 'accountProfile')} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, background: '#202024', border: '1px solid #ffffff1a', fontSize: 12, color: '#fff' }}><img src={authUser.avatarUrl || 'https://bagelchat.ai/icons/logo-app.png'} alt="" width="18" height="18" style={{ borderRadius: '50%', objectFit: 'cover' }} /><span>{authUser.displayName}</span></Link> : <Link href="/login/" style={{ padding: '5px 10px', borderRadius: 999, background: '#4b36e6', color: '#fff', fontSize: 12, fontWeight: 600 }}>{ui(lang, 'signIn')}</Link>) : null}<Link className="search-trigger" style={{ marginLeft: 0 }} href="/search/" aria-label={ui(lang, 'searchPlaceholder')}>⌕<span className="search-label">{ui(lang, 'searchLabel')}</span></Link></div></header>;
 }
 
 export default function SiteShell({ children }: { children: ReactNode }) {
   const path = normalizePath(usePathname());
   const lang = useAppLanguage();
-  const [hydrated, setHydrated] = useState(false);
-  const [preference, setPreference] = useState<StoryPreference>(2);
+  const hydrated = useIsClient();
+  const settings = useAiSettings();
+  const allSessions = useStorySessions();
+  const authUser = useCachedAuthUser();
+  const [prefDraft, setPrefDraft] = useState<StoryPreference | null>(null);
   const [modal, setModal] = useState(false);
   const [savingPref, setSavingPref] = useState(false);
-  const [previewStory, setPreviewStory] = useState<Story | null>(null);
+  const [previewEntry, setPreviewEntry] = useState<{ story: Story; path: string } | null>(null);
   const [previewTab, setPreviewTab] = useState<'about' | 'sample'>('about');
   const [notice, setNotice] = useState('');
   const [desktopCollapsed, setDesktopCollapsed] = useState(false);
   const [tabletExpanded, setTabletExpanded] = useState(false);
-  const [recentChats, setRecentChats] = useState<StorySession[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string>('');
-  const [authUser, setAuthUser] = useState<AuthUserSummary | null>(null);
   const lastSyncedUidRef = useRef<string | null>(null);
 
-  useEffect(() => {
-    setPreviewStory(null);
-  }, [path]);
+  const preference = prefDraft ?? settings.storyPreference;
+  const previewStory = previewEntry && previewEntry.path === path ? previewEntry.story : null;
 
-  useEffect(() => {
-    const refreshChats = () => {
-      const all = loadSessions();
-      const sorted = [...all].sort((a, b) => {
+  const recentChats = useMemo(() => {
+    return [...allSessions]
+      .sort((a, b) => {
         if (Boolean(b.favorite) !== Boolean(a.favorite)) return b.favorite ? 1 : -1;
         return b.updatedAt - a.updatedAt;
-      });
-      setRecentChats(sorted.slice(0, 6));
-      if (typeof window !== 'undefined' && normalizePath(window.location.pathname) === '/story-sessions') {
-        const qId = new URLSearchParams(window.location.search).get('id');
-        if (qId) {
-          setActiveSessionId(qId);
-        } else if (sorted[0]) {
-          setActiveSessionId((prev) => prev || sorted[0].id);
-        }
-      }
-    };
-    const applyTheme = (themePref: 'system' | 'light' | 'dark') => {
-      if (typeof document === 'undefined') return;
-      const resolved =
-        themePref === 'system'
-          ? (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
-          : themePref;
-      document.documentElement.dataset.theme = resolved;
-    };
-    const refreshPref = () => {
-      const s = loadAiSettings();
-      setPreference(s.storyPreference);
-      applyTheme(s.theme);
-    };
+      })
+      .slice(0, 6);
+  }, [allSessions]);
+
+  useEffect(() => {
+    const resolved =
+      settings.theme === 'system'
+        ? (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+        : settings.theme;
+    document.documentElement.dataset.theme = resolved;
+  }, [settings.theme]);
+
+  useEffect(() => {
+    markAppHydrated();
     const refreshAuth = () => {
       void getCurrentUser().then((u) => {
-        setAuthUser(u);
         if (u && lastSyncedUidRef.current !== u.id) {
           lastSyncedUidRef.current = u.id;
           void syncCloudOnLogin();
@@ -356,31 +336,28 @@ export default function SiteShell({ children }: { children: ReactNode }) {
         }
       });
     };
-
-    // Hydrate cache sinkron terlebih dahulu agar tidak berkedip Guest Mode / No chats yet
-    markAppHydrated();
-    setAuthUser(loadCachedUser());
-    refreshChats();
-    refreshPref();
-    setHydrated(true);
     refreshAuth();
 
     const open = () => {
-      refreshPref();
+      setPrefDraft(loadAiSettings().storyPreference);
       setModal(true);
     };
     const openPreview = (event: Event) => {
       const detail = (event as CustomEvent<Story>).detail;
       if (detail) {
-        setPreviewStory(detail);
+        const currentPath = normalizePath(window.location.pathname);
+        setPreviewEntry({ story: detail, path: currentPath });
         setPreviewTab('about');
       }
     };
-    const toast = (event: Event) => { setNotice((event as CustomEvent<string>).detail); window.setTimeout(() => setNotice(''), 2800); };
+    const toast = (event: Event) => {
+      setNotice((event as CustomEvent<string>).detail);
+      window.setTimeout(() => setNotice(''), 2800);
+    };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setModal(false);
-        setPreviewStory(null);
+        setPreviewEntry(null);
       }
     };
     const onActiveSession = (event: Event) => {
@@ -394,18 +371,14 @@ export default function SiteShell({ children }: { children: ReactNode }) {
     window.addEventListener(STORY_PREVIEW_EVENT, openPreview);
     window.addEventListener('site-notice', toast);
     window.addEventListener('keydown', onKeyDown);
-    window.addEventListener(SESSIONS_EVENT, refreshChats);
-    window.addEventListener(SETTINGS_EVENT, refreshPref);
     window.addEventListener(AUTH_EVENT, refreshAuth);
     window.addEventListener('zenn-active-session', onActiveSession);
     window.addEventListener('zenn-toggle-left-rail', onToggleLeftRail);
-    window.addEventListener('storage', refreshChats);
 
     const client = getSupabaseClient();
     const authSub = client?.auth.onAuthStateChange((_event, session) => {
       const nextUser = toUserSummary(session?.user ?? null);
       saveCachedUser(nextUser);
-      setAuthUser(nextUser);
       if (nextUser && lastSyncedUidRef.current !== nextUser.id) {
         lastSyncedUidRef.current = nextUser.id;
         void syncCloudOnLogin();
@@ -420,12 +393,9 @@ export default function SiteShell({ children }: { children: ReactNode }) {
       window.removeEventListener(STORY_PREVIEW_EVENT, openPreview);
       window.removeEventListener('site-notice', toast);
       window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener(SESSIONS_EVENT, refreshChats);
-      window.removeEventListener(SETTINGS_EVENT, refreshPref);
       window.removeEventListener(AUTH_EVENT, refreshAuth);
       window.removeEventListener('zenn-active-session', onActiveSession);
       window.removeEventListener('zenn-toggle-left-rail', onToggleLeftRail);
-      window.removeEventListener('storage', refreshChats);
       authSub?.data.subscription.unsubscribe();
     };
   }, []);
@@ -518,7 +488,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
     {path !== '/' && <MobileHeader />}
     <div className="main" role="main">{path === '/' && <DiscoveryBar />}{children}</div>
     <nav className="bottom-nav" aria-label={ui(lang, 'mainNavigation')} role="navigation"><div className="bottom-inner">{routeMeta.map((item) => <Link key={item.href} href={item.href} className="nav-link" aria-current={path === normalizePath(item.href) ? 'page' : undefined}><span className="symbol" aria-hidden="true">{item.icon}</span><span className="nav-label">{ui(lang, item.key)}</span></Link>)}</div></nav>
-    {modal && <div className="backdrop" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) setModal(false); }}><section className="dialog" role="dialog" aria-modal="true" aria-labelledby="preference-title"><div className="dialog-body"><button className="sheet-grip" onClick={() => setModal(false)} aria-label={ui(lang, 'closePreferences')} /><span className="eyebrow">{ui(lang, 'personalizedStorySetup')}</span><h2 id="preference-title">{ui(lang, 'recommendationTitle')}</h2><p className="muted" style={{ margin: 0 }}>{ui(lang, 'recommendationHint')}</p><div className="options">{recommendations.map((item, index) => <button key={item.name} className="option" aria-pressed={preference === index} onClick={() => setPreference(index as StoryPreference)}><span className="avatar">{item.image ? <img src={item.image} alt="" width="54" height="54" /> : item.mark}</span><span className="option-copy"><small>{item.tag}</small>{item.name}</span>{preference === index && <span aria-hidden="true">✓</span>}</button>)}</div><div className="dialog-actions"><button className="primary" disabled={savingPref} onClick={async () => { setSavingPref(true); const latest = loadAiSettings(); await saveAiSettings({ ...latest, storyPreference: preference }); setSavingPref(false); setModal(false); sessionStorage.setItem('story-shelf-preference-set', 'true'); window.dispatchEvent(new CustomEvent('site-notice', { detail: `${ui(lang, 'preferenceSaved')}: ${STORY_PREFERENCE_LABELS[preference]}` })); }}>{savingPref ? ui(lang, 'saving') : ui(lang, 'done')}</button></div></div></section></div>}
+    {modal && <div className="backdrop" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) setModal(false); }}><section className="dialog" role="dialog" aria-modal="true" aria-labelledby="preference-title"><div className="dialog-body"><button className="sheet-grip" onClick={() => setModal(false)} aria-label={ui(lang, 'closePreferences')} /><span className="eyebrow">{ui(lang, 'personalizedStorySetup')}</span><h2 id="preference-title">{ui(lang, 'recommendationTitle')}</h2><p className="muted" style={{ margin: 0 }}>{ui(lang, 'recommendationHint')}</p><div className="options">{recommendations.map((item, index) => <button key={item.nameKey} className="option" aria-pressed={preference === index} onClick={() => setPrefDraft(index as StoryPreference)}><span className="avatar">{item.image ? <img src={item.image} alt="" width="54" height="54" /> : item.mark}</span><span className="option-copy"><small>{ui(lang, item.tagKey)}</small>{ui(lang, item.nameKey)}</span>{preference === index && <span aria-hidden="true">✓</span>}</button>)}</div><div className="dialog-actions"><button className="primary" disabled={savingPref} onClick={async () => { setSavingPref(true); const latest = loadAiSettings(); await saveAiSettings({ ...latest, storyPreference: preference }); setSavingPref(false); setPrefDraft(null); setModal(false); sessionStorage.setItem('story-shelf-preference-set', 'true'); window.dispatchEvent(new CustomEvent('site-notice', { detail: `${ui(lang, 'preferenceSaved')}: ${ui(lang, (['prefFemaleTitle', 'prefMaleTitle', 'prefAllTitle'] as const)[preference])}` })); }}>{savingPref ? ui(lang, 'saving') : ui(lang, 'done')}</button></div></div></section></div>}
     {previewStory && (() => {
       const previewDesc = localizeStoryDescription(previewStory.title, previewStory.description, lang);
       const chatHref = `/story-sessions/?title=${encodeURIComponent(previewStory.title)}&desc=${encodeURIComponent(previewDesc)}&image=${encodeURIComponent(previewStory.image)}`;
@@ -526,14 +496,14 @@ export default function SiteShell({ children }: { children: ReactNode }) {
         <div
           className="backdrop"
           role="presentation"
-          onClick={(e) => { if (e.target === e.currentTarget) setPreviewStory(null); }}
+          onClick={(e) => { if (e.target === e.currentTarget) setPreviewEntry(null); }}
         >
           <section className="dialog story-preview-dialog" role="dialog" aria-modal="true" aria-labelledby="story-preview-title">
             <button
               type="button"
               className="story-preview-close"
               aria-label={ui(lang, 'closeStoryPreview')}
-              onClick={() => setPreviewStory(null)}
+              onClick={() => setPreviewEntry(null)}
             >
               ×
             </button>
@@ -553,13 +523,13 @@ export default function SiteShell({ children }: { children: ReactNode }) {
                 {previewStory.tags?.length ? (
                   <div className="story-preview-tags">
                     {previewStory.tags.map((t) => (
-                      <Link key={t} href={`/search/?q=${encodeURIComponent(t)}`} className="chip" onClick={() => setPreviewStory(null)}>
+                      <Link key={t} href={`/search/?q=${encodeURIComponent(t)}`} className="chip" onClick={() => setPreviewEntry(null)}>
                         #{t}
                       </Link>
                     ))}
                   </div>
                 ) : null}
-                <Link className="primary story-preview-cta" href={chatHref} onClick={() => setPreviewStory(null)}>
+                <Link className="primary story-preview-cta" href={chatHref} onClick={() => setPreviewEntry(null)}>
                   {ui(lang, 'chatForFree')}
                 </Link>
               </div>
@@ -587,7 +557,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
                 {previewTab === 'about' ? (
                   <div className="story-preview-panel">
                     <h3>{ui(lang, 'details')}</h3>
-                    <p>{isIndonesian(lang) ? previewDesc : (previewStory.subtitle || previewDesc)}</p>
+                    <p>{lang === 'id' ? previewDesc : (previewStory.subtitle || previewDesc)}</p>
                     <p className="muted">{ui(lang, 'sampleDetailsNote')}</p>
                     <div className="story-preview-meta">
                       <span>{ui(lang, 'modelDefault')}</span>
@@ -602,9 +572,9 @@ export default function SiteShell({ children }: { children: ReactNode }) {
                       {ui(lang, 'sampleIntroPrefix')} <strong>{previewStory.title}</strong> {ui(lang, 'sampleIntroSuffix')}
                     </div>
                     <div className="story-sample-choices">
-                      <Link href={chatHref} onClick={() => setPreviewStory(null)}>{ui(lang, 'sampleChoiceA')}</Link>
-                      <Link href={chatHref} onClick={() => setPreviewStory(null)}>{ui(lang, 'sampleChoiceB')}</Link>
-                      <Link href={chatHref} onClick={() => setPreviewStory(null)}>{ui(lang, 'sampleChoiceC')}</Link>
+                      <Link href={chatHref} onClick={() => setPreviewEntry(null)}>{ui(lang, 'sampleChoiceA')}</Link>
+                      <Link href={chatHref} onClick={() => setPreviewEntry(null)}>{ui(lang, 'sampleChoiceB')}</Link>
+                      <Link href={chatHref} onClick={() => setPreviewEntry(null)}>{ui(lang, 'sampleChoiceC')}</Link>
                     </div>
                   </div>
                 )}

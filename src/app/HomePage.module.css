@@ -126,6 +126,17 @@
     padding: 16px 0 96px;
   }
 
+  .safetyRow {
+    padding: 0 16px;
+  }
+
+  .safetyRow :global(.safe) {
+    margin: 0;
+    min-width: 0;
+    max-width: 100%;
+    flex: 1 1 100%;
+  }
+
   .homePage .storyGrid {
     grid-template-columns: none;
     grid-auto-columns: 126px;

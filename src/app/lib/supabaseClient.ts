@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { createClient, type Session, type SupabaseClient, type User } from '@supabase/supabase-js';
 
 export const SUPABASE_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
@@ -159,6 +160,42 @@ export function emitAuthChanged(): void {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(AUTH_EVENT));
   }
+}
+
+let cachedAuthSnapshotRaw: string | null | undefined = undefined;
+let cachedAuthSnapshotVal: AuthUserSummary | null = null;
+
+function subscribeAuthStore(callback: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const onChange = () => callback();
+  window.addEventListener(AUTH_EVENT, onChange);
+  window.addEventListener('storage', onChange);
+  return () => {
+    window.removeEventListener(AUTH_EVENT, onChange);
+    window.removeEventListener('storage', onChange);
+  };
+}
+
+function getAuthSnapshot(): AuthUserSummary | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(AUTH_CACHE_KEY);
+    if (raw === cachedAuthSnapshotRaw) return cachedAuthSnapshotVal;
+    cachedAuthSnapshotRaw = raw;
+    memoryCachedUser = undefined;
+    cachedAuthSnapshotVal = loadCachedUser();
+    return cachedAuthSnapshotVal;
+  } catch {
+    return null;
+  }
+}
+
+export function useCachedAuthUser(): AuthUserSummary | null {
+  return useSyncExternalStore(
+    subscribeAuthStore,
+    getAuthSnapshot,
+    () => null,
+  );
 }
 
 export async function getCurrentSession(): Promise<Session | null> {

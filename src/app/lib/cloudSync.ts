@@ -43,11 +43,12 @@ type StorySessionRow = {
   updated_at?: number | string | null;
 };
 
-function rowToSession(row: StorySessionRow): StorySession {
+function rowToSession(row: StorySessionRow, ownerId?: string): StorySession {
   const msgs = Array.isArray(row.messages) ? (row.messages as ChatMessage[]) : [];
   const rawUpdated = typeof row.updated_at === 'string' ? Number(row.updated_at) : row.updated_at;
   return {
     id: row.session_id,
+    ownerId: ownerId || row.owner,
     title: row.title || 'Untitled Story',
     description: row.description || '',
     coverImage: row.cover_image ? localizeStoryAsset(row.cover_image) : '',
@@ -114,25 +115,46 @@ async function getSignedInUid(): Promise<string | null> {
   }
 }
 
+const sessionPushChains = new Map<string, Promise<void>>();
+let inFlightSync: Promise<{ syncedSessions: number; user: AuthUserSummary | null }> | null = null;
+
 export async function pushSessionToCloud(session: StorySession): Promise<void> {
   const client = getSupabaseClient();
   const uid = await getSignedInUid();
   if (!client || !uid) return;
-  try {
-    let { error } = await client
-      .from('story_sessions')
-      .upsert(sessionToRow(uid, session), { onConflict: 'owner,session_id' });
-    if (error && isMissing0005ColumnError(error)) {
-      const legacyRes = await client
+  if (session.ownerId && session.ownerId !== uid) return;
+
+  const prev = sessionPushChains.get(session.id) || Promise.resolve();
+  const next = prev
+    .catch(() => {})
+    .then(async () => {
+      const stillUid = await getSignedInUid();
+      if (!stillUid || stillUid !== uid) return;
+      const stampedSession: StorySession = { ...session, ownerId: uid };
+      let { error } = await client
         .from('story_sessions')
-        .upsert(sessionToLegacyRow(uid, session), { onConflict: 'owner,session_id' });
-      error = legacyRes.error;
+        .upsert(sessionToRow(uid, stampedSession), { onConflict: 'owner,session_id' });
+      if (error && isMissing0005ColumnError(error)) {
+        const legacyRes = await client
+          .from('story_sessions')
+          .upsert(sessionToLegacyRow(uid, stampedSession), { onConflict: 'owner,session_id' });
+        error = legacyRes.error;
+      }
+      if (error) {
+        console.warn('pushSessionToCloud:', error.message);
+      }
+    })
+    .catch((err) => {
+      console.warn('pushSessionToCloud error:', err);
+    });
+
+  sessionPushChains.set(session.id, next);
+  try {
+    await next;
+  } finally {
+    if (sessionPushChains.get(session.id) === next) {
+      sessionPushChains.delete(session.id);
     }
-    if (error) {
-      console.warn('pushSessionToCloud:', error.message);
-    }
-  } catch (err) {
-    console.warn('pushSessionToCloud error:', err);
   }
 }
 
@@ -187,6 +209,22 @@ export async function syncCloudOnLogin(): Promise<{
   syncedSessions: number;
   user: AuthUserSummary | null;
 }> {
+  if (inFlightSync) return inFlightSync;
+  const run = runSyncCloudOnLogin();
+  inFlightSync = run;
+  try {
+    return await run;
+  } finally {
+    if (inFlightSync === run) {
+      inFlightSync = null;
+    }
+  }
+}
+
+async function runSyncCloudOnLogin(): Promise<{
+  syncedSessions: number;
+  user: AuthUserSummary | null;
+}> {
   const client = getSupabaseClient();
   if (!client) return { syncedSessions: 0, user: null };
 
@@ -197,15 +235,19 @@ export async function syncCloudOnLogin(): Promise<{
 
     const uid = authUser.id;
     const summary = toUserSummary(authUser);
-    const localSettings = loadAiSettings();
 
-    // 1. Sync profile / settings (newest timestamp wins so local edits aren't overwritten by stale cloud)
+    // 1. Sync profile / settings (newest timestamp wins, re-reading freshest local snapshot after await)
     const { data: profileRow, error: profileErr } = await client
       .from('profiles')
       .select('persona_name, persona_bio, safe_mode, image_gen, model, story_preference, display_name, updated_at')
       .eq('id', uid)
       .maybeSingle();
 
+    if ((await getSignedInUid()) !== uid) {
+      return { syncedSessions: 0, user: null };
+    }
+
+    const localSettings = loadAiSettings();
     if (!profileErr && profileRow) {
       const row = profileRow as ProfileRow;
       const cloudUpdatedMs = row.updated_at ? Date.parse(row.updated_at) || 0 : 0;
@@ -268,20 +310,26 @@ export async function syncCloudOnLogin(): Promise<{
       sessionsErr = legacyQuery.error;
     }
 
+    if ((await getSignedInUid()) !== uid) {
+      return { syncedSessions: 0, user: null };
+    }
+
     if (sessionsErr) {
       console.warn('syncCloudOnLogin story_sessions:', sessionsErr.message);
       return { syncedSessions: loadSessions().length, user: summary };
     }
 
-    const localList = loadSessions();
+    // Re-read latest local sessions after cloud fetch so concurrent turns aren't dropped,
+    // and exclude sessions explicitly owned by another user account.
+    const localList = loadSessions().filter((s) => !s.ownerId || s.ownerId === uid);
     const cloudMap = new Map<string, StorySession>();
     for (const r of (cloudRows || []) as StorySessionRow[]) {
-      cloudMap.set(r.session_id, rowToSession(r));
+      cloudMap.set(r.session_id, rowToSession(r, uid));
     }
 
     const localMap = new Map<string, StorySession>();
     for (const s of localList) {
-      localMap.set(s.id, s);
+      localMap.set(s.id, { ...s, ownerId: uid });
     }
 
     const allIds = new Set<string>([...cloudMap.keys(), ...localMap.keys()]);
@@ -296,11 +344,12 @@ export async function syncCloudOnLogin(): Promise<{
           local.updatedAt > cloud.updatedAt ||
           (local.updatedAt === cloud.updatedAt && local.messages.length > cloud.messages.length);
         if (useLocal) {
-          merged.push({ ...local, favorite: Boolean(local.favorite) });
-          toUpload.push(local);
+          merged.push({ ...local, ownerId: uid, favorite: Boolean(local.favorite) });
+          toUpload.push({ ...local, ownerId: uid });
         } else {
           merged.push({
             ...cloud,
+            ownerId: uid,
             storySetting: hasCreatorSchema ? cloud.storySetting : (local.storySetting ?? cloud.storySetting),
             characters: hasCreatorSchema ? cloud.characters : (local.characters ?? cloud.characters),
             contentMode: hasCreatorSchema ? cloud.contentMode : (local.contentMode ?? cloud.contentMode),
@@ -311,10 +360,10 @@ export async function syncCloudOnLogin(): Promise<{
           });
         }
       } else if (local) {
-        merged.push(local);
-        toUpload.push(local);
+        merged.push({ ...local, ownerId: uid });
+        toUpload.push({ ...local, ownerId: uid });
       } else if (cloud) {
-        merged.push({ ...cloud, favorite: Boolean(cloud.favorite) });
+        merged.push({ ...cloud, ownerId: uid, favorite: Boolean(cloud.favorite) });
       }
     }
 
@@ -330,7 +379,9 @@ export async function syncCloudOnLogin(): Promise<{
       }
     }
 
-    saveSessionsLocalOnly(merged);
+    if ((await getSignedInUid()) === uid) {
+      saveSessionsLocalOnly(merged);
+    }
     return { syncedSessions: merged.length, user: summary };
   } catch (err) {
     console.warn('syncCloudOnLogin error:', err);
