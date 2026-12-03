@@ -601,3 +601,42 @@ test('pushSessionToCloud serializes rapid concurrent updates per session', async
     cleanup();
   }
 });
+
+test('loadSessions preserves safe raster data URL covers/scenes while blocking SVG data URLs', () => {
+  const { storyEngine, cleanup } = createHarness(null);
+  try {
+    const safeCover = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
+    const safeScene = 'data:image/png;base64,iVBORw0KGgo=';
+    storyEngine.upsertSession({
+      id: 's-ai-cover',
+      title: 'AI Cover Persistence',
+      description: 'Test',
+      coverImage: safeCover,
+      messages: [
+        { id: 'm1', role: 'assistant', text: 'Scene 1', imageUrl: safeScene, createdAt: 100 },
+      ],
+      turns: 1,
+      affection: 15,
+      updatedAt: 200,
+    });
+    storyEngine.upsertSession({
+      id: 's-svg-blocked',
+      title: 'Blocked SVG',
+      description: 'Test',
+      coverImage: 'data:image/svg+xml;base64,PHN2Zy8+',
+      messages: [],
+      turns: 0,
+      affection: 15,
+      updatedAt: 100,
+    });
+
+    const loaded = storyEngine.loadSessions();
+    const aiSession = loaded.find((s) => s.id === 's-ai-cover');
+    const svgSession = loaded.find((s) => s.id === 's-svg-blocked');
+    assert.equal(aiSession.coverImage, safeCover);
+    assert.equal(aiSession.messages[0].imageUrl, safeScene);
+    assert.equal(svgSession.coverImage, '/story-art/fallback-1.png');
+  } finally {
+    cleanup();
+  }
+});

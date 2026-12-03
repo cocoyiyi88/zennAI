@@ -81,10 +81,13 @@ function fallbackForPath(pathname: string): string {
   return FALLBACK_ASSETS[hash % FALLBACK_ASSETS.length];
 }
 
+const SAFE_DATA_IMAGE_RE = /^data:image\/(?:jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
+
 export function localizeStoryAsset(value: string): string {
   const clean = (value || "").trim();
   if (!clean) return "";
   if (clean.startsWith("/") && !clean.startsWith("//")) return clean;
+  if (SAFE_DATA_IMAGE_RE.test(clean)) return clean;
   try {
     const url = new URL(clean);
     if (url.protocol !== "https:" && url.protocol !== "http:") {
