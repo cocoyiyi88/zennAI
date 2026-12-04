@@ -87,7 +87,7 @@ const STORY_COVER_BY_TITLE: Record<string, string> = {
   'Spike Girls': '/story-art/99772543489046292.jpg',
   'The Club': '/story-art/custom-ryokan-duo.jpg',
   'The Madam Who Came Alone': '/story-art/custom-ryokan-duo.jpg',
-  'Welcome to the Bagol': '/story-art/97586149249290967.jpg',
+  'Welcome to the Lantern Alley': '/story-art/97586149249290967.jpg',
   'The Noise Next Door': '/story-art/custom-apoc-hoodie.jpg',
   "Her Corset's About to Burst": '/story-art/95146266626935497.jpg',
   "College Girls' Dorm": '/story-art/100792677880075228.gif',
@@ -398,7 +398,7 @@ const hottestGuysStories: Story[] = [
 
 const nextDoorStories: Story[] = [
   ['The Madam Who Came Alone', 'Three quiet nights in a secluded suite with her unexpected neighbor.', rImg(33), '310', '13.2K'],
-  ['Welcome to the Bagol', 'A quirky alley guesthouse full of charm and late-night talks.', rImg(38), '244', '8.9K'],
+  ['Welcome to the Lantern Alley', 'A quirky alley guesthouse full of charm and late-night talks.', rImg(38), '244', '8.9K'],
   ['The Noise Next Door', 'One shared wall, endless whispers past midnight.', rImg(39), '388', '16.1K'],
   ["Woman Next Door's Secret", 'She only drops her disguise when the hallway lights go out.', rImg(28), '422', '21.0K'],
   ['Geonhyuk Park', "My best friend's dad mistook me in the dark hallway.", rImg(26), '226', '5.1K'],
@@ -442,7 +442,7 @@ const fantasyRomanceStories: Story[] = [
 
 const cinematicStories: Story[] = [
   ['Apocalypse Seoul', 'Widescreen survival drama across flooded subway tunnels.', hImg(17), '328', '247.9K'],
-  ['Welcome to the Bagol', 'Slice-of-life drama brimming with warm lantern light.', hImg(10), '244', '8.9K'],
+  ['Welcome to the Lantern Alley', 'Slice-of-life drama brimming with warm lantern light.', hImg(10), '244', '8.9K'],
   ['The Kept Husband of the North Sea Ice Palace', 'Frost-kissed court intrigue beneath the aurora sky.', rImg(25), '352', '14.1K'],
   ['The Last One', 'One final round of high-stakes truth before dawn breaks.', rImg(24), '419', '19.3K'],
   ['Deserted Island: Survival', 'Ration supplies, spark a campfire, and uncover island secrets.', hImg(20), '533', '357.0K'],
@@ -517,7 +517,7 @@ const FEMALE_STORY_TITLES = new Set([
   "The Secret Housewives' Lounge",
   'Heart Island',
   'Country Village Story',
-  'Welcome to the Bagol',
+  'Welcome to the Lantern Alley',
   'Arise of the Dead',
   'Zombie Campus',
   'Into the Apocalypse',

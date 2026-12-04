@@ -18,7 +18,7 @@
 .storeHeader h1 { margin: 0; font-size: 24px; }
 .storeContent { margin-top: 15px; padding: 0; }
 .storeHeader h1, .storeContent > :global(.balance-panel), .storeContent > :global(.store-tabs),
-.storeContent > :global(.first-offer), .storeContent > :global(.cream-packages),
+.storeContent > :global(.first-offer), .storeContent > :global(.spark-packages),
 .storeContent > :global(.free-panel), .storeContent > :global(.usage-guide),
 .storePage :global(.store-footer) { width: min(720px,100%); margin-right: auto; margin-left: auto; }
 .storeContent :global(.store-tabs button) { font-size: 14px; }
@@ -48,13 +48,13 @@
 .storeContent :global(.free-panel button) { min-height: 34px; border: 0; border-radius: 999px; background: #4b36e6; color: #fff; padding: 0 15px; font-weight: 650; }
 .storeContent :global(.offer-copy button) { min-height: 54px; margin-top: 64px; background: white; padding: 0 22px; color: #4b36e6; font-size: 16px; }
 
-.creamPackages { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; margin: 20px 0 40px; padding: 0; list-style: none; }
-.creamPackages :global(.package-card) { position: relative; display: grid; min-width: 0; min-height: 88px; grid-template-columns: 48px minmax(0,1fr) auto; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 10px 12px; text-align: left; }
-.creamPackages :global(.package-icon) { position: relative; display: grid; width: 44px; height: 52px; place-items: center; }
-.creamPackages :global(.package-icon img) { max-width: 56px; max-height: 60px; object-fit: contain; }
-.creamPackages :global(.package-copy strong) { display: block; font-size: 20px; color: var(--text); }
-.creamPackages :global(.package-copy small) { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; }
-.creamPackages :global(.best-tag) { position: absolute; top: 10px; right: 12px; border-radius: 999px; background: #4b36e6; padding: 2px 6px; color: #fff; font-size: 9px; font-weight: 700; }
+.sparkPackages { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; margin: 20px 0 40px; padding: 0; list-style: none; }
+.sparkPackages :global(.package-card) { position: relative; display: grid; min-width: 0; min-height: 88px; grid-template-columns: 48px minmax(0,1fr) auto; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 10px 12px; text-align: left; }
+.sparkPackages :global(.package-icon) { position: relative; display: grid; width: 44px; height: 52px; place-items: center; }
+.sparkPackages :global(.package-icon img) { max-width: 56px; max-height: 60px; object-fit: contain; }
+.sparkPackages :global(.package-copy strong) { display: block; font-size: 20px; color: var(--text); }
+.sparkPackages :global(.package-copy small) { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; }
+.sparkPackages :global(.best-tag) { position: absolute; top: 10px; right: 12px; border-radius: 999px; background: #4b36e6; padding: 2px 6px; color: #fff; font-size: 9px; font-weight: 700; }
 .storeContent :global(.free-panel) { min-height: 170px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 20px; }
 .storeContent :global(.free-panel h2) { margin: 0 0 8px; font-size: 18px; color: var(--text); }
 .storeContent :global(.free-panel p) { color: var(--muted); }
@@ -70,7 +70,7 @@
   .storePage { padding-bottom: 78px; }
   .storeHeader, .storeContent, .storePage :global(.store-footer) { width: min(100%,784px); max-width: 784px; padding-right: 0; padding-left: 0; }
   .storeHeader h1, .storeContent > :global(.balance-panel), .storeContent > :global(.store-tabs),
-  .storeContent > :global(.first-offer), .storeContent > :global(.cream-packages),
+  .storeContent > :global(.first-offer), .storeContent > :global(.spark-packages),
   .storeContent > :global(.free-panel), .storeContent > :global(.usage-guide),
   .storePage :global(.store-footer) { width: min(624px,100%); }
 }
@@ -79,7 +79,7 @@
   .storePage { width: 100%; padding: 20px 0 70px; font-size: 13px; }
   .storeHeader, .storeContent, .storePage :global(.store-footer) { width: 100%; max-width: 100%; padding-right: 0; padding-left: 0; }
   .storeHeader h1, .storeContent > :global(.balance-panel), .storeContent > :global(.store-tabs),
-  .storeContent > :global(.first-offer), .storeContent > :global(.cream-packages),
+  .storeContent > :global(.first-offer), .storeContent > :global(.spark-packages),
   .storeContent > :global(.free-panel), .storeContent > :global(.usage-guide),
   .storePage :global(.store-footer) { width: auto; margin-right: 16px; margin-left: 16px; }
   .storeHeader { display: none; }
@@ -103,14 +103,14 @@
   .storeContent :global(.offer-chat) { right: 50px; }
   .storeContent :global(.offer-copy h2) { font-size: 18px; }
   .storeContent :global(.offer-copy p) { font-size: 12px; }
-  .creamPackages { grid-template-columns: minmax(0,1fr); gap: 14px; margin-bottom: 22px; }
-  .creamPackages :global(.package-card) { min-height: 76px; grid-template-columns: 30px minmax(0,1fr) auto; gap: 5px; padding: 8px 6px; }
-  .creamPackages :global(.package-icon) { width: 30px; height: 38px; }
-  .creamPackages :global(.package-icon img) { max-width: 30px; max-height: 38px; }
-  .creamPackages :global(.package-copy strong) { font-size: 16px; }
-  .creamPackages :global(.package-copy small) { font-size: 10px; }
-  .creamPackages :global(.package-card > button) { min-height: 36px; padding: 0 12px; font-size: 12px; }
-  .creamPackages :global(.best-tag) { top: 2px; right: 6px; font-size: 7px; }
+  .sparkPackages { grid-template-columns: minmax(0,1fr); gap: 14px; margin-bottom: 22px; }
+  .sparkPackages :global(.package-card) { min-height: 76px; grid-template-columns: 30px minmax(0,1fr) auto; gap: 5px; padding: 8px 6px; }
+  .sparkPackages :global(.package-icon) { width: 30px; height: 38px; }
+  .sparkPackages :global(.package-icon img) { max-width: 30px; max-height: 38px; }
+  .sparkPackages :global(.package-copy strong) { font-size: 16px; }
+  .sparkPackages :global(.package-copy small) { font-size: 10px; }
+  .sparkPackages :global(.package-card > button) { min-height: 36px; padding: 0 12px; font-size: 12px; }
+  .sparkPackages :global(.best-tag) { top: 2px; right: 6px; font-size: 7px; }
   .storePage :global(.store-footer) { margin-top: 16px; padding: 24px 0 48px; }
   .storePage :global(.store-footer nav) { display: flex; }
   .storePage :global(.store-footer nav), .storePage :global(.store-footer > span) { margin-right: 16px; margin-left: 16px; }
