@@ -43,6 +43,120 @@ export type HomeShelf = {
 const hImg = (idx: number) => homeCoverImages[((idx % homeCoverImages.length) + homeCoverImages.length) % homeCoverImages.length];
 const rImg = (idx: number) => rankingCoverImages[((idx % rankingCoverImages.length) + rankingCoverImages.length) % rankingCoverImages.length];
 
+const STORY_COVER_BY_TITLE: Record<string, string> = {
+  // Verified female covers
+  'Picked Up a Sly Blonde': '/story-art/100796011848408326.jpg',
+  'The International Dorm': '/story-art/100792677880075228.gif',
+  'Ryokan Crime Romance': '/story-art/100472982375274654.jpg',
+  'A Drifter Becomes a Knight': '/story-art/100350457209165448.jpg',
+  'Game of Chicken': '/story-art/99772543489046292.jpg',
+  'Bad Girl Signal': '/story-art/96304547818915690.jpg',
+  'Random Weapon Battle Royale': '/story-art/99195830950443590.jpg',
+  'Zombie Campus': '/story-art/97465130274581925.jpg',
+  'Deserted Island: Survival': '/story-art/78362228390118375.jpg',
+  'Castaway Island: Stranded with Three': '/story-art/100328592436636351.jpg',
+  'The Heavenly Oracle, Myunghee Baek': '/story-art/100328785039080752.jpg',
+  'Bureau of Jujutsu Affairs': '/story-art/100328531384397062.jpg',
+  'Into the Apocalypse': '/story-art/93264883029645731.jpg',
+  'Apocalypse Seoul': '/story-art/87325397871557054.jpg',
+  'Surviving Joseon': '/story-art/95146266626935497.jpg',
+  'Underground Idols': '/story-art/78362289845102317.jpg',
+  'Cellblock Conqueror': '/story-art/89636040985284789.jpg',
+  'Arise of the Dead': '/story-art/87189700426637361.jpg',
+  'Heart Island': '/story-art/97432226177765046.jpg',
+  'Villain Haven Gym': '/story-art/96304547818915690.jpg',
+  "The Secret Housewives' Lounge": '/story-art/97612792743340952.jpg',
+  'Country Village Story': '/story-art/97586149249290967.jpg',
+  'Saerom Lee': '/story-art/100792677880075228.gif',
+  "Woman Next Door's Secret": '/story-art/97612792743340952.jpg',
+  'Taming the Bad Girl': '/story-art/89636040985284789.jpg',
+  'Dabin Jo': '/story-art/100796011848408326.jpg',
+  'My Chubby Champion Girlfriend': '/story-art/100195201523396768.jpg',
+  "My 200lb Girlfriend's Diet": '/story-art/100195201523396768.jpg',
+  'My Plump Live-in Girlfriend': '/story-art/100195201523396768.jpg',
+  'Living with My Sassy American Stepsister': '/story-art/97432226177765046.jpg',
+  'Taming the Delinquent Girl': '/story-art/96304547818915690.jpg',
+  'Gangster Girlfriend': '/story-art/87325397871557054.jpg',
+  "The Delinquent Girls' Hideout": '/story-art/87189700426637361.jpg',
+  'Bunny House': '/story-art/97432226177765046.jpg',
+  'Spike Girls': '/story-art/99772543489046292.jpg',
+  'The Club': '/story-art/78362289845102317.jpg',
+  'The Madam Who Came Alone': '/story-art/97612792743340952.jpg',
+  'Welcome to the Bagol': '/story-art/97586149249290967.jpg',
+  'The Noise Next Door': '/story-art/100792677880075228.gif',
+  "Her Corset's About to Burst": '/story-art/95146266626935497.jpg',
+  "College Girls' Dorm": '/story-art/100792677880075228.gif',
+  'Sorcery Control Bureau': '/story-art/100328531384397062.jpg',
+  // Verified male covers
+  'Divine Company': '/story-art/98878081535600418.jpg',
+  'Campus House': '/story-art/100651197614062784.jpg',
+  'Operation: LOVE': '/story-art/99211163765584082.jpg',
+  "A Secret with My Roommate's Boyfriend": '/story-art/99786194707068842.jpg',
+  'I Became the Dating Show Villain': '/story-art/100351957125863582.jpg',
+  'Zaddy House': '/story-art/98750280656500224.jpg',
+  'Love or Money': '/story-art/98606934780815621.jpg',
+  'Muwon Jin': '/story-art/100217329748558051.jpg',
+  'Doyoung Woo': '/story-art/100328623390649606.jpg',
+  'Ihyun Cha': '/story-art/95721535116987511.jpg',
+  'Hanseong Choi': '/story-art/95436548417300131.jpg',
+  'Yigeon Seo': '/story-art/96136760676888777.jpg',
+  'Love on the Line': '/story-art/96684953944776267.jpg',
+  'My Stepbrother Beomgyu Crosses the Line': '/story-art/97719813698280621.jpg',
+  'Haseong Baek': '/story-art/95719602784314352.jpg',
+  'Taeheon Joo': '/story-art/99460201454817048.jpg',
+  'Ren': '/story-art/95718682017163738.jpg',
+  'Seojin Kim': '/story-art/95719602784314352.jpg',
+  'Transit X Romance 2': '/story-art/96165063336964823.webp',
+  'The Little Woman and Big Gentlemen': '/story-art/95718682017163738.jpg',
+  "The Married Men's Mansion": '/story-art/100217329748558051.jpg',
+  "The Pharaoh's Sacrifice": '/story-art/96728104726220926.jpg',
+  'The Real Agenda: Class Reunion': '/story-art/100651197614062784.jpg',
+  "Singles' Island": '/story-art/97308458960846475.jpg',
+  'Their Secret Hideout 2': '/story-art/95139296532557281.jpg',
+  'The Older Man Next Door, Taebeom Gu': '/story-art/95730040897028545.jpg',
+  'My Older Boss Next Door: Taebeom Gu': '/story-art/96136760676888777.jpg',
+  'Taebeom Gu: Late-Night Spin-Off': '/story-art/95730040897028545.jpg',
+  'Doctor Taebeom Gu': '/story-art/98156941863351897.jpg',
+  'Jihoon Cha': '/story-art/97722362157364440.jpg',
+  'Taeho Geum': '/story-art/96742180273574864.jpg',
+  'Dojin Baek': '/story-art/97719813698280621.jpg',
+  'Chihuahua Younger Husband, Isol Yoon': '/story-art/96742180273574864.jpg',
+  'Sian Ryu': '/story-art/96728104726220926.jpg',
+  'Joowon Seo': '/story-art/95710600918733286.jpg',
+  'Minwoo Song': '/story-art/96136760676888777.jpg',
+  '[BL] Logan Kim': '/story-art/96622874973963548.jpg',
+  '[BL] Hyunjae Moon': '/story-art/95718682017163738.jpg',
+  '[BL] My Stepbrother': '/story-art/100328561465945350.webp',
+  'Gijun Sung': '/story-art/78167525476588216.png',
+  'Hyuksoo Cha': '/story-art/98156941863351897.jpg',
+  'Taewon Choi': '/story-art/97308458960846475.jpg',
+  'Jaeho Kang': '/story-art/96745453156088156.jpg',
+  'Era of the Manager: Soccer Boss': '/story-art/85551887796933116.jpg',
+  '82nd Fighter Wing': '/story-art/96745453156088156.jpg',
+  'Taeha Seong': '/story-art/95721535116987511.jpg',
+  'A Killer Lives Upstairs': '/story-art/96717339793309927.jpg',
+  'Errand Agency, Mr. Kim': '/story-art/98156941863351897.jpg',
+  'Youngwoo Gu': '/story-art/95719602784314352.jpg',
+  'Chanhyuk Woo': '/story-art/78167499689955679.png',
+  'Taehyuk Kwon': '/story-art/95730040897028545.jpg',
+  'Geonhyuk Park': '/story-art/100220318022381354.jpg',
+  'Ihyeon Beom': '/story-art/95710600918733286.jpg',
+  'Jaejun Park': '/story-art/96717339793309927.jpg',
+  'Discarded and Bought by the Dragon Archduke': '/story-art/99457995133471241.jpg',
+  "The Tiger Shifter's True Mate": '/story-art/95730040897028545.jpg',
+  'How to Care for a Sealed Wolf God': '/story-art/96622874973963548.jpg',
+  'My Dragon Husband Imprinted on the Wrong Girl': '/story-art/99457995133471241.jpg',
+  'The Kept Husband of the North Sea Ice Palace': '/story-art/99457995133471241.jpg',
+};
+
+export function getStoryCover(title: string, fallback: string): string {
+  return STORY_COVER_BY_TITLE[title] ?? fallback;
+}
+
+function withResolvedCover(story: Story): Story {
+  return { ...story, image: STORY_COVER_BY_TITLE[story.title] ?? story.image };
+}
+
 export const heroSlides: HeroSlide[] = [
   {
     title: 'Into the Apocalypse',
@@ -136,13 +250,13 @@ const homeCounts: Record<number, Array<[string, string]>> = {
 function makeStories(items: string[][], start: number): Story[] {
   return items.map(([title, description], index) => {
     const counts = homeCounts[start]?.[index];
-    return {
+    return withResolvedCover({
       title,
       description,
       image: hImg(start + index),
       stats: counts?.[0] ?? ['120', '245', '312', '418', '189', '276', '390', '512'][index % 8],
       comments: counts?.[1] ?? ['2.1K', '4.6K', '8.9K', '12.4K', '3.2K', '5.7K', '1.9K', '14.0K'][index % 8],
-    };
+    });
   });
 }
 
@@ -178,8 +292,8 @@ export const badBoyStories: Story[] = [
   { title: 'Taeyang Nam', subtitle: 'Taming the CEO', description: 'Taming the CEO', image: badBoyCard2.src, capturedCard: true },
   { title: '[BL] Dohoon Kwon', subtitle: 'VIP Tipping Male Dealers Only', description: 'VIP Tipping Male Dealers Only', image: badBoyCard3.src, capturedCard: true },
   { title: 'Geona Kim', subtitle: "Sister's BF Is My Crush?!", description: "Sister's BF Is My Crush?!", image: badBoyCard4.src, capturedCard: true },
-  { title: 'Jaejun Park', subtitle: 'Hey neighbor, close your curtains.', description: 'Late-night tension across the balcony.', image: hImg(43), capturedCard: true },
-  { title: 'Taeheon Joo', subtitle: 'Just let me stay tonight.', description: 'A dangerous pact behind closed doors.', image: hImg(44), capturedCard: true },
+  { title: 'Jaejun Park', subtitle: 'Hey neighbor, close your curtains.', description: 'Late-night tension across the balcony.', image: '/story-art/96717339793309927.jpg', capturedCard: true },
+  { title: 'Taeheon Joo', subtitle: 'Just let me stay tonight.', description: 'A dangerous pact behind closed doors.', image: '/story-art/99460201454817048.jpg', capturedCard: true },
 ];
 
 const editorSpotlightStories: Story[] = [
@@ -189,16 +303,16 @@ const editorSpotlightStories: Story[] = [
   { title: 'Ren', subtitle: 'Midnight Deal', description: 'One secret contract binds both of your fates.', image: hImg(42), stats: '364', comments: '11.4K', tags: ['BL', 'Drama'] },
   { title: 'Doyoung Woo', subtitle: 'Hidden Crush', description: "Is it okay to fall for your best friend's boyfriend?", image: featuredRankingImage, stats: '510', comments: '103.8K', tags: ['HOT', 'Romance'] },
   { title: 'Seojin Kim', subtitle: 'CEO Sponsor', description: 'Could there be a better deal than staying by his side?', image: rImg(27), stats: '247', comments: '6.3K', tags: ['HOT', 'CEO'] },
-];
+].map(withResolvedCover);
 
 const limitedPromoStories: Story[] = [
   { title: 'Saerom Lee', subtitle: 'Rooftop Secret', description: 'She hides a softer side beneath her cold reputation.', image: rImg(17), stats: '389', comments: '15.4K', tags: ['HOT', 'Campus'] },
   { title: "Woman Next Door's Secret", subtitle: 'Thin Walls', description: 'Every midnight knock pulls you deeper into her world.', image: rImg(28), stats: '422', comments: '21.0K', tags: ['HOT', 'Neighbors'] },
   { title: 'Taming the Bad Girl', subtitle: 'Detention Bet', description: 'Who breaks first when the rebel catches feelings?', image: rImg(15), stats: '274', comments: '8.7K', tags: ['HOT', 'School'] },
   { title: 'Dabin Jo', subtitle: 'After-School Signal', description: 'Caught in the rain with the most popular girl on campus.', image: rImg(1), stats: '345', comments: '12.9K', tags: ['HOT', 'Romance'] },
-  { title: 'Campus House', subtitle: 'Roommate Roulette', description: 'Five roommates, zero boundaries, endless confessionals.', image: hImg(9), stats: '617', comments: '24.2K', tags: ['HOT', 'Ensemble'] },
-  { title: 'Transit X Romance 2', subtitle: 'Exes Reunited', description: 'Watch me move on right in front of your eyes.', image: rImg(13), stats: '701', comments: '19.1K', tags: ['HOT', 'Drama'] },
-];
+  { title: 'Heart Island', subtitle: 'Beach Villa Romance', description: 'Waves, confessions, and stolen glances under summer skies.', image: hImg(9), stats: '226', comments: '23.0K', tags: ['HOT', 'Dating Show'] },
+  { title: 'Country Village Story', subtitle: 'Rainy Cottage', description: 'Summer days in a quiet village house full of unexpected sparks.', image: rImg(13), stats: '203', comments: '10.0K', tags: ['HOT', 'Slice of Life'] },
+].map(withResolvedCover);
 
 const tooManyGoodChoices: Story[] = [
   ['The Little Woman and Big Gentlemen', 'Surrounded by towering protectors inside an aristocratic estate.', rImg(11), '412', '12.4K'],
@@ -347,19 +461,19 @@ export const homeShelvesTop: HomeShelf[] = [
 ];
 
 export const homeShelvesBody: HomeShelf[] = [
-  { id: 'editor-spotlight', title: "Editor's Spotlight · Featured Picks", variant: 'features', href: '/discovery/AgD2Y4wXAQr7Cw', audience: 'male', stories: editorSpotlightStories },
+  { id: 'editor-spotlight', title: "Editor's Spotlight · Featured Picks", variant: 'stories', href: '/discovery/AgD2Y4wXAQr7Cw', audience: 'male', stories: editorSpotlightStories },
   { id: 'training-survival', title: '#Training #Survival', variant: 'stories', href: '/search/?q=survival', audience: 'all', stories: survivalStories },
   { id: 'dangerous', title: "Dangerous, and That's Why He's Irresistible", variant: 'stories', href: '/discovery/AgD2Y4wXAQr7Cw', audience: 'male', stories: dangerousStories.slice(0, 8) },
-  { id: 'limited-promo', title: 'Limited Time · Trending Spotlight', variant: 'features', href: '/discovery/AgD2ZDAkAM5WCw', audience: 'female', stories: limitedPromoStories },
+  { id: 'limited-promo', title: 'Limited Time · Trending Spotlight', variant: 'stories', href: '/discovery/AgD2ZDAkAM5WCw', audience: 'female', stories: limitedPromoStories },
   { id: 'too-many-choices', title: 'Too Many Good Choices', variant: 'stories', href: '/discovery/AgD2ZWqFAM5WCw', audience: 'male', stories: tooManyGoodChoices },
   { id: 'taebeom-gu', title: 'Everything About Taebeom Gu', variant: 'stories', audience: 'male', stories: taebeomGuStories },
   { id: 'bad-boy', title: "Can't Resist a Bad Boy", variant: 'features', href: '/discovery/AgD2Y4wXAQr7Cw', audience: 'male', stories: badBoyStories },
   { id: 'harsh-soft', title: 'Harsh to Everyone, Soft for Me', variant: 'stories', href: '/discovery/AgD2ZWqFAM5WCw', audience: 'female', stories: harshToEveryoneStories },
   { id: 'steady-sellers', title: 'The Steady Sellers: Always Trending', variant: 'stories', href: '/discovery/AgD2ZDAkAM5WCw', audience: 'all', stories: steadySellersStories },
-  { id: 'ultimate-harem', title: 'The Ultimate Harem', variant: 'features', href: '/discovery/tags', audience: 'female', stories: ultimateHaremStories },
+  { id: 'ultimate-harem', title: 'The Ultimate Harem', variant: 'stories', href: '/discovery/tags', audience: 'female', stories: ultimateHaremStories },
   { id: 'younger-bolder', title: 'Younger but Bolder', variant: 'stories', href: '/discovery/AgD2Y4wXAQr7Cw', audience: 'male', stories: youngerBolderStories },
   { id: 'off-the-field', title: 'Off the Field, Into Your Heart', variant: 'stories', href: '/discovery/AgFVm4MTABmYCw', audience: 'male', stories: offTheFieldStories },
-  { id: 'hottest-guys', title: 'The Hottest Guys', variant: 'features', href: '/discovery/AgD2Y4wXAQr7Cw', audience: 'male', stories: hottestGuysStories },
+  { id: 'hottest-guys', title: 'The Hottest Guys', variant: 'stories', href: '/discovery/AgD2Y4wXAQr7Cw', audience: 'male', stories: hottestGuysStories },
   { id: 'next-door', title: 'Whispers from the Woman Next Door', variant: 'stories', href: '/discovery/AgD2ZWqFAM5WCw', audience: 'female', stories: nextDoorStories },
   { id: 'crush-on-me', title: 'Everyone Has a Crush on Me?', variant: 'stories', href: '/discovery/AgFh8Vi2AGBNCw', audience: 'female', stories: crushOnMeStories },
   { id: 'strategy-fantasy', title: '#Strategy #Fantasy', variant: 'stories', href: '/search/?q=fantasy', audience: 'all', stories: strategyFantasyStories },
@@ -396,10 +510,25 @@ const FEMALE_STORY_TITLES = new Set([
   "College Girls' Dorm",
   'Villain Haven Gym',
   "The Secret Housewives' Lounge",
+  'Heart Island',
+  'Country Village Story',
+  'Welcome to the Bagol',
+  'Arise of the Dead',
+  'Zombie Campus',
+  'Into the Apocalypse',
+  'Apocalypse Seoul',
+  'Surviving Joseon',
+  'A Drifter Becomes a Knight',
+  'Cellblock Conqueror',
+  'Random Weapon Battle Royale',
+  'Game of Chicken',
   'Bureau of Jujutsu Affairs',
 ]);
 
 const MALE_STORY_TITLES = new Set([
+  'Transit X Romance 2',
+  "Singles' Island",
+  'Love on the Line',
   'Doyoung Woo',
   'Yijun Choi',
   'Divine Company',
@@ -511,7 +640,7 @@ function orderByIds(ids: string[], pool: HomeShelf[], pref: StoryPreference): Ho
   return ids
     .map((id) => map.get(id))
     .filter((s): s is HomeShelf => Boolean(s))
-    .map((shelf) => ({ ...shelf, stories: filterStoriesByPreference(shelf.stories, pref) }))
+    .map((shelf) => ({ ...shelf, stories: filterStoriesByPreference(shelf.stories, pref).map(withResolvedCover) }))
     .filter((shelf) => shelf.stories.length > 0);
 }
 
@@ -553,7 +682,10 @@ export function getFilteredHomeShelves(pref: StoryPreference): { top: HomeShelf[
       body: orderByIds(bodyIds, allowed, pref),
     };
   }
-  return { top: homeShelvesTop, body: homeShelvesBody };
+  return {
+    top: homeShelvesTop.map((shelf) => ({ ...shelf, stories: shelf.stories.map(withResolvedCover) })),
+    body: homeShelvesBody.map((shelf) => ({ ...shelf, stories: shelf.stories.map(withResolvedCover) })),
+  };
 }
 
 export const STORY_PREVIEW_EVENT = 'open-story-preview';
@@ -588,12 +720,15 @@ export const allStories: Story[] = [
   ...homeShelvesTop.flatMap((s) => s.stories),
   ...homeShelvesBody.flatMap((s) => s.stories),
   ...dangerousStories,
-].filter((story, index, collection) => collection.findIndex((item) => item.title === story.title) === index);
+]
+  .map(withResolvedCover)
+  .filter((story, index, collection) => collection.findIndex((item) => item.title === story.title) === index);
 
 export function StoryCard({ story }: { story: Story }) {
   const lang = useAppLanguage();
+  const resolvedCover = getStoryCover(story.title, story.image);
   const localizedDesc = localizeStoryDescription(story.title, story.description, lang);
-  const sessionHref = `/story-sessions/?title=${encodeURIComponent(story.title)}&desc=${encodeURIComponent(localizedDesc)}&image=${encodeURIComponent(story.image)}`;
+  const sessionHref = `/story-sessions/?title=${encodeURIComponent(story.title)}&desc=${encodeURIComponent(localizedDesc)}&image=${encodeURIComponent(resolvedCover)}`;
   return (
     <Link
       className="card"
@@ -601,12 +736,12 @@ export function StoryCard({ story }: { story: Story }) {
       onClick={(e) => {
         if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
           e.preventDefault();
-          openStoryPreview({ ...story, description: localizedDesc });
+          openStoryPreview({ ...story, image: resolvedCover, description: localizedDesc });
         }
       }}
     >
       <div className="cover">
-        <img src={story.image} alt={story.title} width="320" height="480" loading="lazy" />
+        <img src={resolvedCover} alt={story.title} width="320" height="480" loading="lazy" />
         {story.stats && (
           <span className="stats">
             <span className="stat-item"><span aria-hidden="true">▧</span>{story.stats}</span>

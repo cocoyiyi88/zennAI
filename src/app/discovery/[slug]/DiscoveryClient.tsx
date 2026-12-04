@@ -5,12 +5,13 @@ import {
   allStories,
   filterStoriesByPreference,
   getStoryAudience,
+  getStoryCover,
   openStoryPreview,
   type Story,
   StoryCard,
 } from '../../components/StoryCatalog';
 import { DiscoveryBar } from '../../components/SiteShell';
-import { featuredRankingImage, homeCoverImages, rankingCoverImages } from '../../components/storyAssets';
+import { homeCoverImages, rankingCoverImages } from '../../components/storyAssets';
 import {
   DEFAULT_AI_SETTINGS,
   loadAiSettings,
@@ -92,14 +93,17 @@ const rankingTags: string[][] = [
   ['Neighbors', 'Romance'], ['BL', 'CEO'], ['Obsession', 'Romance'], ['Fantasy', 'Dragon'],
 ];
 
-const rankedStories: Story[] = stories.map(([title, description], index) => ({
-  title,
-  description,
-  image: index === 3 ? homeCoverImages[5] : rankingCoverImages[index] ?? homeCoverImages[index % homeCoverImages.length],
-  stats: rankingCounts[index][0],
-  comments: rankingCounts[index][1],
-  tags: rankingTags[index],
-}));
+const rankedStories: Story[] = stories.map(([title, description], index) => {
+  const fallback = index === 3 ? homeCoverImages[5] : rankingCoverImages[index] ?? homeCoverImages[index % homeCoverImages.length];
+  return {
+    title,
+    description,
+    image: getStoryCover(title, fallback),
+    stats: rankingCounts[index][0],
+    comments: rankingCounts[index][1],
+    tags: rankingTags[index],
+  };
+});
 
 const GENRE_FILTERS = ['All', 'Drama', 'Fantasy', 'Modern', 'Romance', 'Romance Fantasy', 'Others'] as const;
 
@@ -318,8 +322,7 @@ export default function DiscoveryClient({ slug, initialGenre = 'All' }: { slug: 
   });
 
   const filteredStories = sortedStories.filter((story) => matchesTerm(story, genre));
-  const firstStory = filteredStories[0] ?? rankedStories[0];
-  const featured = firstStory.title === rankedStories[0].title ? { ...firstStory, image: featuredRankingImage } : firstStory;
+  const featured = filteredStories[0] ?? rankedStories[0];
   const featuredDesc = localizeStoryDescription(featured.title, featured.description, lang);
   const featuredHref = `/story-sessions/?title=${encodeURIComponent(featured.title)}&desc=${encodeURIComponent(featuredDesc)}&image=${encodeURIComponent(featured.image)}`;
 
