@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { compressImageDataUrl } from './storyEngine';
+import { compressImageDataUrl, normalizeArtStyleId, type ArtStyleId } from './storyEngine';
 import { localizeStoryAsset } from '../components/storyAssetMap';
 import { getSupabaseClient } from './supabaseClient';
 
@@ -20,6 +20,7 @@ export type DynamicCatalogRow = {
   cover_image: string;
   audience: 'female' | 'male' | 'all';
   category?: CatalogCategory;
+  art_style?: ArtStyleId;
   tags?: string[];
   characters?: CatalogCharacter[];
   image_prompt?: string;
@@ -63,6 +64,9 @@ function normalizeDynamicRow(raw: Partial<DynamicCatalogRow>): DynamicCatalogRow
   const tags = Array.isArray(raw.tags)
     ? raw.tags.map((t) => String(t).trim()).filter(Boolean).slice(0, 3)
     : ['AI Original'];
+  const inferredStyle =
+    normalizeArtStyleId(raw.art_style) ||
+    tags.map((t) => normalizeArtStyleId(t)).find((s): s is ArtStyleId => Boolean(s));
   const characters = normalizeCharacters(raw.characters);
   return {
     slug,
@@ -74,6 +78,7 @@ function normalizeDynamicRow(raw: Partial<DynamicCatalogRow>): DynamicCatalogRow
     cover_image: cover,
     audience: aud,
     category: cat,
+    ...(inferredStyle ? { art_style: inferredStyle } : {}),
     tags: tags.length > 0 ? tags : ['AI Original'],
     ...(characters.length > 0 ? { characters } : {}),
     ...(typeof raw.image_prompt === 'string' && raw.image_prompt.trim()
@@ -173,6 +178,7 @@ export async function generateCatalogPreview(
   category: CatalogCategory,
   existingTitles: string[],
   count: 1 | 2 = 2,
+  artStyles: ArtStyleId[] = ['manhwa'],
 ): Promise<{ stories: DynamicCatalogRow[]; error?: string }> {
   const client = getSupabaseClient();
   if (!client) return { stories: [], error: 'Supabase not configured' };
@@ -182,6 +188,7 @@ export async function generateCatalogPreview(
   if (!token) return { stories: [], error: 'Sign in required' };
 
   try {
+    const cleanStyles = artStyles.length > 0 ? artStyles.slice(0, 6) : ['manhwa'];
     const res = await fetch('/api/catalog', {
       method: 'POST',
       headers: {
@@ -192,6 +199,7 @@ export async function generateCatalogPreview(
         mode: 'preview',
         category,
         count,
+        artStyles: cleanStyles,
         existingTitles: [...memoryCatalog.map((s) => s.title), ...existingTitles].slice(0, 60),
       }),
     });
@@ -212,8 +220,8 @@ export async function generateCatalogPreview(
 }
 
 export async function regenerateCatalogDraftCover(
-  draft: Pick<DynamicCatalogRow, 'title' | 'description' | 'category' | 'audience' | 'image_prompt'>,
-): Promise<{ cover_image?: string; image_prompt?: string; error?: string }> {
+  draft: Pick<DynamicCatalogRow, 'title' | 'description' | 'category' | 'audience' | 'image_prompt' | 'art_style'>,
+): Promise<{ cover_image?: string; image_prompt?: string; art_style?: ArtStyleId; error?: string }> {
   const client = getSupabaseClient();
   if (!client) return { error: 'Supabase not configured' };
 
@@ -233,14 +241,24 @@ export async function regenerateCatalogDraftCover(
         title: draft.title,
         description: draft.description,
         category: draft.category || draft.audience || 'all',
+        artStyle: draft.art_style || 'manhwa',
         imagePrompt: draft.image_prompt || '',
       }),
     });
-    const json = (await res.json()) as { cover_image?: string; image_prompt?: string; error?: string };
+    const json = (await res.json()) as {
+      cover_image?: string;
+      image_prompt?: string;
+      art_style?: string;
+      error?: string;
+    };
     if (!res.ok || !json.cover_image) {
       return { error: json.error || `HTTP ${res.status}` };
     }
-    return { cover_image: json.cover_image, image_prompt: json.image_prompt };
+    return {
+      cover_image: json.cover_image,
+      image_prompt: json.image_prompt,
+      art_style: normalizeArtStyleId(json.art_style),
+    };
   } catch (err) {
     return { error: err instanceof Error ? err.message : 'Failed to regenerate cover' };
   }

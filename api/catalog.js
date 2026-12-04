@@ -10,7 +10,7 @@ const {
   validateCatalogGeneratePayload,
   takeRateLimitToken,
 } = aiGuard;
-const { generateCloudflareImage } = cfImage;
+const { generateCloudflareImage, normalizeArtStyle, ART_STYLE_LABELS } = cfImage;
 
 const SUPABASE_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").trim();
 const SUPABASE_ANON_KEY = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "").trim();
@@ -65,16 +65,18 @@ function categoryPromptInstruction(category) {
   }
 }
 
-async function generateStoryConcepts(count, existingTitles, category = "all") {
+async function generateStoryConcepts(count, existingTitles, category = "all", styleList = ["manhwa"]) {
   const avoid = existingTitles.slice(0, 60).map((t) => String(t).slice(0, 60)).filter(Boolean);
+  const styleText = styleList.map((s) => ART_STYLE_LABELS[normalizeArtStyle(s)]).join(", ");
   const sysPrompt =
     "You create original, addictive interactive webtoon/RPG story concepts for zennAI (no copyrighted third-party franchise names). Return strictly valid JSON.";
   const userPrompt = [
     `Generate ${count} brand-new, diverse interactive story concepts.`,
     categoryPromptInstruction(category),
+    `Requested visual art style(s): ${styleText}. Tailor each imagePrompt cleanly for that art style without embedded text.`,
     avoid.length > 0 ? `Do NOT repeat or copy these existing titles: ${avoid.join(" | ")}` : "",
-    'Each story MUST include 2-4 distinct named characters (`name`, `role`, concise `trait`) and a vivid vertical 2:3 anime/webtoon cover `imagePrompt` without any text in the image.',
-    'Return ONLY JSON matching: {"stories":[{"title":"<English title 2-6 words>","titleId":"<Indonesian title 2-6 words>","description":"<punchy 1-2 sentence English hook>","descriptionId":"<punchy 1-2 sentence natural Indonesian hook>","audience":"female|male|all","tags":["Tag1","Tag2"],"imagePrompt":"<14-22 word vivid English anime webtoon cover portrait prompt, no text overlay>","characters":[{"name":"<Full Name>","role":"<Role e.g. Cold CEO / Childhood Friend / Rivals>","trait":"<3-6 word personality & visual trait>"}]}]}',
+    'Each story MUST include 2-4 distinct named characters (`name`, `role`, concise `trait` including visual appearance) and a vivid vertical 2:3 cover `imagePrompt` without any text in the image.',
+    'Return ONLY JSON matching: {"stories":[{"title":"<English title 2-6 words>","titleId":"<Indonesian title 2-6 words>","description":"<punchy 1-2 sentence English hook>","descriptionId":"<punchy 1-2 sentence natural Indonesian hook>","audience":"female|male|all","tags":["Tag1","Tag2"],"imagePrompt":"<14-22 word vivid English character portrait prompt matching art style, no text overlay>","characters":[{"name":"<Full Name>","role":"<Role e.g. Cold CEO / Childhood Friend / Rivals>","trait":"<4-8 word personality & visual appearance>"}]}]}',
   ]
     .filter(Boolean)
     .join("\n");
@@ -189,14 +191,19 @@ function normalizeCharacters(rawChars) {
     .slice(0, 6);
 }
 
-async function generateStoriesWithCovers(count, existingTitles, requestedCategory = "all") {
+async function generateStoriesWithCovers(count, existingTitles, requestedCategory = "all", requestedStyles = ["manhwa"]) {
   const accountId = (process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
   const apiToken = (process.env.CLOUDFLARE_API_TOKEN || "").trim();
   if (!accountId || !apiToken) {
     throw new Error("cloudflare image service not configured");
   }
 
-  const concepts = await generateStoryConcepts(count, existingTitles, requestedCategory);
+  const styleList =
+    Array.isArray(requestedStyles) && requestedStyles.length > 0
+      ? requestedStyles.map(normalizeArtStyle)
+      : ["manhwa"];
+
+  const concepts = await generateStoryConcepts(count, existingTitles, requestedCategory, styleList);
   const now = Date.now();
   const built = [];
 
@@ -207,26 +214,32 @@ async function generateStoriesWithCovers(count, existingTitles, requestedCategor
     const description = String(raw.description || "").trim().slice(0, 240);
     if (!title || !description) continue;
 
+    const storyStyle = styleList[i % styleList.length];
     const { category, audience } = resolveAudienceAndCategory(raw.audience, requestedCategory);
-    const imagePrompt = String(raw.imagePrompt || `dramatic anime webtoon cover for ${title}`).trim();
+    const imagePrompt = String(raw.imagePrompt || `dramatic character cover portrait for ${title}`).trim();
     const coverRes = await generateCloudflareImage({
       accountId,
       apiToken,
       prompt: imagePrompt,
       kind: "cover",
       safeMode: true,
+      artStyle: storyStyle,
     });
 
+    const styleLabel = ART_STYLE_LABELS[storyStyle];
     const baseTags = Array.isArray(raw.tags)
-      ? raw.tags.map((t) => String(t).trim().slice(0, 24)).filter(Boolean).slice(0, 3)
+      ? raw.tags.map((t) => String(t).trim().slice(0, 24)).filter(Boolean)
       : ["AI Original"];
-    if (category === "bl" && !baseTags.some((t) => t.toUpperCase() === "BL")) {
-      baseTags.unshift("BL");
+    const mergedTags = [styleLabel];
+    if (category === "bl") mergedTags.push("BL");
+    if (category === "gl") mergedTags.push("GL");
+    for (const tag of baseTags) {
+      if (!mergedTags.some((t) => t.toLowerCase() === tag.toLowerCase())) {
+        mergedTags.push(tag);
+      }
+      if (mergedTags.length >= 3) break;
     }
-    if (category === "gl" && !baseTags.some((t) => t.toUpperCase() === "GL")) {
-      baseTags.unshift("GL");
-    }
-    const tags = baseTags.slice(0, 3);
+    const tags = mergedTags.slice(0, 3);
     const characters = normalizeCharacters(raw.characters);
 
     built.push({
@@ -237,6 +250,7 @@ async function generateStoriesWithCovers(count, existingTitles, requestedCategor
       description_id: String(raw.descriptionId || description).trim().slice(0, 240),
       cover_image: coverRes.imageDataUrl,
       image_prompt: imagePrompt,
+      art_style: storyStyle,
       audience,
       category,
       tags: tags.length > 0 ? tags : ["AI Original"],
@@ -251,30 +265,31 @@ async function generateStoriesWithCovers(count, existingTitles, requestedCategor
   return built;
 }
 
-async function regenerateSingleCover({ title, description, category, imagePrompt }) {
+async function regenerateSingleCover({ title, description, category, imagePrompt, artStyle = "manhwa" }) {
   const accountId = (process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
   const apiToken = (process.env.CLOUDFLARE_API_TOKEN || "").trim();
   if (!accountId || !apiToken) {
     throw new Error("cloudflare image service not configured");
   }
+  const styleKey = normalizeArtStyle(artStyle);
   const styleTwists = [
-    "dramatic golden hour rim lighting, expressive anime close-up portrait",
-    "moonlit rooftop atmosphere, cinematic webtoon painting, dynamic angle",
-    "soft pastel daylight window glow, detailed eyes, emotional chemistry",
-    "rain-slicked neon city backdrop, high-contrast anime editorial cover",
+    "dramatic golden hour rim lighting, close-up character portrait",
+    "moonlit rooftop atmosphere, dynamic angle composition",
+    "soft daylight window glow, detailed expressive eyes, emotional chemistry",
+    "rain-slicked night backdrop, high-contrast editorial composition",
   ];
   const twist = styleTwists[Math.floor(Math.random() * styleTwists.length)];
   const basePrompt = String(imagePrompt || `${title}: ${description}`).trim();
   const categoryCue =
     category === "bl"
-      ? "two charismatic young men, BL romance webtoon cover, no text"
+      ? "two charismatic young men, BL romance lead portrait, no text"
       : category === "gl"
-        ? "two captivating young women, GL romance webtoon cover, no text"
+        ? "two captivating young women, GL romance lead portrait, no text"
         : category === "male"
-          ? "handsome male character anime webtoon portrait, no text"
+          ? "handsome male character portrait, no text"
           : category === "female"
-            ? "captivating female character anime webtoon portrait, no text"
-            : "anime webtoon character portrait, no text";
+            ? "captivating female character portrait, no text"
+            : "character portrait, no text";
   const finalPrompt = `${basePrompt}. ${categoryCue}, ${twist}`.slice(0, 500);
   const coverRes = await generateCloudflareImage({
     accountId,
@@ -282,8 +297,9 @@ async function regenerateSingleCover({ title, description, category, imagePrompt
     prompt: finalPrompt,
     kind: "cover",
     safeMode: true,
+    artStyle: styleKey,
   });
-  return { cover_image: coverRes.imageDataUrl, image_prompt: finalPrompt };
+  return { cover_image: coverRes.imageDataUrl, image_prompt: finalPrompt, art_style: styleKey };
 }
 
 export default async function handler(req, res) {
@@ -392,6 +408,10 @@ export default async function handler(req, res) {
 
   const mode = req.body?.mode || "generate";
   const category = req.body?.category || "all";
+  const artStyles =
+    Array.isArray(req.body?.artStyles) && req.body.artStyles.length > 0
+      ? req.body.artStyles
+      : [req.body?.artStyle || "manhwa"];
 
   if (mode === "regenerate-cover") {
     try {
@@ -400,6 +420,7 @@ export default async function handler(req, res) {
         description: req.body?.description || "",
         category,
         imagePrompt: req.body?.imagePrompt || "",
+        artStyle: req.body?.artStyle || artStyles[0],
       });
       return res.status(200).json(regenerated);
     } catch (err) {
@@ -412,7 +433,7 @@ export default async function handler(req, res) {
   const existingTitles = Array.isArray(req.body?.existingTitles) ? req.body.existingTitles : [];
 
   try {
-    const stories = await generateStoriesWithCovers(count, existingTitles, category);
+    const stories = await generateStoriesWithCovers(count, existingTitles, category, artStyles);
     return res.status(200).json({ stories });
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);

@@ -15,6 +15,7 @@ import { fetchDynamicCatalogStories, useDynamicCatalogStories } from '../lib/cat
 import {
   formatRelativeTime,
   loadAiSettings,
+  normalizeArtStyleId,
   resetInMemoryUserState,
   saveAiSettings,
   useAiSettings,
@@ -523,7 +524,10 @@ export default function SiteShell({ children }: { children: ReactNode }) {
       const castNote = previewStory.characters?.length
         ? ` Cast: ${previewStory.characters.map((c) => `${c.name} (${c.role})`).join(', ')}.`
         : '';
-      const chatHref = `/story-sessions/?title=${encodeURIComponent(previewStory.title)}&desc=${encodeURIComponent(`${previewDesc}${castNote}`)}&image=${encodeURIComponent(previewStory.image)}`;
+      const resolvedStyle =
+        previewStory.artStyle ||
+        (previewStory.tags || []).map((t) => normalizeArtStyleId(t)).find(Boolean);
+      const chatHref = `/story-sessions/?title=${encodeURIComponent(previewStory.title)}&desc=${encodeURIComponent(`${previewDesc}${castNote}`)}&image=${encodeURIComponent(previewStory.image)}${resolvedStyle ? `&style=${encodeURIComponent(resolvedStyle)}` : ''}`;
       return (
         <div
           className="backdrop"

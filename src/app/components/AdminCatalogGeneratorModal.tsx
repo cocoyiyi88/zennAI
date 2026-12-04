@@ -8,6 +8,7 @@ import {
   type CatalogCategory,
   type DynamicCatalogRow,
 } from '../lib/catalogSync';
+import { ART_STYLE_OPTIONS, type ArtStyleId } from '../lib/storyEngine';
 import { isIndonesian, ui } from '../lib/i18n';
 
 const CATEGORY_OPTIONS: Array<{
@@ -62,6 +63,7 @@ export default function AdminCatalogGeneratorModal({
 }) {
   const idLang = isIndonesian(lang);
   const [category, setCategory] = useState<CatalogCategory>('female');
+  const [artStyles, setArtStyles] = useState<ArtStyleId[]>(['manhwa']);
   const [count, setCount] = useState<1 | 2>(2);
   const [step, setStep] = useState<'config' | 'preview'>('config');
   const [drafts, setDrafts] = useState<DynamicCatalogRow[]>([]);
@@ -81,12 +83,21 @@ export default function AdminCatalogGeneratorModal({
     onClose();
   };
 
+  const toggleArtStyle = (styleId: ArtStyleId) => {
+    setArtStyles((prev) => {
+      if (prev.includes(styleId)) {
+        return prev.length > 1 ? prev.filter((s) => s !== styleId) : prev;
+      }
+      return [...prev, styleId];
+    });
+  };
+
   const handleGeneratePreview = async () => {
     if (busyAny) return;
     setErrorMsg('');
     setBusyGenerate(true);
     try {
-      const res = await generateCatalogPreview(category, existingTitles, count);
+      const res = await generateCatalogPreview(category, existingTitles, count, artStyles);
       if (res.stories.length === 0) {
         setErrorMsg(res.error || (idLang ? 'Gagal membuat preview cerita.' : 'Failed to generate preview.'));
         return;
@@ -117,6 +128,7 @@ export default function AdminCatalogGeneratorModal({
                 ...d,
                 cover_image: res.cover_image!,
                 ...(res.image_prompt ? { image_prompt: res.image_prompt } : {}),
+                ...(res.art_style ? { art_style: res.art_style } : {}),
               }
             : d,
         ),
@@ -234,6 +246,49 @@ export default function AdminCatalogGeneratorModal({
                 </div>
               </div>
 
+              <div style={{ display: 'grid', gap: 8 }}>
+                <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
+                  {idLang
+                    ? 'Checklist Gaya Gambar (Cover & Ilustrasi Karakter)'
+                    : 'Art Style Checklist (Cover & In-Story Art)'}
+                </span>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))', gap: 8 }}>
+                  {ART_STYLE_OPTIONS.map((opt) => {
+                    const checked = artStyles.includes(opt.id);
+                    return (
+                      <label
+                        key={opt.id}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'flex-start',
+                          gap: 8,
+                          padding: '9px 10px',
+                          borderRadius: 11,
+                          border: checked ? '2px solid var(--purple)' : '1px solid var(--line)',
+                          background: checked ? 'rgba(103, 81, 255, 0.14)' : 'var(--soft)',
+                          color: 'var(--text)',
+                          cursor: busyAny ? 'not-allowed' : 'pointer',
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          disabled={busyAny}
+                          onChange={() => toggleArtStyle(opt.id)}
+                          style={{ marginTop: 2, accentColor: 'var(--purple)' }}
+                        />
+                        <span style={{ display: 'grid', gap: 2 }}>
+                          <strong style={{ fontSize: 12.5 }}>{opt.label}</strong>
+                          <span style={{ fontSize: 11, color: 'var(--muted)' }}>
+                            {idLang ? opt.hintId : opt.hintEn}
+                          </span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
                 <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
                   {idLang ? 'Jumlah Draft' : 'Draft Count'}
@@ -332,6 +387,40 @@ export default function AdminCatalogGeneratorModal({
                             ? (idLang ? 'Menggambar...' : 'Regenerating...')
                             : (idLang ? '🔄 Ulang Cover' : '🔄 Retry Cover')}
                         </button>
+                        <div style={{ display: 'grid', gap: 4 }}>
+                          <span style={{ fontSize: 10.5, color: 'var(--muted)' }}>
+                            {idLang ? 'Gaya Cover:' : 'Cover Style:'}
+                          </span>
+                          <select
+                            aria-label={idLang ? 'Pilih gaya gambar' : 'Select cover art style'}
+                            disabled={busyAny}
+                            value={draft.art_style || 'manhwa'}
+                            onChange={(e) => {
+                              const nextStyle = e.target.value as ArtStyleId;
+                              const label = ART_STYLE_OPTIONS.find((s) => s.id === nextStyle)?.label || nextStyle;
+                              const styleNames = new Set(ART_STYLE_OPTIONS.map((s) => s.label.toLowerCase()));
+                              const filteredTags = (draft.tags || []).filter((t) => !styleNames.has(t.toLowerCase()));
+                              updateDraft(idx, {
+                                art_style: nextStyle,
+                                tags: [label, ...filteredTags].slice(0, 3),
+                              });
+                            }}
+                            style={{
+                              padding: '5px 8px',
+                              borderRadius: 8,
+                              border: '1px solid var(--line)',
+                              background: 'var(--panel)',
+                              color: 'var(--text)',
+                              fontSize: 11.5,
+                            }}
+                          >
+                            {ART_STYLE_OPTIONS.map((opt) => (
+                              <option key={opt.id} value={opt.id}>
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
                         <button
                           type="button"
                           disabled={busyAny}

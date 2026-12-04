@@ -192,6 +192,37 @@ export type OcCharacter = StoryCharacterSpec & {
   updatedAt: number;
 };
 
+export type ArtStyleId = 'anime' | 'manhwa' | 'donghua' | 'manhua' | 'manga' | 'realistic';
+
+export const ART_STYLE_OPTIONS: ReadonlyArray<{
+  id: ArtStyleId;
+  label: string;
+  hintId: string;
+  hintEn: string;
+}> = [
+  { id: 'manhwa', label: 'Manhwa', hintId: 'Webtoon Korea full-color tajam', hintEn: 'Glossy Korean full-color webtoon' },
+  { id: 'anime', label: 'Anime', hintId: 'Animasi Jepang cel-shading modern', hintEn: 'Crisp cel-shaded Japanese anime' },
+  { id: 'donghua', label: 'Donghua', hintId: 'Animasi 2.5D/3D fantasi Cina', hintEn: '3D/2.5D Chinese animated fantasy' },
+  { id: 'manhua', label: 'Manhua', hintId: 'Komik digital berwarna tinta Cina', hintEn: 'Painterly full-color Chinese comic' },
+  { id: 'manga', label: 'Manga', hintId: 'Komik tinta hitam-putih / screentone', hintEn: 'Classic ink & screentone manga' },
+  { id: 'realistic', label: 'Realistic', hintId: 'Fotorealistis sinematik ala live-action', hintEn: 'Photorealistic live-action film style' },
+];
+
+export function normalizeArtStyleId(raw?: string | null): ArtStyleId | undefined {
+  const k = String(raw || '').trim().toLowerCase();
+  if (
+    k === 'anime' ||
+    k === 'manhwa' ||
+    k === 'donghua' ||
+    k === 'manhua' ||
+    k === 'manga' ||
+    k === 'realistic'
+  ) {
+    return k;
+  }
+  return undefined;
+}
+
 export type StorySession = {
   id: string;
   ownerId?: string;
@@ -200,6 +231,7 @@ export type StorySession = {
   coverImage: string;
   storySetting?: string;
   characters?: StoryCharacterSpec[];
+  artStyle?: ArtStyleId;
   customPrompt?: string;
   contentMode?: StoryContentMode;
   memoryVault?: MemoryFact[];
@@ -330,6 +362,7 @@ export async function generateAiImage(params: {
   prompt: string;
   kind?: 'cover' | 'scene';
   safe?: boolean;
+  artStyle?: ArtStyleId;
 }): Promise<{ imageDataUrl: string; modelUsed: string } | null> {
   if (typeof window === 'undefined') return null;
   const prompt = params.prompt.trim().slice(0, 780);
@@ -339,6 +372,7 @@ export async function generateAiImage(params: {
   const requestedSafe = params.safe !== false;
   const hasAdult = requestedSafe ? false : await hasVerifiedAdultAccess();
   const effectiveSafe = requestedSafe || !hasAdult;
+  const artStyle = normalizeArtStyleId(params.artStyle) || 'anime';
 
   try {
     const sessionData = effectiveSafe ? null : (await getSupabaseClient()?.auth.getSession())?.data.session;
@@ -352,6 +386,7 @@ export async function generateAiImage(params: {
         prompt,
         kind,
         safe: effectiveSafe,
+        artStyle,
       }),
     });
     if (!res.ok) return null;
@@ -1533,13 +1568,26 @@ export async function generateStoryTurn(params: {
         );
       }
     }
-    const imagePrompt =
+    const baseScenePrompt =
       parsed && typeof parsed.image === 'string' && parsed.image.trim()
         ? parsed.image.trim()
-        : `webtoon scene illustration for ${session.title}, dramatic lighting`;
+        : `story scene illustration for ${session.title}, dramatic lighting`;
+    const visualRosterCue = (session.characters || [])
+      .map((c) => [c.name, c.appearance].filter(Boolean).join(': '))
+      .filter(Boolean)
+      .slice(0, 2)
+      .join('; ');
+    const imagePrompt = visualRosterCue
+      ? `${baseScenePrompt}. Characters: ${visualRosterCue}`.slice(0, 740)
+      : baseScenePrompt;
 
     const sceneArt = settings.imageGen
-      ? await generateAiImage({ prompt: imagePrompt, kind: 'scene', safe: effectiveSafe })
+      ? await generateAiImage({
+          prompt: imagePrompt,
+          kind: 'scene',
+          safe: effectiveSafe,
+          artStyle: session.artStyle,
+        })
       : null;
 
     const tracked = mergeTurnMemoryAndRelations({

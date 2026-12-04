@@ -23,6 +23,7 @@ export type Story = {
   tags?: string[];
   capturedCard?: boolean;
   characters?: CatalogCharacter[];
+  artStyle?: import('../lib/storyEngine').ArtStyleId;
 };
 
 export type HeroSlide = {
@@ -718,6 +719,7 @@ export function toDynamicStories(
       image: row.cover_image,
       tags: row.tags && row.tags.length > 0 ? row.tags : ['AI Original'],
       ...(row.characters && row.characters.length > 0 ? { characters: row.characters } : {}),
+      ...(row.art_style ? { artStyle: row.art_style } : {}),
     }));
 }
 

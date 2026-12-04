@@ -81,6 +81,8 @@ async function verifyCatalogAdminToken(req, createClient, supabaseUrl, supabaseA
   }
 }
 
+const VALID_ART_STYLES = new Set(['anime', 'manhwa', 'donghua', 'manhua', 'manga', 'realistic']);
+
 function validateCatalogGeneratePayload(body) {
   if (body !== undefined && body !== null && (typeof body !== 'object' || Array.isArray(body))) {
     return { ok: false, error: 'invalid request body' };
@@ -92,6 +94,19 @@ function validateCatalogGeneratePayload(body) {
   const category = body?.category;
   if (category !== undefined && !['female', 'male', 'bl', 'gl', 'all'].includes(String(category))) {
     return { ok: false, error: 'invalid story category' };
+  }
+  if (body?.artStyle !== undefined && !VALID_ART_STYLES.has(String(body.artStyle))) {
+    return { ok: false, error: 'invalid art style' };
+  }
+  if (body?.artStyles !== undefined) {
+    if (
+      !Array.isArray(body.artStyles) ||
+      body.artStyles.length === 0 ||
+      body.artStyles.length > 6 ||
+      body.artStyles.some((s) => !VALID_ART_STYLES.has(String(s)))
+    ) {
+      return { ok: false, error: 'invalid artStyles checklist' };
+    }
   }
   if (mode === 'regenerate-cover') {
     const title = typeof body?.title === 'string' ? body.title.trim() : '';
@@ -121,6 +136,9 @@ function validateImagePayload(body) {
   }
   if (body.kind !== undefined && body.kind !== 'cover' && body.kind !== 'scene') {
     return { ok: false, error: 'invalid image kind' };
+  }
+  if (body.artStyle !== undefined && !VALID_ART_STYLES.has(String(body.artStyle))) {
+    return { ok: false, error: 'invalid image art style' };
   }
   return { ok: true };
 }

@@ -44,7 +44,7 @@ export default async function handler(req, res) {
     return res.status(429).json({ error: "image rate limit exceeded; try again shortly" });
   }
 
-  const { prompt, kind = "cover", safe = true } = req.body || {};
+  const { prompt, kind = "cover", safe = true, artStyle = "anime" } = req.body || {};
   const safeMode = safe !== false;
   if (!safeMode) {
     const check = await verifyAdultAccessToken(req, createClient, SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -58,7 +58,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const generated = await generateCloudflareImage({ accountId, apiToken, prompt, kind, safeMode });
+    const generated = await generateCloudflareImage({ accountId, apiToken, prompt, kind, safeMode, artStyle });
     return res.status(200).json(generated);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);

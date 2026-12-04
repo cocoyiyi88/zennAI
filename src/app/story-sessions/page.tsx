@@ -16,6 +16,7 @@ import {
   loadAiSettings,
   loadSessions,
   makeSessionId,
+  normalizeArtStyleId,
   parseLegacyMessage,
   saveAiSettings,
   seedSessionRelationships,
@@ -281,6 +282,7 @@ export default function StorySessionsPage() {
       const imageParam =
         (rawImageParam ? localizeStoryAsset(rawImageParam) : '') ||
         '/story-art/100472982375274654.jpg';
+      const styleParam = normalizeArtStyleId(params.get('style'));
       const creatorParam = params.get('creator');
 
       if (creatorParam === '1') {
@@ -310,6 +312,7 @@ export default function StorySessionsPage() {
             title: titleParam,
             description: descParam,
             coverImage: imageParam,
+            ...(styleParam ? { artStyle: styleParam } : {}),
             ownerId: loadCachedUser()?.id,
             messages: [],
             turns: 0,

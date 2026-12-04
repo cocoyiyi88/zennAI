@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import styles from './CreateStory.module.css';
 import {
+  ART_STYLE_OPTIONS,
   deleteOcFromLibrary,
   generateAiImage,
   makeSessionId,
@@ -15,6 +16,7 @@ import {
   upsertSession,
   useOcLibrary,
   useStorySessions,
+  type ArtStyleId,
   type CharacterGender,
   type OcCharacter,
   type StoryCharacterSpec,
@@ -199,6 +201,7 @@ export default function CreateStoryPage() {
   const [worldPrompt, setWorldPrompt] = useState('');
   const [contentMode, setContentMode] = useState<StoryContentMode>('safe');
   const [coverIdx, setCoverIdx] = useState(0);
+  const [artStyle, setArtStyle] = useState<ArtStyleId>('manhwa');
   const [aiCoverUrl, setAiCoverUrl] = useState<string | null>(null);
   const [generatingCover, setGeneratingCover] = useState(false);
   const [autoGenerateCover, setAutoGenerateCover] = useState(true);
@@ -330,6 +333,7 @@ export default function CreateStoryPage() {
         prompt: buildCoverPrompt(finalMode),
         kind: 'cover',
         safe: finalMode !== 'mature21',
+        artStyle,
       });
       if (generated?.imageDataUrl) {
         setAiCoverUrl(generated.imageDataUrl);
@@ -460,6 +464,7 @@ export default function CreateStoryPage() {
           prompt: buildCoverPrompt(finalMode),
           kind: 'cover',
           safe: finalMode !== 'mature21',
+          artStyle,
         });
         if (generated?.imageDataUrl) {
           chosenCover = generated.imageDataUrl;
@@ -477,6 +482,7 @@ export default function CreateStoryPage() {
         description: cleanDesc,
         coverImage: chosenCover,
         ownerId: authUser.id,
+        artStyle,
         storySetting: cleanSetting || undefined,
         characters: cleanedCharacters.length > 0 ? cleanedCharacters : undefined,
         relationships: seedSessionRelationships(cleanedCharacters, 15),
@@ -675,6 +681,32 @@ export default function CreateStoryPage() {
                     <span>{lang === 'id' ? preset.labelId : preset.labelEn}</span>
                   </button>
                 ))}
+              </div>
+              <div className={styles.fieldGroup}>
+                <span className={styles.fieldLabel}>
+                  {lang === 'id'
+                    ? 'Gaya Gambar (Cover & Ilustrasi Adegan)'
+                    : 'Art Style (Cover & Scene Illustrations)'}
+                </span>
+                <div className={styles.traitChips}>
+                  {ART_STYLE_OPTIONS.map((opt) => {
+                    const active = artStyle === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        aria-pressed={active}
+                        className={`${styles.traitChip} ${active ? styles.traitChipActive : ''}`}
+                        onClick={() => {
+                          setArtStyle(opt.id);
+                          setAiCoverUrl(null);
+                        }}
+                      >
+                        {active ? '✓ ' : ''}{opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
               <div className={styles.aiCoverControls}>
                 <button

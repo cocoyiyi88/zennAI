@@ -125,6 +125,9 @@ test('image handler enforces origin, payload validation, adult guard, and rate l
   });
   assert.equal(badMethod.code, 405);
 
+  assert.equal(validateImagePayload({ prompt: 'Moonlit balcony', artStyle: 'manhwa' }).ok, true);
+  assert.equal(validateImagePayload({ prompt: 'Moonlit balcony', artStyle: 'realistic' }).ok, true);
+  assert.equal(validateImagePayload({ prompt: 'Moonlit balcony', artStyle: 'claymation' }).ok, false);
   const badPayload = await invoke({
     method: 'POST',
     headers: { origin: 'https://app.example', host: 'app.example' },
@@ -173,6 +176,8 @@ test('catalog generate payload validates count bounds, modes, categories, and ex
     true,
   );
   assert.equal(validateCatalogGeneratePayload({ mode: 'regenerate-cover', title: '' }).ok, false);
+  assert.equal(validateCatalogGeneratePayload({ count: 2, mode: 'preview', category: 'bl', artStyles: ['manhwa', 'realistic'] }).ok, true);
+  assert.equal(validateCatalogGeneratePayload({ artStyles: ['voxel'] }).ok, false);
   assert.equal(validateCatalogGeneratePayload({ mode: 'bad-mode' }).ok, false);
   assert.equal(validateCatalogGeneratePayload({ category: 'unknown' }).ok, false);
   assert.equal(validateCatalogGeneratePayload({ count: 5 }).ok, false);
