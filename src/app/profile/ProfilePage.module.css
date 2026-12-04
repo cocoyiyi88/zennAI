@@ -237,7 +237,7 @@
   transition: background 0.15s ease;
 }
 
-:global(:root[data-theme="light"]) .toggle {
+:global(:root[data-theme="light"]) .toggle:not([aria-checked="true"]) {
   background: #c7cbda;
 }
 
