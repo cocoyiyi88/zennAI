@@ -891,27 +891,87 @@ export function formatMessageDate(ts: number): string {
   }
 }
 
-export function parseLegacyMessage(msg: ChatMessage): { narration: string; dialogues: DialogueLine[] } {
+function resolvePlayerName(settings: AiSettings): string {
+  const activeProfile =
+    settings.chatProfiles?.find((p) => p.id === settings.activeProfileId) || settings.chatProfiles?.[0];
+  return (activeProfile?.name || settings.personaName || '').trim();
+}
+
+const GENERIC_PLAYER_SPEAKERS = new Set([
+  'you',
+  'player',
+  'user',
+  'pemain',
+  'kamu',
+  'aku',
+  'saya',
+  'me',
+]);
+
+export function isPlayerSpeaker(
+  speaker: string,
+  playerName?: string,
+  npcCharacters?: StoryCharacterSpec[],
+): boolean {
+  const exact = speaker.trim().toLowerCase();
+  if (!exact) return false;
+  const base = exact.replace(/\s*\([^)]*\)\s*$/g, '').trim();
+  const npcNames = new Set(
+    (npcCharacters || [])
+      .map((c) => (typeof c.name === 'string' ? c.name.trim().toLowerCase() : ''))
+      .filter(Boolean),
+  );
+  if (npcNames.has(exact) || npcNames.has(base)) return false;
+  if (GENERIC_PLAYER_SPEAKERS.has(base)) return true;
+
+  const cleanPlayer = (playerName || '').trim().toLowerCase();
+  if (cleanPlayer.length < 2) return false;
+  if (exact === cleanPlayer || base === cleanPlayer) return true;
+  if (cleanPlayer.includes(' ')) {
+    const firstWord = cleanPlayer.split(/\s+/)[0];
+    if (firstWord.length >= 2 && base === firstWord) return true;
+  }
+  return false;
+}
+
+export function filterNpcDialogues(
+  dialogues: DialogueLine[],
+  playerName?: string,
+  npcCharacters?: StoryCharacterSpec[],
+): DialogueLine[] {
+  return dialogues.filter((d) => !isPlayerSpeaker(d.speaker, playerName, npcCharacters));
+}
+
+export function parseLegacyMessage(
+  msg: ChatMessage,
+  playerName?: string,
+  npcCharacters?: StoryCharacterSpec[],
+): { narration: string; dialogues: DialogueLine[] } {
   if (msg.narration !== undefined || (Array.isArray(msg.dialogues) && msg.dialogues.length > 0)) {
+    const narration = (msg.narration || '').trim();
+    const rawDialogues = Array.isArray(msg.dialogues) ? msg.dialogues : [];
+    const filtered = playerName ? filterNpcDialogues(rawDialogues, playerName, npcCharacters) : rawDialogues;
     return {
-      narration: (msg.narration || '').trim(),
-      dialogues: Array.isArray(msg.dialogues) ? msg.dialogues : [],
+      narration,
+      dialogues: filtered.length > 0 || narration ? filtered : rawDialogues,
     };
   }
   const lines = (msg.text || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   const narrationParts: string[] = [];
-  const dialogues: DialogueLine[] = [];
+  const rawDialogues: DialogueLine[] = [];
   for (const line of lines) {
     const m = line.match(/^([A-Za-zÀ-ÿ0-9 _.'-]{2,28}):\s*[“"]?(.+?)[”"]?$/);
     if (m) {
-      dialogues.push({ speaker: m[1].trim(), text: m[2].trim() });
+      rawDialogues.push({ speaker: m[1].trim(), text: m[2].trim() });
     } else {
       narrationParts.push(line);
     }
   }
+  const narration = narrationParts.join('\n\n');
+  const filtered = playerName ? filterNpcDialogues(rawDialogues, playerName, npcCharacters) : rawDialogues;
   return {
-    narration: narrationParts.join('\n\n'),
-    dialogues,
+    narration,
+    dialogues: filtered.length > 0 || narration ? filtered : rawDialogues,
   };
 }
 
@@ -964,16 +1024,21 @@ function sanitizeStatusCard(rawCard: unknown, fallbackTitle: string, fallbackAff
   return { characters, environment: env && env.length > 0 ? env : undefined };
 }
 
-function sanitizeDialogues(rawDialogues: unknown): DialogueLine[] {
+function sanitizeDialogues(
+  rawDialogues: unknown,
+  playerName?: string,
+  npcCharacters?: StoryCharacterSpec[],
+): DialogueLine[] {
   if (!Array.isArray(rawDialogues)) return [];
-  return rawDialogues
+  const cleaned = rawDialogues
     .filter((d): d is Record<string, unknown> => Boolean(d && typeof d === 'object'))
     .map((d) => ({
       speaker: typeof d.speaker === 'string' ? d.speaker.trim() : 'Character',
       text: typeof d.text === 'string' ? d.text.replace(/^[“"]|[”"]$/g, '').trim() : '',
     }))
-    .filter((d) => d.speaker && d.text)
-    .slice(0, 3);
+    .filter((d) => d.speaker && d.text);
+  const npcOnly = filterNpcDialogues(cleaned, playerName, npcCharacters);
+  return (npcOnly.length > 0 || !playerName ? npcOnly : []).slice(0, 3);
 }
 
 export function getOpeningPrompt(title: string, langCode?: string): string {
@@ -1262,7 +1327,7 @@ function buildSystemPrompt(session: StorySession, settings: AiSettings, safeOver
     : 'MODE 21+ (DEWASA / EKSPLISIT): cerita khusus pembaca dewasa (21+); narasi romantis, sensual, intens, dan adegan dewasa/eksplisit antar karakter fiktif dewasa diperbolehkan secara bebas sesuai arahan pemain.';
 
   const activeProfile = settings.chatProfiles?.find((p) => p.id === settings.activeProfileId) || settings.chatProfiles?.[0];
-  const playerName = activeProfile?.name || settings.personaName;
+  const playerName = resolvePlayerName(settings) || 'Player';
   const playerBio = activeProfile ? buildPersonaSummary(activeProfile) : settings.personaBio;
   const charBlock = formatCharactersPrompt(session.characters);
   const cleanSetting = session.storySetting?.trim() || '';
@@ -1302,9 +1367,10 @@ function buildSystemPrompt(session: StorySession, settings: AiSettings, safeOver
       memoryBlock,
       relationBlock,
       session.customPrompt ? `Aturan dunia / gaya narasi: ${session.customPrompt}` : '',
-      `Pemain: "${playerName}" (${playerBio}). Giliran ke-${session.turns + 1}. Afeksi utama: ${session.affection}%.`,
-      'Tulis ringkas namun hidup: narration 1-2 kalimat; dialogues 1-2 baris pendek; statusCard ringkas; sertakan maksimal 1-2 memoryUpdates bila ada fakta/janji/rahasia/item BARU yang penting; update relationshipUpdates per tokoh bila interaksi bermakna; sertakan unlockedEnding HANYA jika cerita mencapai titik puncak/resolusi dramatis.',
-      'Balas HANYA JSON valid: {"narration":"<narasi>","dialogues":[{"speaker":"<Nama>","text":"<dialog>"}],"statusCard":{"characters":[{"emoji":"💜","name":"<Nama>","stage":"Tahap 1: Waspada","affection":15,"action":"<aksi>","outfit":"<pakaian>","schedule":"<jadwal>"}],"environment":["📍 <lokasi> · 🕒 <jam>","✨ <suasana>"]},"memoryUpdates":[{"category":"fact|promise|secret|item","text":"<1 kalimat ringkas fakta baru>"}],"relationshipUpdates":[{"name":"<Nama>","affectionDelta":0,"trustDelta":0,"tensionDelta":0,"stage":"<tahap hubungan>"}],"unlockedEnding":null,"suggestions":["<opsi A>","<opsi B>","<opsi C>"],"image":"<12-16 word English anime scene prompt>"}',
+      `Pemain (karakter user): "${playerName}" (${playerBio}). Giliran ke-${session.turns + 1}. Afeksi utama: ${session.affection}%.`,
+      `ATURAN POV WAJIB: "${playerName}" dikendalikan sepenuhnya oleh pengguna. DILARANG menulis dialog, ucapan, pikiran, atau keputusan milik "${playerName}" (atau "Kamu"/"Pemain") di dalam "dialogues" maupun "narration". Isi "dialogues" HANYA untuk NPC/karakter cerita yang berbicara ke pemain, lalu berhenti dan tunggu balasan pengguna.`,
+      'Tulis ringkas namun hidup: narration 1-2 kalimat; dialogues 1-2 baris pendek (khusus NPC); statusCard ringkas; sertakan maksimal 1-2 memoryUpdates bila ada fakta/janji/rahasia/item BARU yang penting; update relationshipUpdates per tokoh bila interaksi bermakna; sertakan unlockedEnding HANYA jika cerita mencapai titik puncak/resolusi dramatis.',
+      'Balas HANYA JSON valid: {"narration":"<narasi>","dialogues":[{"speaker":"<Nama NPC>","text":"<dialog>"}],"statusCard":{"characters":[{"emoji":"💜","name":"<Nama NPC>","stage":"Tahap 1: Waspada","affection":15,"action":"<aksi>","outfit":"<pakaian>","schedule":"<jadwal>"}],"environment":["📍 <lokasi> · 🕒 <jam>","✨ <suasana>"]},"memoryUpdates":[{"category":"fact|promise|secret|item","text":"<1 kalimat ringkas fakta baru>"}],"relationshipUpdates":[{"name":"<Nama>","affectionDelta":0,"trustDelta":0,"tensionDelta":0,"stage":"<tahap hubungan>"}],"unlockedEnding":null,"suggestions":["<opsi A>","<opsi B>","<opsi C>"],"image":"<12-16 word English anime scene prompt>"}',
       policy,
     ]
       .filter(Boolean)
@@ -1322,9 +1388,10 @@ function buildSystemPrompt(session: StorySession, settings: AiSettings, safeOver
     memoryBlock,
     relationBlock,
     session.customPrompt ? `World rules / narrative tone: ${session.customPrompt}` : '',
-    `Player: "${playerName}" (${playerBio}). Turn ${session.turns + 1}. Main affection: ${session.affection}%.`,
+    `Player (user character): "${playerName}" (${playerBio}). Turn ${session.turns + 1}. Main affection: ${session.affection}%.`,
+    `STRICT POV / NO-GODMODDING RULE: "${playerName}" is controlled exclusively by the user. NEVER write dialogue, spoken lines, thoughts, or decisions on behalf of "${playerName}" (or "You"/"Player") in "dialogues" or "narration". Put ONLY NPC story characters inside "dialogues", then pause and wait for the user's reply.`,
     'Keep output concise and vivid: include 0-2 "memoryUpdates" ONLY for genuinely new important facts/promises/secrets/items; adjust "relationshipUpdates" deltas (-15..+15) when interactions shift dynamics; set "unlockedEnding" object ONLY at a true dramatic climax/resolution (otherwise null).',
-    'Reply ONLY valid JSON: {"narration":"<1-2 sentences>","dialogues":[{"speaker":"<Name>","text":"<spoken dialogue>"}],"statusCard":{"characters":[{"emoji":"💜","name":"<Name>","stage":"Stage 1: Wary","affection":15,"action":"<action>","outfit":"<outfit>","schedule":"<schedule>"}],"environment":["📍 <location> · 🕒 <time>","✨ <mood>"]},"memoryUpdates":[{"category":"fact|promise|secret|item","text":"<concise new story fact>"}],"relationshipUpdates":[{"name":"<Character>","affectionDelta":0,"trustDelta":0,"tensionDelta":0,"stage":"<stage>"}],"unlockedEnding":null,"suggestions":["<option A>","<option B>","<option C>"],"image":"<12-16 word anime scene prompt>"}',
+    'Reply ONLY valid JSON: {"narration":"<1-2 sentences>","dialogues":[{"speaker":"<NPC Name>","text":"<spoken dialogue>"}],"statusCard":{"characters":[{"emoji":"💜","name":"<NPC Name>","stage":"Stage 1: Wary","affection":15,"action":"<action>","outfit":"<outfit>","schedule":"<schedule>"}],"environment":["📍 <location> · 🕒 <time>","✨ <mood>"]},"memoryUpdates":[{"category":"fact|promise|secret|item","text":"<concise new story fact>"}],"relationshipUpdates":[{"name":"<Character>","affectionDelta":0,"trustDelta":0,"tensionDelta":0,"stage":"<stage>"}],"unlockedEnding":null,"suggestions":["<option A>","<option B>","<option C>"],"image":"<12-16 word anime scene prompt>"}',
     policy,
   ]
     .filter(Boolean)
@@ -1536,7 +1603,8 @@ export async function generateStoryTurn(params: {
           : !parsed
             ? rawContent.trim()
             : '';
-    const dialogues = sanitizeDialogues(parsed?.dialogues);
+    const playerName = resolvePlayerName(settings);
+    const dialogues = sanitizeDialogues(parsed?.dialogues, playerName, session.characters);
     const statusCard = sanitizeStatusCard(parsed?.statusCard, session.title, session.affection);
 
     const legacyReply =

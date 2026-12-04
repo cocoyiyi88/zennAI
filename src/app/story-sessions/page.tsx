@@ -529,7 +529,7 @@ export default function StorySessionsPage() {
   };
 
   const handleCopyMessage = async (m: ChatMessage) => {
-    const { narration, dialogues } = parseLegacyMessage(m);
+    const { narration, dialogues } = parseLegacyMessage(m, playerDisplayName, activeSession?.characters);
     const body =
       m.role === 'user'
         ? m.text
@@ -1036,7 +1036,7 @@ export default function StorySessionsPage() {
                       );
                     }
 
-                    const { narration, dialogues } = parseLegacyMessage(m);
+                    const { narration, dialogues } = parseLegacyMessage(m, playerDisplayName, activeSession.characters);
                     const statusChars = m.statusCard?.characters || [];
                     const statusEnv = m.statusCard?.environment || [];
 

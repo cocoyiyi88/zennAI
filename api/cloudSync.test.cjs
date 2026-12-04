@@ -836,3 +836,109 @@ test('zero localStorage writes and 0006 sync for Memory Vault, Relationships/End
     cleanup();
   }
 });
+
+test('AI turn prompt forbids player godmodding and filters player dialogues on generation and display', async () => {
+  const { storyEngine, cleanup } = createHarness({
+    auth: { getSession: async () => ({ data: { session: null } }) },
+  });
+  const prevFetch = globalThis.fetch;
+  try {
+    const npcCharacters = [{ id: 'c1', name: 'Evelyn Vane', role: 'Hacker' }];
+    let sentSystemPrompt = '';
+
+    globalThis.fetch = async (url, init) => {
+      const target = String(url);
+      if (target === '/api/ai') {
+        const body = JSON.parse(init.body);
+        sentSystemPrompt = body.messages[0].content;
+        return new Response(
+          JSON.stringify({
+            model: 'mock-gemini',
+            content: JSON.stringify({
+              narration: 'Lampu biru neon berkedip di ruang server.',
+              dialogues: [
+                { speaker: 'Evelyn Vane', text: 'Data ini adalah kunci masa lalumu.' },
+                { speaker: 'Kanna', text: 'Kita akan menghadapinya bersama!' },
+                { speaker: 'Pemain', text: 'Ayo buka sekarang.' },
+              ],
+              statusCard: {
+                characters: [
+                  {
+                    emoji: '💜',
+                    name: 'Evelyn Vane',
+                    stage: 'Tahap 2: Ragu',
+                    affection: 35,
+                    action: 'Menatap tajam',
+                    outfit: 'Jaket kulit',
+                    schedule: 'Malam',
+                  },
+                ],
+                environment: ['📍 Hub Data'],
+              },
+              suggestions: ['Buka data sekarang'],
+            }),
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      throw new Error(`Unexpected fetch: ${target}`);
+    };
+
+    const settings = {
+      ...storyEngine.DEFAULT_AI_SETTINGS,
+      language: 'id',
+      imageGen: false,
+      personaName: 'Kanna',
+      chatProfiles: [{ id: 'p1', name: 'Kanna', bio: 'Detektif' }],
+      activeProfileId: 'p1',
+    };
+    const session = {
+      id: 's-godmod-test',
+      title: 'Neon Hub',
+      description: 'Malam di pusat data ilegal',
+      coverImage: '/cover.jpg',
+      characters: npcCharacters,
+      messages: [],
+      turns: 0,
+      affection: 20,
+      favorite: false,
+      updatedAt: Date.now(),
+    };
+
+    const turn = await storyEngine.generateStoryTurn({
+      session,
+      userInput: 'Mulai adegan pembuka yang hidup untuk cerita "Neon Hub" dalam Bahasa Indonesia.',
+      settings,
+    });
+
+    assert.match(sentSystemPrompt, /ATURAN POV WAJIB/i);
+    assert.match(sentSystemPrompt, /DILARANG menulis dialog/i);
+    assert.deepEqual(turn.dialogues, [
+      { speaker: 'Evelyn Vane', text: 'Data ini adalah kunci masa lalumu.' },
+    ]);
+    assert.equal(turn.reply.includes('Kanna:'), false);
+
+    // Legacy stored message containing a leaked player dialogue is also filtered on render
+    const legacyParsed = storyEngine.parseLegacyMessage(
+      {
+        id: 'm1',
+        role: 'assistant',
+        text: '',
+        narration: 'Lampu biru berkedip.',
+        dialogues: [
+          { speaker: 'Evelyn Vane', text: 'Jangan bergerak.' },
+          { speaker: 'Kanna (Pemain)', text: 'Aku siap!' },
+        ],
+        createdAt: 1,
+      },
+      'Kanna',
+      npcCharacters,
+    );
+    assert.deepEqual(legacyParsed.dialogues, [
+      { speaker: 'Evelyn Vane', text: 'Jangan bergerak.' },
+    ]);
+  } finally {
+    globalThis.fetch = prevFetch;
+    cleanup();
+  }
+});
