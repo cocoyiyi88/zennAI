@@ -108,8 +108,9 @@ function buildGeminiBody(finalMessages, model, safe = true) {
   }
 
   const generationConfig = {
-    temperature: 0.85,
-    maxOutputTokens: 900,
+    temperature: safe ? 0.88 : 0.98,
+    topP: 0.95,
+    maxOutputTokens: 1000,
     responseMimeType: "application/json",
   };
 
@@ -210,13 +211,15 @@ async function callGemini(apiKey, model, finalMessages, externalSignal, timeoutM
   }
 }
 
-async function callOpenRouter(apiKey, model, finalMessages, externalSignal, timeoutMs = 12000) {
-  const postOpenRouter = async (includeResponseFormat) => {
+async function callOpenRouter(apiKey, model, finalMessages, externalSignal, timeoutMs = 12000, safe = true) {
+  const postOpenRouter = async (includeResponseFormat, includePenalties = true) => {
     const payload = {
       model,
       messages: finalMessages,
-      temperature: 0.85,
-      max_tokens: 900,
+      temperature: safe ? 0.88 : 0.96,
+      top_p: 0.95,
+      max_tokens: 1000,
+      ...(includePenalties ? { presence_penalty: 0.35, frequency_penalty: 0.3 } : {}),
       ...(includeResponseFormat ? { response_format: { type: "json_object" } } : {}),
     };
     return fetchAbortable(
@@ -236,10 +239,14 @@ async function callOpenRouter(apiKey, model, finalMessages, externalSignal, time
     );
   };
 
-  let r = await postOpenRouter(true);
+  let includeFormat = true;
+  let includePenalties = true;
+  let r = await postOpenRouter(includeFormat, includePenalties);
   let text = await r.text();
-  if (r.status === 400 && /response_format|json_object/i.test(text)) {
-    r = await postOpenRouter(false);
+  if (r.status === 400 && /response_format|json_object|presence_penalty|frequency_penalty|top_p/i.test(text)) {
+    if (/response_format|json_object/i.test(text)) includeFormat = false;
+    if (/presence_penalty|frequency_penalty|top_p/i.test(text)) includePenalties = false;
+    r = await postOpenRouter(includeFormat, includePenalties);
     text = await r.text();
   }
   if (!r.ok) {
@@ -432,7 +439,7 @@ export default async function handler(req, res) {
       ...sanitizeTail(messages.slice(1)),
     ];
   } else {
-    const defaultSys = `Kamu penutur AI RPG interaktif bergaya visual novel. Lanjutkan narasi imersif orang kedua ("kamu"), 2-4 kalimat dengan dialog karakter jelas. Berikan 3 opsi aksi (A/B/C). Sertakan satu prompt gambar singkat (Inggris).
+    const defaultSys = `Kamu penutur AI RPG interaktif bergaya visual novel. NPC memiliki kehendak bebas, harga diri, kecurigaan, dan inisiatif sendiri—tidak pasif atau selalu menuruti pemain, dan aktif melempar pertanyaan tajam atau tantangan balik. Lanjutkan narasi imersif orang kedua ("kamu"), 2-4 kalimat dengan dialog karakter hidup. Berikan 3 opsi aksi (A/B/C). Sertakan satu prompt gambar singkat (Inggris).
 Kebijakan konten: ${policy}
 Balas HANYA JSON valid: {"reply":"<dialog & narasi>","suggestions":["<opsi A>","<opsi B>","<opsi C>"],"image":"<prompt gambar singkat>"}`;
     finalMessages = [
@@ -453,12 +460,12 @@ Balas HANYA JSON valid: {"reply":"<dialog & narasi>","suggestions":["<opsi A>","
     const hasExplicitOpenRouter = Boolean(requestedModel) && ALLOWED_OPENROUTER_MODELS.includes(requestedModel);
     if (hasExplicitOpenRouter && requestedModel !== "openrouter/free") {
       try {
-        const content = await callOpenRouter(openrouterKey, requestedModel, finalMessages, undefined, 12000);
+        const content = await callOpenRouter(openrouterKey, requestedModel, finalMessages, undefined, 12000, safeMode);
         return { content, model: requestedModel };
       } catch (primaryErr) {
         // Only fall back to default OpenRouter candidates if the chosen model fails
         try {
-          const fallbackContent = await callOpenRouter(openrouterKey, OPENROUTER_FALLBACKS[0], finalMessages, undefined, 9000);
+          const fallbackContent = await callOpenRouter(openrouterKey, OPENROUTER_FALLBACKS[0], finalMessages, undefined, 9000, safeMode);
           return { content: fallbackContent, model: OPENROUTER_FALLBACKS[0] };
         } catch {
           throw primaryErr;
@@ -471,7 +478,7 @@ Balas HANYA JSON valid: {"reply":"<dialog & narasi>","suggestions":["<opsi A>","
     try {
       const winner = await Promise.any(
         candidates.map((candidate) =>
-          callOpenRouter(openrouterKey, candidate, finalMessages, orController.signal, 9000).then((content) => ({
+          callOpenRouter(openrouterKey, candidate, finalMessages, orController.signal, 9000, safeMode).then((content) => ({
             content,
             model: candidate,
           })),

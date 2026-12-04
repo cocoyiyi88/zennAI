@@ -406,3 +406,59 @@ test('AI handler prioritizes requested OpenRouter uncensored model and retries w
     else delete process.env.OPENROUTER_API_KEY;
   }
 });
+
+test('AI handler retries OpenRouter cleanly when optional penalty/top_p params return 400', async () => {
+  const { default: handler } = await import('./ai.js');
+  const prevOpenRouterKey = process.env.OPENROUTER_API_KEY;
+  const prevFetch = globalThis.fetch;
+
+  process.env.OPENROUTER_API_KEY = 'or-sampling-fallback-key';
+  const attemptPayloads = [];
+
+  globalThis.fetch = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    attemptPayloads.push(body);
+    if (body.presence_penalty !== undefined || body.frequency_penalty !== undefined) {
+      return new Response(
+        JSON.stringify({ error: { message: 'Unsupported parameter: presence_penalty or frequency_penalty' } }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+    return new Response(
+      JSON.stringify({ choices: [{ message: { content: '{"narration":"banter reply"}' } }] }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    );
+  };
+
+  try {
+    const result = { headers: {}, code: 200, body: undefined, ended: false };
+    const res = {
+      setHeader(name, value) { result.headers[name] = value; return this; },
+      status(code) { result.code = code; return this; },
+      json(body) { result.body = body; return this; },
+      end() { result.ended = true; return this; },
+    };
+    await handler(
+      {
+        method: 'POST',
+        headers: { origin: 'https://app.example', host: 'app.example', 'x-real-ip': 'or-sampling-ip' },
+        body: {
+          safe: true,
+          model: 'gryphe/mythomax-l2-13b',
+          messages: [{ role: 'user', content: 'challenge me' }],
+        },
+      },
+      res,
+    );
+    assert.equal(result.code, 200);
+    assert.equal(result.body.content, '{"narration":"banter reply"}');
+    assert.equal(attemptPayloads.length, 2);
+    assert.equal(attemptPayloads[0].presence_penalty, 0.35);
+    assert.equal(attemptPayloads[1].presence_penalty, undefined);
+    assert.equal(Boolean(attemptPayloads[1].response_format), true);
+  } finally {
+    globalThis.fetch = prevFetch;
+    if (prevOpenRouterKey !== undefined) process.env.OPENROUTER_API_KEY = prevOpenRouterKey;
+    else delete process.env.OPENROUTER_API_KEY;
+  }
+});

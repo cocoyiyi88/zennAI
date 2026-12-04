@@ -1363,6 +1363,73 @@ function mergeTurnMemoryAndRelations(params: {
   };
 }
 
+function buildDynamicBehaviorBlock(session: StorySession, effectiveSafe: boolean, idMode: boolean): string {
+  const rels =
+    session.relationships && session.relationships.length > 0
+      ? normalizeRelationships(session.relationships)
+      : seedSessionRelationships(session.characters, session.affection);
+  const lead = rels[0];
+  const affection = lead?.affection ?? session.affection ?? 15;
+  const trust = lead?.trust ?? 25;
+  const tension = lead?.tension ?? 25;
+
+  if (idMode) {
+    let phaseRule = '';
+    if (affection >= 70 && trust >= 45) {
+      phaseRule =
+        'FASE INTENS & DOMINAN: Ketertarikan sudah sangat dalam. NPC berani mengambil inisiatif lebih dulu, mengekspresikan hasrat/emosi secara blak-blakan, dan tidak segan mendesak pemain.';
+    } else if (trust < 40 || tension >= 45 || affection < 30) {
+      phaseRule =
+        'FASE JUAL MAHAL & BERPENDIRIAN: Kepercayaan masih rendah atau ketegangan tinggi. NPC punya harga diri dan kecurigaan sendiri—TIDAK gampang luluh oleh rayuan murahan, berani menolak/membantah/menyindir, dan menuntut bukti atau syarat nyata sebelum mau terbuka.';
+    } else {
+      phaseRule =
+        'FASE TARIK-ULUR (PUSH-PULL): Ada ketertarikan sekaligus gesekan. Campur godaan berani, tantangan balik, atau batas personal yang harus diperjuangkan—jangan sekadar mengiyakan atau nurut ke pemain.';
+    }
+
+    const matureEdge = !effectiveSafe
+      ? 'KETEGASAN MODE 21+: Saat situasi memanas, ketegangan tinggi, atau pemain berbicara lugas/eksplisit, NPC membalas secara blak-blakan, sensual/vulgar sesuai wataknya—tanpa kalimat kaku atau penyensoran moral.'
+      : '';
+
+    return [
+      'DINAMIKA KEPRIBADIAN & TANYA-JAWAB WAJIB:',
+      '- Kehendak Sendiri: NPC BUKAN asisten penurut; punya ego, suasana hati, batasan, dan agenda pribadi (lihat Motivasi/Rahasia). NPC boleh tidak setuju, berbohong, mengalihkan topik, atau mengambil aksi lebih dulu.',
+      '- Tanya-Jawab Hidup: Jangan sekadar mengangguk atau memberi balasan buntu. Mayoritas giliran WAJIB memancing interaksi balik lewat pertanyaan tajam, bantahan, tantangan, syarat, atau aksi fisik yang menuntut respons pemain.',
+      '- Anti-Klise: DILARANG mengulang pola pasif seperti "Menarik... apa rencanamu selanjutnya?" atau memuji pemain tanpa alasan jelas.',
+      `- ${phaseRule}`,
+      matureEdge ? `- ${matureEdge}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+  }
+
+  let phaseRuleEn = '';
+  if (affection >= 70 && trust >= 45) {
+    phaseRuleEn =
+      'INTENSE & PROACTIVE PHASE: Deep chemistry unlocked. NPC takes bold initiative first, voices desire or confrontation openly, and presses forward rather than waiting passively.';
+  } else if (trust < 40 || tension >= 45 || affection < 30) {
+    phaseRuleEn =
+      'HARD-TO-GET & GUARDED PHASE: Low trust or high tension. NPC has pride, boundaries, and skepticism—DOES NOT melt at cheap flattery, pushes back, teases sharply, or sets conditions before letting the player close.';
+  } else {
+    phaseRuleEn =
+      'PUSH-PULL TENSION PHASE: Sparks mixed with friction. Balance bold teasing, sharp counter-questions, and selective vulnerability—never blindly comply with the player.';
+  }
+
+  const matureEdgeEn = !effectiveSafe
+    ? '21+ BOLDNESS RULE: When tension runs high or the user escalates explicitly, NPC matches and drives raw, sensual, blunt/vulgar banter naturally in-character without sanitizing or preaching.'
+    : '';
+
+  return [
+    'CHARACTER AGENCY & TWO-WAY BANTER RULES:',
+    '- Free Will: NPCs are NOT obedient assistants; they hold pride, shifting moods, personal limits, and hidden agendas. They may refuse, argue, challenge lies, or act first.',
+    '- Active Back-and-Forth: Avoid flat agreement or dead-end replies. Most turns SHOULD end with a pointed question, challenge, condition, tease, or decisive action that forces the player to respond.',
+    '- Anti-Cliché: NEVER recycle passive filler like "Interesting... what is your plan next?".',
+    `- ${phaseRuleEn}`,
+    matureEdgeEn ? `- ${matureEdgeEn}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
 function buildSystemPrompt(session: StorySession, settings: AiSettings, safeOverride?: boolean): string {
   const effectiveLang = resolveLanguage(settings.language);
   const effectiveSafe = safeOverride ?? isSessionSafeMode(session, settings);
@@ -1378,6 +1445,7 @@ function buildSystemPrompt(session: StorySession, settings: AiSettings, safeOver
   const idMode = effectiveLang === 'id';
   const memoryBlock = buildMemoryPromptBlock(session, idMode);
   const relationBlock = buildRelationshipPromptBlock(session, idMode);
+  const behaviorBlock = buildDynamicBehaviorBlock(session, effectiveSafe, idMode);
 
   const langMap: Record<string, string> = {
     en: 'English',
@@ -1410,10 +1478,11 @@ function buildSystemPrompt(session: StorySession, settings: AiSettings, safeOver
         : '',
       memoryBlock,
       relationBlock,
+      behaviorBlock,
       session.customPrompt ? `Aturan dunia / gaya narasi: ${session.customPrompt}` : '',
       `Pemain (karakter user): "${playerName}" (${playerBio}). Giliran ke-${session.turns + 1}. Afeksi utama: ${session.affection}%.`,
       `ATURAN POV WAJIB: "${playerName}" dikendalikan sepenuhnya oleh pengguna. DILARANG menulis dialog, ucapan, pikiran, atau keputusan milik "${playerName}" (atau "Kamu"/"Pemain") di dalam "dialogues" maupun "narration". Isi "dialogues" HANYA untuk NPC/karakter cerita yang berbicara ke pemain, lalu berhenti dan tunggu balasan pengguna.`,
-      'Tulis ringkas namun hidup: narration 1-2 kalimat; dialogues 1-2 baris pendek (khusus NPC); statusCard ringkas; sertakan maksimal 1-2 memoryUpdates bila ada fakta/janji/rahasia/item BARU yang penting; update relationshipUpdates per tokoh bila interaksi bermakna; sertakan unlockedEnding HANYA jika cerita mencapai titik puncak/resolusi dramatis.',
+      'Tulis tajam, berkarakter, dan hidup: narration 1-2 kalimat padat atmosfer; dialogues 1-3 baris ekspresif (khusus NPC, sertakan respons/pertanyaan balik bila cocok); statusCard ringkas; sertakan maksimal 1-2 memoryUpdates bila ada fakta/janji/rahasia/item BARU yang penting; update relationshipUpdates per tokoh (bisa negatif jika pemain menyinggung/memaksa!) bila interaksi bermakna; sertakan unlockedEnding HANYA jika cerita mencapai titik puncak/resolusi dramatis.',
       'Balas HANYA JSON valid: {"narration":"<narasi>","dialogues":[{"speaker":"<Nama NPC>","text":"<dialog>"}],"statusCard":{"characters":[{"emoji":"💜","name":"<Nama NPC>","stage":"Tahap 1: Waspada","affection":15,"action":"<aksi>","outfit":"<pakaian>","schedule":"<jadwal>"}],"environment":["📍 <lokasi> · 🕒 <jam>","✨ <suasana>"]},"memoryUpdates":[{"category":"fact|promise|secret|item","text":"<1 kalimat ringkas fakta baru>"}],"relationshipUpdates":[{"name":"<Nama>","affectionDelta":0,"trustDelta":0,"tensionDelta":0,"stage":"<tahap hubungan>"}],"unlockedEnding":null,"suggestions":["<opsi A>","<opsi B>","<opsi C>"],"image":"<12-16 word English anime scene prompt>"}',
       policy,
     ]
@@ -1431,10 +1500,11 @@ function buildSystemPrompt(session: StorySession, settings: AiSettings, safeOver
       : '',
     memoryBlock,
     relationBlock,
+    behaviorBlock,
     session.customPrompt ? `World rules / narrative tone: ${session.customPrompt}` : '',
     `Player (user character): "${playerName}" (${playerBio}). Turn ${session.turns + 1}. Main affection: ${session.affection}%.`,
     `STRICT POV / NO-GODMODDING RULE: "${playerName}" is controlled exclusively by the user. NEVER write dialogue, spoken lines, thoughts, or decisions on behalf of "${playerName}" (or "You"/"Player") in "dialogues" or "narration". Put ONLY NPC story characters inside "dialogues", then pause and wait for the user's reply.`,
-    'Keep output concise and vivid: include 0-2 "memoryUpdates" ONLY for genuinely new important facts/promises/secrets/items; adjust "relationshipUpdates" deltas (-15..+15) when interactions shift dynamics; set "unlockedEnding" object ONLY at a true dramatic climax/resolution (otherwise null).',
+    'Keep output reactive and punchy: 1-2 vivid narration sentences, 1-3 expressive NPC dialogue lines (with natural banter/questions back to the player); include 0-2 "memoryUpdates" ONLY for genuinely new important facts/promises/secrets/items; adjust "relationshipUpdates" deltas (-15..+15, including negative drops if the player pushes too hard or crosses boundaries); set "unlockedEnding" object ONLY at a true dramatic climax/resolution (otherwise null).',
     'Reply ONLY valid JSON: {"narration":"<1-2 sentences>","dialogues":[{"speaker":"<NPC Name>","text":"<spoken dialogue>"}],"statusCard":{"characters":[{"emoji":"💜","name":"<NPC Name>","stage":"Stage 1: Wary","affection":15,"action":"<action>","outfit":"<outfit>","schedule":"<schedule>"}],"environment":["📍 <location> · 🕒 <time>","✨ <mood>"]},"memoryUpdates":[{"category":"fact|promise|secret|item","text":"<concise new story fact>"}],"relationshipUpdates":[{"name":"<Character>","affectionDelta":0,"trustDelta":0,"tensionDelta":0,"stage":"<stage>"}],"unlockedEnding":null,"suggestions":["<option A>","<option B>","<option C>"],"image":"<12-16 word anime scene prompt>"}',
     policy,
   ]
@@ -1559,8 +1629,8 @@ export async function generateStoryTurn(params: {
   const effectiveLang = resolveLanguage(settings.language);
   const matureMirrorCue = !effectiveSafe
     ? effectiveLang === 'id'
-      ? ' [MODE 21+: selaraskan gaya bicara & narasi secara lugas/vulgar mengikuti intensitas dan gaya jawaban pengguna apa adanya, tanpa memperhalus atau menceramahi.]'
-      : ' [21+ MODE: match the exact intensity, raw bluntness, profanity, or explicit/vulgar tone of the user reply without softening or lecturing.]'
+      ? ' [MODE 21+: karakter tetap berinisiatif, tidak pasif, dan menyelaraskan intensitas/kevulgaran secara lugas mengikuti gaya jawaban pengguna tanpa memperhalus atau menceramahi.]'
+      : ' [21+ MODE: keep NPC initiative sharp and match the intensity, bluntness, or explicit/vulgar tone of the user reply without softening or lecturing.]'
     : '';
   const langReminder =
     effectiveLang === 'id'
@@ -1569,9 +1639,9 @@ export async function generateStoryTurn(params: {
         ? `${userInput}\n\n[Reply strictly 100% in ${getLanguageLabel(effectiveLang)} for narration, dialogues, statusCard, and suggestions. Only "image" in English.]${matureMirrorCue}`
         : `${userInput}${matureMirrorCue ? `\n\n${matureMirrorCue.trim()}` : ''}`;
 
-  const history = session.messages.slice(-6).map((m) => ({
+  const history = session.messages.slice(-8).map((m) => ({
     role: m.role,
-    content: m.text.slice(0, 450),
+    content: m.text.slice(0, 600),
   }));
   const messages = [
     { role: 'system', content: sysPrompt },
@@ -1610,8 +1680,10 @@ export async function generateStoryTurn(params: {
         body: JSON.stringify({
           model: settings.model || 'gemini-3.1-flash-lite',
           messages,
-          temperature: 0.85,
-          max_tokens: 900,
+          temperature: effectiveSafe ? 0.88 : 0.96,
+          presence_penalty: 0.35,
+          frequency_penalty: 0.3,
+          max_tokens: 1000,
         }),
       });
       if (!res.ok) {
