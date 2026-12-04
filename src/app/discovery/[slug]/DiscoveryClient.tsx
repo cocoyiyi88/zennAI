@@ -214,7 +214,7 @@ export default function DiscoveryClient({ slug, initialGenre = 'All' }: { slug: 
   if (isNewTab || isGenresTab || isTagsTab) {
     const basePool = filterStoriesByPreference(allStories, storyPreference);
     const filtered = basePool.filter((story) => {
-      if (isGenresTab) return matchesTerm(story, genre);
+      if (isGenresTab) return story.genre ? genre === 'All' || story.genre === genre : matchesTerm(story, genre);
       if (isTagsTab) return matchesTerm(story, selectedTag);
       return true;
     });

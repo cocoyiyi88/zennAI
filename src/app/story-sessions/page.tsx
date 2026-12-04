@@ -35,6 +35,7 @@ import {
 import { getSpeechRecognitionLocale, resolveLanguage, ui, useAppLanguage } from '../lib/i18n';
 import { isAppHydrated, useIsClient } from '../lib/clientHydration';
 import { localizeStoryAsset } from '../components/storyAssetMap';
+import { findOriginalStory, getOriginalStoryCharacters } from '../lib/originalStories';
 import {
   AUTH_EVENT,
   hasVerifiedAdultAccess,
@@ -307,22 +308,40 @@ export default function StorySessionsPage() {
         if (found) {
           setActiveId(found.id);
         } else {
+          const original = findOriginalStory(titleParam);
+          const characters = original ? getOriginalStoryCharacters(original) : undefined;
+          const now = Date.now();
           const fresh: StorySession = {
             id: targetId,
             title: titleParam,
-            description: descParam,
-            coverImage: imageParam,
+            description: original?.description ?? descParam,
+            coverImage: original?.image ?? imageParam,
             ...(styleParam ? { artStyle: styleParam } : {}),
             ownerId: loadCachedUser()?.id,
-            messages: [],
-            turns: 0,
+            ...(original && {
+              storySetting: original.setting,
+              characters,
+              relationships: seedSessionRelationships(characters),
+              contentMode: 'safe',
+              customPrompt: `Lanjutkan dari premis dan adegan pembuka ini. Berikan ruang bagi pemain untuk menentukan sendiri tindakan dan dialognya. Adegan pembuka: ${original.opening}`,
+            }),
+            messages: original ? [{
+              id: `a-${now}`,
+              role: 'assistant',
+              text: original.opening,
+              narration: original.opening,
+              createdAt: now,
+            }] : [],
+            turns: original ? 1 : 0,
             affection: 15,
             favorite: false,
-            updatedAt: Date.now(),
+            updatedAt: now,
           };
           upsertSession(fresh);
           setActiveId(fresh.id);
-          void runTurn(fresh, getOpeningPrompt(titleParam, loadedSettings.language), false, loadedSettings);
+          if (!original) {
+            void runTurn(fresh, getOpeningPrompt(titleParam, loadedSettings.language), false, loadedSettings);
+          }
         }
         window.history.replaceState({}, '', '/story-sessions/');
       } else if (existing.length > 0) {

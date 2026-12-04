@@ -628,13 +628,15 @@ export default function SiteShell({ children }: { children: ReactNode }) {
                   <div className="story-preview-panel">
                     <h3>{ui(lang, 'sampleConversation')}</h3>
                     <div className="story-sample-bubble">
-                      {ui(lang, 'sampleIntroPrefix')} <strong>{previewStory.title}</strong> {ui(lang, 'sampleIntroSuffix')}
+                      {previewStory.opening || (
+                        <>{ui(lang, 'sampleIntroPrefix')} <strong>{previewStory.title}</strong> {ui(lang, 'sampleIntroSuffix')}</>
+                      )}
                     </div>
-                    <div className="story-sample-choices">
+                    {!previewStory.opening && <div className="story-sample-choices">
                       <Link href={chatHref} onClick={() => setPreviewEntry(null)}>{ui(lang, 'sampleChoiceA')}</Link>
                       <Link href={chatHref} onClick={() => setPreviewEntry(null)}>{ui(lang, 'sampleChoiceB')}</Link>
                       <Link href={chatHref} onClick={() => setPreviewEntry(null)}>{ui(lang, 'sampleChoiceC')}</Link>
-                    </div>
+                    </div>}
                   </div>
                 )}
               </div>

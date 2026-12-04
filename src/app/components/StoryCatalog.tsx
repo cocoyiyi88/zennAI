@@ -5,6 +5,7 @@ import { featuredRankingImage, homeCoverImages, homeHeroImages, rankingCoverImag
 import type { StoryPreference } from '../lib/storyEngine';
 import { isIndonesian, localizeShelfTitle, localizeStoryDescription, useAppLanguage } from '../lib/i18n';
 import type { CatalogCharacter, DynamicCatalogRow } from '../lib/catalogSync';
+import { originalStories } from '../lib/originalStories';
 
 import badBoyCard1 from '../assets/bad-boy-1.png';
 import badBoyCard2 from '../assets/bad-boy-2.png';
@@ -23,6 +24,8 @@ export type Story = {
   tags?: string[];
   capturedCard?: boolean;
   characters?: CatalogCharacter[];
+  genre?: string;
+  opening?: string;
   artStyle?: import('../lib/storyEngine').ArtStyleId;
 };
 
@@ -461,6 +464,7 @@ const feelTheSameStories: Story[] = [
 ].map(([title, description, image, stats, comments]) => ({ title, description, image, stats, comments }));
 
 export const homeShelvesTop: HomeShelf[] = [
+  { id: 'zennai-originals', title: 'ZennAI Originals', variant: 'stories', href: '/search/?q=ZennAI%20Originals', audience: 'all', stories: originalStories },
   { id: 'arrivals', title: 'The New Arrivals', variant: 'stories', href: '/discovery/AgFh8Vi2AGBNCw', audience: 'all', stories: arrivalsStories },
   { id: 'new-and-hot', title: 'NEW & HOT', variant: 'stories', href: '/discovery/AgD2Y4wXAQr7Cw', audience: 'all', stories: hotStories },
 ];
@@ -652,7 +656,7 @@ function orderByIds(ids: string[], pool: HomeShelf[], pref: StoryPreference): Ho
 export function getFilteredHomeShelves(pref: StoryPreference): { top: HomeShelf[]; body: HomeShelf[] } {
   if (pref === 0) {
     const allowed = ALL_HOME_SHELVES.filter((s) => s.audience === 'female' || s.audience === 'all');
-    const topIds = ['arrivals', 'training-survival'];
+    const topIds = ['zennai-originals', 'arrivals', 'training-survival'];
     const bodyIds = [
       'limited-promo',
       'harsh-soft',
@@ -670,7 +674,7 @@ export function getFilteredHomeShelves(pref: StoryPreference): { top: HomeShelf[
   }
   if (pref === 1) {
     const allowed = ALL_HOME_SHELVES.filter((s) => s.audience === 'male' || s.audience === 'all');
-    const topIds = ['new-and-hot', 'editor-spotlight'];
+    const topIds = ['zennai-originals', 'new-and-hot', 'editor-spotlight'];
     const bodyIds = [
       'dangerous',
       'too-many-choices',

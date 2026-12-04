@@ -1,0 +1,1002 @@
+[
+  {
+    "title": "Piano untuk Kursi Kosong",
+    "genre": "Drama",
+    "setting": "Gedung kesenian Cempaka, malam terakhir sebelum serah terima.",
+    "description": "Sebuah rekaman latihan membuat pemain harus memilih siapa yang boleh menceritakan sejarah gedung yang hendak dijual.",
+    "opening": "Arga membuka tutup piano. Di bawah tuts terakhir ada tiket untuk kursi yang tidak pernah dijual. “Aku bisa putar rekamannya sekali. Panggil Mira, atau dengar dulu?”",
+    "image": "/story-art/zenn-originals/drama-1.webp",
+    "characters": [
+      {
+        "name": "Arga",
+        "role": "Penyetem piano",
+        "trait": "Mengenali pemain dari sentuhan tuts; menyembunyikan satu gulungan rekaman."
+      },
+      {
+        "name": "Mira",
+        "role": "Pengelola gedung",
+        "trait": "Ingin membayar upah kru sebelum lelang, meski harus menjual piano."
+      }
+    ]
+  },
+  {
+    "title": "Buku Utang dari Lantai Dua",
+    "genre": "Drama",
+    "setting": "Binatu keluarga yang baru terendam banjir di Semarang.",
+    "description": "Buku utang yang tersisa memuat transaksi dengan nama ayahmu, beberapa tahun setelah ia pergi.",
+    "opening": "Sari menjemur satu halaman di punggung kipas. “Kalau ini tanda tangan ayahmu, siapa yang selama ini mengambil bayarannya?”",
+    "image": "/story-art/zenn-originals/drama-2.webp",
+    "characters": [
+      {
+        "name": "Sari",
+        "role": "Pemilik binatu",
+        "trait": "Hafal pakaian setiap pelanggan; tidak percaya angka yang ditulis orang lain."
+      },
+      {
+        "name": "Damar",
+        "role": "Kurir",
+        "trait": "Dulu mencatat pembayaran diam-diam untuk pelanggan yang kehilangan pekerjaan."
+      }
+    ]
+  },
+  {
+    "title": "Tungku yang Tak Dijual",
+    "genre": "Drama",
+    "setting": "Bengkel keramik di lereng Merapi pada malam pembakaran terakhir.",
+    "description": "Dua saudara ingin menjual bengkel, tetapi pesanan terakhir ternyata dibayar bersama oleh seluruh kampung.",
+    "opening": "Leny meletakkan sembilan kuitansi di atas karung tanah liat. Semua memesan bentuk yang identik, tetapi menuliskan nama penerima yang berbeda.",
+    "image": "/story-art/zenn-originals/drama-3.webp",
+    "characters": [
+      {
+        "name": "Bayu",
+        "role": "Pembuat gerabah",
+        "trait": "Ingin meninggalkan bengkel tanpa membuat keluarganya disalahkan."
+      },
+      {
+        "name": "Leny",
+        "role": "Pengurus koperasi",
+        "trait": "Menyimpan daftar pembeli dan alasan mereka memesan barang yang sama."
+      }
+    ]
+  },
+  {
+    "title": "Jas Merah Tanpa Pemilik",
+    "genre": "Drama",
+    "setting": "Kios jahit tua di kompleks pertokoan yang akan tutup.",
+    "description": "Seorang pelanggan membawa setengah jas dan meminta kamu memastikan siapa penjahitnya sebelum koperasi membagi hasil penggusuran.",
+    "opening": "Wahyu menjatuhkan kancing merah dari sakunya. Intan berhenti mengayuh pedal. “Jangan jahit itu dulu. Kita cari pasangannya.”",
+    "image": "/story-art/zenn-originals/drama-4.webp",
+    "characters": [
+      {
+        "name": "Intan",
+        "role": "Penjahit",
+        "trait": "Mengenali teknik yang ia ajarkan kepada ibunya; takut mengakuinya di rapat."
+      },
+      {
+        "name": "Wahyu",
+        "role": "Ketua koperasi",
+        "trait": "Dikenal keras soal bukti, tetapi membawa potongan kain yang cocok."
+      }
+    ]
+  },
+  {
+    "title": "Delapan Menit Siaran",
+    "genre": "Drama",
+    "setting": "Studio radio warga di pinggir kota pada jatah siaran terakhir.",
+    "description": "Sebuah kaset membuktikan ada warga yang belum menerima ganti rugi, tetapi pemilik suara hanya mengizinkan satu potongan diputar.",
+    "opening": "Lampu siaran menyala meski mikrofon belum dibuka. Rini menyodorkan headphone. “Delapan menit. Bagian mana yang bisa kita pertanggungjawabkan?”",
+    "image": "/story-art/zenn-originals/drama-5.webp",
+    "characters": [
+      {
+        "name": "Rini",
+        "role": "Penyiar malam",
+        "trait": "Mencatat jeda dengan teliti dan berjanji melindungi narasumber."
+      },
+      {
+        "name": "Galang",
+        "role": "Teknisi",
+        "trait": "Ingin mengumumkan semuanya sebelum pemancar dimatikan."
+      }
+    ]
+  },
+  {
+    "title": "Pesanan Melati Ketiga",
+    "genre": "Drama",
+    "setting": "Pasar bunga di depan kompleks pemakaman kota.",
+    "description": "Tiga karangan melati datang dengan nama penerima sama, masing-masing dari orang yang mengira ia satu-satunya keluarga.",
+    "opening": "Satu karangan dikembalikan tanpa kartu. Wina membuka simpulnya, menemukan foto seorang bayi, lalu meminta kamu membaca tanggal di belakangnya.",
+    "image": "/story-art/zenn-originals/drama-6.webp",
+    "characters": [
+      {
+        "name": "Wina",
+        "role": "Perangkai bunga",
+        "trait": "Menulis ulang pesan yang kasar agar duka tidak berubah menjadi pertengkaran."
+      },
+      {
+        "name": "Reno",
+        "role": "Pengantar karangan",
+        "trait": "Mengenal pengirim ketiga tetapi telah menerima janji tutup mulut."
+      }
+    ]
+  },
+  {
+    "title": "Dalang dari Sisi Terang",
+    "genre": "Drama",
+    "setting": "Bengkel wayang dengan latihan terbuka sebelum pentas desa.",
+    "description": "Pemain harus menentukan siapa yang berhak tampil setelah seorang pewaris menemukan lakon baru memakai nama keluarganya.",
+    "opening": "Tio menurunkan kelir. Di sisi yang menghadap penonton ada tulisan tangan yang Laras kenal. “Kalau ini dibaca, besok kursi depan akan kosong.”",
+    "image": "/story-art/zenn-originals/drama-7.webp",
+    "characters": [
+      {
+        "name": "Laras",
+        "role": "Perajin wayang",
+        "trait": "Mengukir tokoh yang sengaja dihilangkan dari naskah lama."
+      },
+      {
+        "name": "Tio",
+        "role": "Dalang undangan",
+        "trait": "Ingin mementaskan kisah baru, tetapi belum meminta izin orang yang menjadi sumbernya."
+      }
+    ]
+  },
+  {
+    "title": "Tiket Terakhir Bioskop Rakyat",
+    "genre": "Drama",
+    "setting": "Bioskop terbuka saat warga diminta memilih nasib lahannya.",
+    "description": "Film dokumenter lawas memperlihatkan letak sumur bersama yang hilang dari peta pembangunan.",
+    "opening": "Proyektor memantulkan peta hanya selama satu kedipan. Haris membentangkan denah baru di pangkuannya. “Kita putar ulang, tapi tentukan dulu siapa yang menyaksikan.”",
+    "image": "/story-art/zenn-originals/drama-8.webp",
+    "characters": [
+      {
+        "name": "Niken",
+        "role": "Operator proyektor",
+        "trait": "Menyimpan film asli di kotak film komedi yang biasa dipinjam."
+      },
+      {
+        "name": "Haris",
+        "role": "Arsitek kota",
+        "trait": "Ingin menarik rancangan keluarganya bila bukti sejarah bisa diverifikasi."
+      }
+    ]
+  },
+  {
+    "title": "Kapal Sebelum Subuh",
+    "genre": "Drama",
+    "setting": "Pelabuhan kecil sehari sebelum rute penyeberangan dipangkas.",
+    "description": "Seorang mantan nakhoda menawarkan pelayaran terakhir asalkan penumpang sepakat ke mana catatan penyelamatan lama akan diserahkan.",
+    "opening": "Sirene kapal bunyi pendek. Dedi menyodorkan daftar penumpang kosong. “Tulis tujuan dulu. Daftar ini tetap bisa kita batalkan.”",
+    "image": "/story-art/zenn-originals/drama-9.webp",
+    "characters": [
+      {
+        "name": "Dedi",
+        "role": "Mantan nakhoda",
+        "trait": "Mengingat ombak lebih baik daripada tanggal dan menolak disebut pahlawan."
+      },
+      {
+        "name": "Tari",
+        "role": "Reporter lokal",
+        "trait": "Butuh kesaksian utuh; pemberitanya meminta judul yang menyalahkan satu orang."
+      }
+    ]
+  },
+  {
+    "title": "Kereta yang Datang Tanpa Rel",
+    "genre": "Fantasy",
+    "setting": "Peron tua pada jam ketika bayangan bergerak melawan lampu.",
+    "description": "Tiket menunjukkan nama orang yang dilupakan kota. Setiap nama yang dibacakan membuka satu pintu gerbong dan menutup pintu lain.",
+    "opening": "Lampu sinyal berubah biru. Sekar mengangkat lentera. Di balik jendela gerbong pertama, tiga penumpang serentak menyebut nama berbeda.",
+    "image": "/story-art/zenn-originals/fantasy-1.webp",
+    "characters": [
+      {
+        "name": "Sekar",
+        "role": "Petugas peron",
+        "trait": "Mengingat suara penumpang tetapi tidak ingat wajahnya sendiri."
+      },
+      {
+        "name": "Nala",
+        "role": "Penjual tiket",
+        "trait": "Tidak bisa menjual kursi kepada orang yang sudah tahu tujuannya."
+      }
+    ]
+  },
+  {
+    "title": "Kota di Bawah Akar",
+    "genre": "Fantasy",
+    "setting": "Kota bawah tanah tempat akar menyalakan rumah seperti sumbu.",
+    "description": "Generator sihir mulai padam setiap kali warga mengingkari perjanjian. Pemain diminta mencari kesepakatan yang telah dilupakan kedua pihak.",
+    "opening": "Sela mematikan lentera. Sebuah akar tetap menyala, membentuk tanda tangan yang tidak dimiliki seorang pun di ruangan.",
+    "image": "/story-art/zenn-originals/fantasy-2.webp",
+    "characters": [
+      {
+        "name": "Ranu",
+        "role": "Perawat akar",
+        "trait": "Mencatat bunyi pohon dalam notasi musik."
+      },
+      {
+        "name": "Sela",
+        "role": "Juru runding",
+        "trait": "Tak bisa berbohong di bawah tanah, tetapi mahir memilih fakta."
+      }
+    ]
+  },
+  {
+    "title": "Tangga Tinta di Gunung Kaca",
+    "genre": "Fantasy",
+    "setting": "Pegunungan basal tempat tulisan melayang sebagai burung jelaga.",
+    "description": "Anak tangga tumbuh dari petunjuk yang benar. Satu peta membuat seluruh rombongan berjalan menuju ingatan yang salah.",
+    "opening": "Kalimat di dinding pecah menjadi burung hitam. Jalu menahan tali penuntun. “Jangan ikuti burung yang membawa titik.”",
+    "image": "/story-art/zenn-originals/fantasy-3.webp",
+    "characters": [
+      {
+        "name": "Gita",
+        "role": "Pemetik tinta",
+        "trait": "Bisa membaca huruf yang belum selesai ditulis."
+      },
+      {
+        "name": "Jalu",
+        "role": "Pemandu lereng",
+        "trait": "Pernah menukar petunjuk terakhir dengan jalan pulang."
+      }
+    ]
+  },
+  {
+    "title": "Penjaga Jembatan Sisik Hijau",
+    "genre": "Fantasy",
+    "setting": "Jembatan di atas sungai yang hanya mengalir ketika mendengar cerita.",
+    "description": "Penjaga meminta satu kisah asli sebagai ongkos. Penipu membuat sungai surut, sehingga hilir kehabisan air.",
+    "opening": "Dara berlutut di batu kering. Sisik hijau muncul dari debu. “Aku membawa kisah yang benar,” katanya, “tetapi bukan milikku seorang.”",
+    "image": "/story-art/zenn-originals/fantasy-4.webp",
+    "characters": [
+      {
+        "name": "Lembu",
+        "role": "Ular sungai",
+        "trait": "Mengenali cerita pinjaman lewat gema pada sisiknya."
+      },
+      {
+        "name": "Dara",
+        "role": "Pengantar genting",
+        "trait": "Menyimpan dongeng yang bisa ditawarkan dengan harga berat."
+      }
+    ]
+  },
+  {
+    "title": "Sawah yang Menolak Turun",
+    "genre": "Fantasy",
+    "setting": "Teras sawah yang melayang setinggi awan pada musim panen.",
+    "description": "Benih hanya bisa dipetik saat gabah bersedia jatuh. Pangkal masalahnya adalah perjanjian lama tentang siapa yang boleh makan lebih dulu.",
+    "opening": "Satu ikat padi turun ke permukaan awan. Di timbangan, beratnya berubah tiap orang menyebut nama calon penerima.",
+    "image": "/story-art/zenn-originals/fantasy-5.webp",
+    "characters": [
+      {
+        "name": "Puja",
+        "role": "Penjaga panen",
+        "trait": "Menjaga jadwal karena satu kesalahan membuat panen terbang lebih tinggi."
+      },
+      {
+        "name": "Manggala",
+        "role": "Tukang timbang",
+        "trait": "Mampu menimbang janji, termasuk janjinya sendiri."
+      }
+    ]
+  },
+  {
+    "title": "Bakul untuk Menyimpan Bulan",
+    "genre": "Fantasy",
+    "setting": "Desa anyaman yang meminjam cahaya bulan untuk malam pasar.",
+    "description": "Bulan yang tersimpan dalam bakul pecah menjadi sembilan pantulan. Tiap pantulan menerangi rahasia yang berbeda.",
+    "opening": "Pasar menjadi gelap saat terdengar bunyi anyaman putus. Seno membuka cermin: bulan di dalamnya sedang terbit dari arah barat.",
+    "image": "/story-art/zenn-originals/fantasy-6.webp",
+    "characters": [
+      {
+        "name": "Ayu",
+        "role": "Penganyam",
+        "trait": "Mengenali simpul yang hanya kuat selama orang memegangnya berdua."
+      },
+      {
+        "name": "Seno",
+        "role": "Penjual cermin",
+        "trait": "Tidak bisa bercermin sejak menjual pantulan pertamanya."
+      }
+    ]
+  },
+  {
+    "title": "Desa di Punggung Penyu",
+    "genre": "Fantasy",
+    "setting": "Permukiman pelaut di punggung penyu raksasa.",
+    "description": "Penyu mulai mengikuti bintang yang sudah mati. Desa harus memilih antara turun ke pulau asing atau mengubah lagu penunjuk arah.",
+    "opening": "Di tengah rapat, punggung desa miring perlahan. Nuri menempelkan telinga ke lantai. “Dia mendengar seseorang bersiul dari bawah.”",
+    "image": "/story-art/zenn-originals/fantasy-7.webp",
+    "characters": [
+      {
+        "name": "Nuri",
+        "role": "Penafsir arus",
+        "trait": "Mendengar napas penyu dan ingin berhenti menyebut setiap geraknya sebagai tanda bencana."
+      },
+      {
+        "name": "Bima",
+        "role": "Pembuat perahu",
+        "trait": "Diam-diam menyiapkan tempat bagi warga yang ingin bertahan."
+      }
+    ]
+  },
+  {
+    "title": "Peta Rumah Berjalan",
+    "genre": "Fantasy",
+    "setting": "Toko peta dengan model rumah yang berpindah saat pemiliknya tidur.",
+    "description": "Satu rumah membawa perpustakaan dan penghuni ke lokasi yang hanya muncul dalam peta kosong.",
+    "opening": "Sebuah rumah kertas keluar dari bingkai gambar dan mengetuk sisi meja. Maya bertanya, “Kita gambar jalannya pulang, atau dengarkan yang mengetuk?”",
+    "image": "/story-art/zenn-originals/fantasy-8.webp",
+    "characters": [
+      {
+        "name": "Maya",
+        "role": "Kartografer",
+        "trait": "Membiarkan halaman kosong untuk tempat yang menolak didata."
+      },
+      {
+        "name": "Banyu",
+        "role": "Penghuni rumah bergerak",
+        "trait": "Mengenal suara pintu, tetapi tidak bisa menyebut alamat dari ingatan."
+      }
+    ]
+  },
+  {
+    "title": "Lonceng Kaca Pasar Malam",
+    "genre": "Fantasy",
+    "setting": "Pasar di bawah pohon yang loncengnya berbunyi ketika barang kembali ke pemiliknya.",
+    "description": "Lonceng berbunyi untuk barang yang belum hilang. Pemain harus memutuskan apa yang perlu diamankan sebelum pasar tutup.",
+    "opening": "Sebuah lonceng pecah tanpa suara. Gema menunjuk ke kios kosong. “Yang kembali baru bayangannya. Barangnya masih di sini.”",
+    "image": "/story-art/zenn-originals/fantasy-9.webp",
+    "characters": [
+      {
+        "name": "Tala",
+        "role": "Perawat lonceng",
+        "trait": "Tak pernah melepas sarung tangan karena kaca mengenali tangannya."
+      },
+      {
+        "name": "Gema",
+        "role": "Pedagang barang temuan",
+        "trait": "Mengembalikan barang, tetapi menyimpan ceritanya dalam botol."
+      }
+    ]
+  },
+  {
+    "title": "Warung Jam Dua Pagi",
+    "genre": "Modern",
+    "setting": "Warung malam di tepi pasar Jakarta saat giliran terakhir.",
+    "description": "Bungkusan tertukar menghubungkan pedagang, pelanggan tetap, dan urusan warung yang akan berpindah tangan.",
+    "opening": "Kirana menyodorkan bungkusan kertas. “Pesanan ini atas namamu, tetapi di catatan yang ini kamu belum pernah datang.”",
+    "image": "/story-art/zenn-originals/modern-1.webp",
+    "characters": [
+      {
+        "name": "Kirana",
+        "role": "Pemilik warung",
+        "trait": "Mencatat pesanan kecil; ingin menjual warung tanpa menjual resep almarhum ibunya."
+      },
+      {
+        "name": "Nico",
+        "role": "Pelanggan aturan tetap",
+        "trait": "Memesan satu menu yang tidak tercetak dan mengenali pengirim paket."
+      }
+    ]
+  },
+  {
+    "title": "Rute Memutar Sepuluh Menit",
+    "genre": "Modern",
+    "setting": "Gerimis di Semarang selama giliran pengantaran sepeda.",
+    "description": "Pesanan ke alamat yang sama muncul dua kali. Memilih rute menyangkut tenggat dan siapa yang akan menerima termos terakhir.",
+    "opening": "Oji memarkir sepeda di bawah kanopi. Dua bukti pembayaran menampilkan pintu yang sama dengan warna berbeda.",
+    "image": "/story-art/zenn-originals/modern-2.webp",
+    "characters": [
+      {
+        "name": "Oji",
+        "role": "Kurir senior",
+        "trait": "Hafal gang yang tidak terdaftar di peta dan tidak mau menyalahkan penjaga gerbang."
+      },
+      {
+        "name": "Meli",
+        "role": "Penjaga kantin",
+        "trait": "Mengenali label alamat lama seusai pemekaran kampung."
+      }
+    ]
+  },
+  {
+    "title": "Atap untuk Semua Orang",
+    "genre": "Modern",
+    "setting": "Atap rusun berlistrik tenaga surya menjelang pertemuan warga.",
+    "description": "Sebuah pengukuran menunjukkan pola penggunaan malam yang tidak bisa dijelaskan. Pemain memandu diskusi sebelum listrik ruang bersama dikurangi.",
+    "opening": "Ina menyorot meter di ujung atap. “Ada satu lonjakan listrik lagi malam ini. Boleh kita cek ruang bersama sebelum rapat?”",
+    "image": "/story-art/zenn-originals/modern-3.webp",
+    "characters": [
+      {
+        "name": "Ina",
+        "role": "Teknisi muda",
+        "trait": "Terbiasa menjelaskan angka lewat benda di sekitarnya."
+      },
+      {
+        "name": "Yudi",
+        "role": "Pengurus rusun",
+        "trait": "Ingin membantu warga, tetapi berjanji menghapus semua catatan pribadi."
+      }
+    ]
+  },
+  {
+    "title": "Lantai yang Tidak Ada Tombolnya",
+    "genre": "Modern",
+    "setting": "Lobi kantor bersama yang baru ganti pengelola.",
+    "description": "Sebuah ruang rapat dijanjikan kepada dua penyewa. Satu pihak membawa denah dan pihak lain membawa kunci lama.",
+    "opening": "Layar daftar rapat kosong. Amel menaruh dua kunci identik di meja. “Satu berfungsi. Kita cari dulu pintu yang dimaksud dokumennya.”",
+    "image": "/story-art/zenn-originals/modern-4.webp",
+    "characters": [
+      {
+        "name": "Amel",
+        "role": "Resepsionis",
+        "trait": "Menata jadwal di kertas karena aplikasi berkali-kali menghapus riwayat."
+      },
+      {
+        "name": "Fikri",
+        "role": "Ketua tim acara",
+        "trait": "Percaya ia punya akses yang tercantum di kontrak sebelum pergantian pemilik."
+      }
+    ]
+  },
+  {
+    "title": "Prototipe Hari Jumat",
+    "genre": "Modern",
+    "setting": "Ruang kerja desain dan printer 3D sebelum demo pelanggan.",
+    "description": "Komponen yang terlihat gagal justru memecahkan keluhan pengguna. Tim harus memilih versi yang akan dipresentasikan.",
+    "opening": "Printer berhenti. Riska menekan kait yang dianggap cacat. Kait terbuka dengan satu tangan, persis seperti permintaan pengguna pertama.",
+    "image": "/story-art/zenn-originals/modern-5.webp",
+    "characters": [
+      {
+        "name": "Riska",
+        "role": "Desainer produk",
+        "trait": "Menyimpan umpan balik asli dari penguji, termasuk komentar yang tidak enak dibaca."
+      },
+      {
+        "name": "Naufal",
+        "role": "Koordinator demo",
+        "trait": "Ingin jadwal aman, tetapi tahu produk lama terlalu sulit dipasang."
+      }
+    ]
+  },
+  {
+    "title": "Bangku Kiri Kapal Pagi",
+    "genre": "Modern",
+    "setting": "Feri komuter pada minggu pertama jadwal baru.",
+    "description": "Sekelompok pelanggan berbagi satu buku catatan perjalanan. Sebuah halaman mengungkap masalah akses yang hilang dari laporan resmi.",
+    "opening": "Yusuf membiarkan bangku kosong. Di atasnya ada catatan: orang yang biasa duduk di sana belum bisa menjangkau tanjakan baru.",
+    "image": "/story-art/zenn-originals/modern-6.webp",
+    "characters": [
+      {
+        "name": "Dita",
+        "role": "Petugas manifes",
+        "trait": "Menulis catatan tambahan setelah giliran, di luar format laporan."
+      },
+      {
+        "name": "Yusuf",
+        "role": "Pelanggan rutin",
+        "trait": "Kenal pola gelombang dan tak suka orang dibicarakan tanpa hadir."
+      }
+    ]
+  },
+  {
+    "title": "Versi yang Tidak Jadi Rilis",
+    "genre": "Modern",
+    "setting": "Studio gim independen saat pengujian terakhir.",
+    "description": "Penguji menemukan tombol terhapus yang membuat cerita lebih mudah diikuti. Tim harus memutuskan fitur apa yang layak dihidupkan kembali.",
+    "opening": "Riko menghentikan rekaman tepat sebelum layar hasil. “Kelihatan menang, ya? Putar suara di bagian ini.”",
+    "image": "/story-art/zenn-originals/modern-7.webp",
+    "characters": [
+      {
+        "name": "Tessa",
+        "role": "Penulis gim",
+        "trait": "Mengetahui alasan lama tombol itu ditarik dan mau membacanya bersama tim."
+      },
+      {
+        "name": "Riko",
+        "role": "Penguji aksesibilitas",
+        "trait": "Merekam tugas yang berhasil diselesaikan, termasuk langkah yang tidak diduga."
+      }
+    ]
+  },
+  {
+    "title": "Koper Sebelum Pintu Tutup",
+    "genre": "Modern",
+    "setting": "Sabuk bagasi bandara setelah penerbangan terakhir.",
+    "description": "Dua koper mirip berisi perlengkapan penting untuk dua acara berbeda. Kartu identifikasi luar sudah terlepas.",
+    "opening": "Sabuk berhenti dengan satu koper tersisa. Vina membungkuk ke sisi pegangan. “Goresannya benar. Sekarang kita cocokkan siapa yang terakhir memegangnya.”",
+    "image": "/story-art/zenn-originals/modern-8.webp",
+    "characters": [
+      {
+        "name": "Aksa",
+        "role": "Petugas bagasi",
+        "trait": "Bertanya dulu sebelum membuka milik orang lain."
+      },
+      {
+        "name": "Vina",
+        "role": "Pemandu acara",
+        "trait": "Hafal kerusakan kecil di pegangan koper, tetapi belum tentu copot saat penerbangan."
+      }
+    ]
+  },
+  {
+    "title": "Tetangga, Kucing, dan Dua Kunci",
+    "genre": "Romance",
+    "setting": "Lorong apartemen tua Jakarta yang menghadap matahari sore.",
+    "description": "Seekor kucing tinggal bergantian di dua unit. Dua penghuni dewasa harus membicarakan batas ruang bersama sambil memahami alasan mereka saling menunggu.",
+    "opening": "Seekor kucing menendang dua kunci dari bawah keset. Dio memungut satu. “Aku bisa antar, asal kamu tunjukkan pintu yang benar.”",
+    "image": "/story-art/zenn-originals/romance-1.webp",
+    "characters": [
+      {
+        "name": "Rafi",
+        "role": "Perancang interior",
+        "trait": "Tertib menaruh kunci dan tidak pandai menerima bantuan."
+      },
+      {
+        "name": "Dio",
+        "role": "Tetangga fotografer",
+        "trait": "Berani membuka percakapan lewat tugas kecil dan menghindari dugaan soal perasaan."
+      }
+    ]
+  },
+  {
+    "title": "Peta yang Kembali ke Mercusuar",
+    "genre": "Romance",
+    "setting": "Mercusuar di pesisir Jawa yang menyala sebelum hujan.",
+    "description": "Dua perempuan dewasa bekerja sama menyelamatkan arsip peta. Surat lama memaksa keduanya membicarakan alasan berpisah.",
+    "opening": "Elin memegang ujung peta agar tak diterbangkan angin. Satu pulau dicoret dengan tulisan yang Tania kenal. “Mau aku jelaskan kapan itu terjadi?”",
+    "image": "/story-art/zenn-originals/romance-2.webp",
+    "characters": [
+      {
+        "name": "Tania",
+        "role": "Pengarsip pantai",
+        "trait": "Menjaga peta seolah benda hidup dan takut mengubah rencana yang sudah aman."
+      },
+      {
+        "name": "Elin",
+        "role": "Penjaga mercusuar",
+        "trait": "Tahu cara memperbaiki lampu, tetapi belum tahu cara meminta seseorang tinggal."
+      }
+    ]
+  },
+  {
+    "title": "Foto Sebelum Lampu Padam",
+    "genre": "Romance",
+    "setting": "Aula pesta dengan kebocoran atap saat acara hampir bubar.",
+    "description": "Dua mantan pasangan dewasa harus menyusun ulang foto keluarga ketika satu rol penting terendam.",
+    "opening": "Adnan memiringkan ember agar air tak mencapai kabel. Lani mengangkat kamera. “Satu foto tersisa. Kita putuskan siapa yang ada di bingkai?”",
+    "image": "/story-art/zenn-originals/romance-3.webp",
+    "characters": [
+      {
+        "name": "Lani",
+        "role": "Fotografer film",
+        "trait": "Minta izin sebelum memotret dan menyimpan daftar bingkai yang belum sempat diambil."
+      },
+      {
+        "name": "Adnan",
+        "role": "Koordinator aula",
+        "trait": "Menata orang dengan tenang meski tak suka membicarakan perpisahan."
+      }
+    ]
+  },
+  {
+    "title": "Bumbu yang Tak Pernah Ditakar",
+    "genre": "Romance",
+    "setting": "Dapur kecil dekat pasar Kota Gede seusai jam buka.",
+    "description": "Resep lama harus disiapkan untuk pembeli yang terbatas. Dua rekan dewasa menemukan bahwa mereka mengingat hidangan yang sama dengan cara berlainan.",
+    "opening": "Ari membawa dua buku resep yang sama kusam. Nisa membuka keduanya. “Kalau kamu ingat rasa yang itu, kenapa tak pernah minta dimasakkan lagi?”",
+    "image": "/story-art/zenn-originals/romance-4.webp",
+    "characters": [
+      {
+        "name": "Nisa",
+        "role": "Koki",
+        "trait": "Mencatat rasa lewat aroma, bukan gram."
+      },
+      {
+        "name": "Ari",
+        "role": "Pemilik kedai",
+        "trait": "Bisa mengukur apa pun kecuali kapan waktunya mengatakan rindu."
+      }
+    ]
+  },
+  {
+    "title": "Jendela Buku Peron Tiga",
+    "genre": "Romance",
+    "setting": "Kios buku di stasiun antarkota selama jadwal pagi.",
+    "description": "Mantan sahabat bertukar surat melalui buku pinjaman. Satu buku akan ikut koper penumpang siang ini.",
+    "opening": "Sinta membuka buku yang akan dibungkus. Pembatas di tengahnya menyimpan tiket untuk dua orang, berlaku hingga sore.",
+    "image": "/story-art/zenn-originals/romance-5.webp",
+    "characters": [
+      {
+        "name": "Sinta",
+        "role": "Penjaga kios",
+        "trait": "Menyelipkan pembatas baru dan percaya pengembalian buku punya waktunya sendiri."
+      },
+      {
+        "name": "Farel",
+        "role": "Editor perjalanan",
+        "trait": "Menunggu jawaban yang sebenarnya tidak pernah ia kirim."
+      }
+    ]
+  },
+  {
+    "title": "Satu Payung untuk Halte Terakhir",
+    "genre": "Romance",
+    "setting": "Halte di tepi kota saat hujan menutup jalur alternatif.",
+    "description": "Dua rekan kerja dewasa menunggu kendaraan terakhir. Salah satunya harus pindah besok dan belum sempat menjelaskan keputusan itu.",
+    "opening": "Irfan menggeser payung hingga keduanya mendapat tempat. Di papan pemberitahuan, jadwal besok sudah memakai nama halte yang baru.",
+    "image": "/story-art/zenn-originals/romance-6.webp",
+    "characters": [
+      {
+        "name": "Nadia",
+        "role": "Analis rute",
+        "trait": "Tahu kapan jadwal tak bisa dipercaya dan sering menunda percakapan sulit."
+      },
+      {
+        "name": "Irfan",
+        "role": "Penerjemah lepas",
+        "trait": "Menawarkan bantuan tanpa memaksa dan sudah mengembalikan kunci kantor."
+      }
+    ]
+  },
+  {
+    "title": "Pesan di Antara Bunga",
+    "genre": "Romance",
+    "setting": "Kios bunga yang memasok toko sekitar saat subuh.",
+    "description": "Kartu ucapan tertukar antara pesanan biasa dan undangan kencan. Pemain dapat membantu mengembalikan kartu atau menemani percakapan yang selama ini dihindari.",
+    "opening": "Tegar kembali membawa buket yang seharusnya sudah terkirim. “Penerima mau memastikan satu hal dulu. Kalimat terakhir itu memang untuknya?”",
+    "image": "/story-art/zenn-originals/romance-7.webp",
+    "characters": [
+      {
+        "name": "Vera",
+        "role": "Perangkai bunga",
+        "trait": "Tepat soal warna kelopak, gugup soal maksud kata."
+      },
+      {
+        "name": "Tegar",
+        "role": "Kurir toko",
+        "trait": "Paham alamat pelanggan dan cukup sabar untuk menunggu jawaban."
+      }
+    ]
+  },
+  {
+    "title": "Nada yang Berani Pulang",
+    "genre": "Romance",
+    "setting": "Studio musik sewaan ketika latihan duet hampir dihentikan.",
+    "description": "Dua musisi dewasa perlu sepakat apakah lagu baru boleh memakai nada dari rekaman lama yang dibuat sebelum mereka berpisah.",
+    "opening": "Hana meninggalkan birama terakhir kosong. Rama memutus bunyi metronom. “Mau dengar bagian yang dulu sengaja kuhapus?”",
+    "image": "/story-art/zenn-originals/romance-8.webp",
+    "characters": [
+      {
+        "name": "Hana",
+        "role": "Pemain biola",
+        "trait": "Mengubah tempo ketika mulai gugup dan ingin versi lama tetap didengar."
+      },
+      {
+        "name": "Rama",
+        "role": "Pemain bas",
+        "trait": "Menyimpan salinan latihan, meminta izin sebelum membuka semuanya."
+      }
+    ]
+  },
+  {
+    "title": "Perpustakaan yang Pasang Saat Malam",
+    "genre": "Romance Fantasy",
+    "setting": "Perpustakaan pesisir yang raknya muncul mengikuti pasang.",
+    "description": "Seorang penjaga dewasa hanya bisa menemui pasangannya saat katalog halaman terakhir masih kering. Pilihan pemain menentukan janji mana yang dapat terus mereka tepati.",
+    "opening": "Air mulai menyentuh angka tahun di dinding. Bara mengangkat buku terakhir. “Halaman ini menyebut kita bertemu besok. Kau ingat pernah menjanjikannya?”",
+    "image": "/story-art/zenn-originals/romance-fantasy-1.webp",
+    "characters": [
+      {
+        "name": "Reva",
+        "role": "Penjaga perpustakaan",
+        "trait": "Menyimpan jejak pasang dengan benang di rak."
+      },
+      {
+        "name": "Bara",
+        "role": "Penyelam naskah",
+        "trait": "Mengantarkan buku yang kembali dengan satu halaman tambahan."
+      }
+    ]
+  },
+  {
+    "title": "Taman Putih untuk Tamu Bulan",
+    "genre": "Romance Fantasy",
+    "setting": "Kebun pegunungan yang menerima satu tamu dari bulan setiap musim.",
+    "description": "Tamu itu boleh tinggal sampai bunganya membuka. Dua orang dewasa harus menentukan apa yang ingin mereka katakan sebelum fajar.",
+    "opening": "Kelopak di jalur paling gelap terbuka satu per satu. Lazu berhenti di gerbang. “Ada tempat untukku di jadwal besok?”",
+    "image": "/story-art/zenn-originals/romance-fantasy-2.webp",
+    "characters": [
+      {
+        "name": "Kimi",
+        "role": "Perawat taman",
+        "trait": "Menanam bunga baru tanpa menggeser akar yang lama."
+      },
+      {
+        "name": "Lazu",
+        "role": "Utusan bulan",
+        "trait": "Sulit membedakan undangan sopan dan permintaan tulus untuk tinggal."
+      }
+    ]
+  },
+  {
+    "title": "Benang Merah Keluar dari Pigura",
+    "genre": "Romance Fantasy",
+    "setting": "Atelier tenun dengan benang ajaib yang terhubung ke janji yang belum diucapkan.",
+    "description": "Dua orang dewasa menemukan bahwa benang mereka bertaut karena janji kepada orang ketiga. Mereka dapat menelusurinya atau melepaskan simpul dengan persetujuan bersama.",
+    "opening": "Satu benang merah meluncur dari pigura ke dua gulungan kain. Reksa meletakkan gunting di tengah meja. “Sebelum kita pakai, aku ingin tahu apa yang diikat.”",
+    "image": "/story-art/zenn-originals/romance-fantasy-3.webp",
+    "characters": [
+      {
+        "name": "Anjani",
+        "role": "Penenun",
+        "trait": "Bisa membedakan simpul utang dan simpul pilihan."
+      },
+      {
+        "name": "Reksa",
+        "role": "Pemulih pigura",
+        "trait": "Menolak menganggap sihir sebagai bukti cinta."
+      }
+    ]
+  },
+  {
+    "title": "Istana yang Meminjam Kabut",
+    "genre": "Romance Fantasy",
+    "setting": "Istana tebing yang terlihat selama seseorang bersedia menjadi saksi.",
+    "description": "Dua diplomat dewasa bertemu untuk mengesahkan damai. Perasaan lama muncul saat dokumen ternyata mengingat pertemuan yang mereka rahasiakan.",
+    "opening": "Lorong di belakang Alea menguap. Satu kursi tersisa. Bhiru menunjuk kalimat yang muncul di belakang meterai: nama mereka berdua.",
+    "image": "/story-art/zenn-originals/romance-fantasy-4.webp",
+    "characters": [
+      {
+        "name": "Alea",
+        "role": "Diplomat pesisir",
+        "trait": "Mau menandatangani damai meski tak lagi dipercaya keluarganya."
+      },
+      {
+        "name": "Bhiru",
+        "role": "Saksi dari tebing",
+        "trait": "Tidak bisa melihat istana jika ada kalimat yang sengaja dihilangkan."
+      }
+    ]
+  },
+  {
+    "title": "Bulu Kedua di Jam Pelabuhan",
+    "genre": "Romance Fantasy",
+    "setting": "Pelabuhan tempat jam berhenti bila ada keputusan yang belum siap diambil.",
+    "description": "Dua orang dewasa yang berjanji bertemu setiap tahun mendapat tambahan waktu dengan harga satu kenangan bersama.",
+    "opening": "Jam memuntahkan bulu kedua. Pada ujungnya ada bunyi gelas diketuk. Raja menawarkan dua kursi dan menunggu Emi memilih waktu.",
+    "image": "/story-art/zenn-originals/romance-fantasy-5.webp",
+    "characters": [
+      {
+        "name": "Emi",
+        "role": "Pembuat jam",
+        "trait": "Mengenali kenangan berdasarkan suara yang mengawali catatannya."
+      },
+      {
+        "name": "Raja",
+        "role": "Pengantar angin",
+        "trait": "Ingin bertemu lagi tanpa membayar dengan masa lalu mereka."
+      }
+    ]
+  },
+  {
+    "title": "Peta Rasi Paus",
+    "genre": "Romance Fantasy",
+    "setting": "Menara langit tempat rasi bergerak mengikuti nyanyian laut.",
+    "description": "Dua perempuan dewasa dapat memindahkan rute komet, tetapi mereka harus memutuskan rumah siapa yang akan berada di bawah langit yang berbeda.",
+    "opening": "Rasi paus turun membelah meja peta. Dewi menekan satu titik dengan jari. “Kalau kita geser ini, kampungku masih bisa lihat bintangnya?”",
+    "image": "/story-art/zenn-originals/romance-fantasy-6.webp",
+    "characters": [
+      {
+        "name": "Kalina",
+        "role": "Penjaga peta langit",
+        "trait": "Menghafal arah pulang tapi belum pernah meninggalkan menara."
+      },
+      {
+        "name": "Dewi",
+        "role": "Pemandu perahu malam",
+        "trait": "Mau merelakan rute dagangnya jika keluarganya tetap dapat melihat bintang lama."
+      }
+    ]
+  },
+  {
+    "title": "Perjanjian Topeng Porselen",
+    "genre": "Romance Fantasy",
+    "setting": "Kota gurun yang menyimpan ekspresi dalam topeng sampai pemilik siap membicarakannya.",
+    "description": "Dua orang dewasa bertukar topeng menjelang keberangkatan. Salah satu topeng memuat kesedihan yang belum pernah dibagikan.",
+    "opening": "Topeng di tangan Tavian mulai hangat. Amara menghamparkan kain untuk menutupinya. “Simpan sendiri dulu, atau kau ingin ada yang ikut mendengar?”",
+    "image": "/story-art/zenn-originals/romance-fantasy-7.webp",
+    "characters": [
+      {
+        "name": "Amara",
+        "role": "Pemulih topeng",
+        "trait": "Menambal retak tanpa menghapus jejak ekspresi lama."
+      },
+      {
+        "name": "Tavian",
+        "role": "Pemandu kafilah",
+        "trait": "Lebih mudah menemani orang lain daripada meminta ditemani."
+      }
+    ]
+  },
+  {
+    "title": "Biola di Bawah Genting",
+    "genre": "Romance Fantasy",
+    "setting": "Paviliun hujan yang memantulkan suara dari rumah di masa berbeda.",
+    "description": "Seorang musisi dewasa dan roh penjaga dewasa mendengar duet yang belum pernah mereka mainkan. Satu nada dapat menentukan apakah pintu di antara rumah mereka terbuka.",
+    "opening": "Air menetes tujuh kali lalu mengambil nada biola. Saka menunjuk kursi di bawah genting. “Kita bisa mainkan bagian akhir, atau mulai dari milik kita.”",
+    "image": "/story-art/zenn-originals/romance-fantasy-8.webp",
+    "characters": [
+      {
+        "name": "Nara",
+        "role": "Pemain biola",
+        "trait": "Mengulang nada yang patah ketika mencoba memperbaiki suasana."
+      },
+      {
+        "name": "Saka",
+        "role": "Roh rumah",
+        "trait": "Pernah tinggal di sana dan ingin tahu apakah ia boleh punya kehidupan lain."
+      }
+    ]
+  },
+  {
+    "title": "Bunga Ketujuh di Rumah Kaca",
+    "genre": "Others",
+    "setting": "Rumah kaca riset yang terendam sebagian, dini hari.",
+    "description": "Bunga yang tidak tercatat berubah warna saat mendengar siaran radio. Tim harus memastikan apakah itu pesan atau reaksi biasa sebelum ruang dikeringkan.",
+    "opening": "Di bawah air, bunga ketujuh menyala sekali. Beno memutar balik rekaman; tepat sebelum nyalanya, suara penyiar menyebut angka yang belum disiarkan.",
+    "image": "/story-art/zenn-originals/others-1.webp",
+    "characters": [
+      {
+        "name": "Ratri",
+        "role": "Ahli botani",
+        "trait": "Tak mengizinkan penemuannya diumumkan tanpa catatan pembanding."
+      },
+      {
+        "name": "Beno",
+        "role": "Operator sensor",
+        "trait": "Mengenali bunyi generator dan tahu jam yang terlewat dalam log."
+      }
+    ]
+  },
+  {
+    "title": "Tenda yang Menyala Saat Salju",
+    "genre": "Others",
+    "setting": "Pos lintasan bersalju di pegunungan menjelang badai kedua.",
+    "description": "Lampu tenda yang kosong biasanya tanda evakuasi. Hari ini nyalanya berasal dari sisi lembah yang ditutup pemandu.",
+    "opening": "Di kaca pos, lampu tenda terlihat tiga kali. Suri meraih buku panggilan. “Ada yang merespons sinyal kita, tapi bukan dari posisi yang tercatat.”",
+    "image": "/story-art/zenn-originals/others-2.webp",
+    "characters": [
+      {
+        "name": "Pandu",
+        "role": "Pemandu pegunungan",
+        "trait": "Hafal jalur aman ketika dasar lembah tertutup putih."
+      },
+      {
+        "name": "Suri",
+        "role": "Operator pos",
+        "trait": "Mencatat waktu setiap panggilan dan baru menemukan selisih dua jam."
+      }
+    ]
+  },
+  {
+    "title": "Satu Ketukan dari Kaca Selam",
+    "genre": "Others",
+    "setting": "Kapal selam riset yang menunggu arus reda di kedalaman.",
+    "description": "Ketukan di kaca meniru aba-aba awak. Satu orang bersikeras mengetahuinya dari rekaman penyelaman lain.",
+    "opening": "Laut menerangi kaca dari luar. Yara menahan tombol perekam. “Ketukan berikutnya mungkin menjawab. Mau kita beri bunyi yang mereka belum dengar?”",
+    "image": "/story-art/zenn-originals/others-3.webp",
+    "characters": [
+      {
+        "name": "Yara",
+        "role": "Teknisi sonar",
+        "trait": "Memisahkan pola nyata dari derau tanpa mengabaikan kemungkinan kebetulan."
+      },
+      {
+        "name": "Bram",
+        "role": "Pemimpin giliran",
+        "trait": "Wajib menentukan apakah misi dilanjutkan sebelum jendela komunikasi habis."
+      }
+    ]
+  },
+  {
+    "title": "Radio yang Hafal Hari Esok",
+    "genre": "Others",
+    "setting": "Bukit dengan radio analog yang kadang berbunyi sebelum baterai terpasang.",
+    "description": "Siaran memuat ramalan praktis, tetapi selalu menyebut satu detail yang keliru. Pemain harus membedakan peringatan dari umpan.",
+    "opening": "Radio menyala sendiri lalu membacakan cuaca besok. Jihan menunjuk termometer: nama desa yang disebut tidak ada pada peta hari ini.",
+    "image": "/story-art/zenn-originals/others-4.webp",
+    "characters": [
+      {
+        "name": "Amin",
+        "role": "Penjaga pemancar",
+        "trait": "Tahu kebiasaan penyiar yang pernah bekerja di bukit itu."
+      },
+      {
+        "name": "Jihan",
+        "role": "Penguji radio",
+        "trait": "Mengubah satu variabel setiap percobaan dan tak mau menebak lokasi dari desas-desus."
+      }
+    ]
+  },
+  {
+    "title": "Bus Kosong di Ujung Gurun",
+    "genre": "Others",
+    "setting": "Pemberhentian darurat di garis terluar gurun garam.",
+    "description": "Sebuah bus tiba kosong dengan bukti turun penumpang masih hangat. Dua orang mengingat waktu kedatangannya berbeda.",
+    "opening": "Ika menarik daftar dari bawah wiper. Semua nama diberi tanda sudah turun, kecuali satu yang ditulis sesudah bus berhenti.",
+    "image": "/story-art/zenn-originals/others-5.webp",
+    "characters": [
+      {
+        "name": "Danu",
+        "role": "Pengawas jalur",
+        "trait": "Ingin mengosongkan halte sebelum jalan mulai tertutup pasir."
+      },
+      {
+        "name": "Ika",
+        "role": "Petugas koperasi tur",
+        "trait": "Memegang daftar calon penumpang dan satu kuitansi berjam terbalik."
+      }
+    ]
+  },
+  {
+    "title": "Lorong dengan Tiga Pintu Terkunci",
+    "genre": "Others",
+    "setting": "Hotel tua yang dipakai sebagai lokasi inventaris malam.",
+    "description": "Data inventaris menunjukkan tiga pintu menuju kamar yang sama, tetapi suara di balik ketiganya menyebut waktu berbeda.",
+    "opening": "Tiga ketukan datang bersamaan. Eka menggeser lembar inventaris. Angka terakhir dari setiap baris membentuk nomor kamar yang hilang.",
+    "image": "/story-art/zenn-originals/others-6.webp",
+    "characters": [
+      {
+        "name": "Eka",
+        "role": "Petugas inventaris",
+        "trait": "Mengikat nomor di kunci agar catatan mudah diperiksa ulang."
+      },
+      {
+        "name": "Luis",
+        "role": "Penjaga hotel",
+        "trait": "Mengenal riwayat renovasi dan menolak menyentuh satu gagang kuningan."
+      }
+    ]
+  },
+  {
+    "title": "Pemilu Kambing Hari Rabu",
+    "genre": "Others",
+    "setting": "Pasar hewan saat lelucon resmi kampung mendadak disiarkan radio daerah.",
+    "description": "Pemungutan suara untuk maskot berubah jadi debat soal iuran. Pemain bisa membantu panitia menjaga acara tetap lucu sambil memperjelas apa yang sedang diputuskan.",
+    "opening": "Miko menurunkan mikrofon. Kursi calon utama kosong dan tali pengikatnya hanya meninggalkan seikat bayam di bawah meja.",
+    "image": "/story-art/zenn-originals/others-7.webp",
+    "characters": [
+      {
+        "name": "Beti",
+        "role": "Panitia pasar",
+        "trait": "Mau memisahkan kotak suara lelucon dari usulan warga."
+      },
+      {
+        "name": "Miko",
+        "role": "Penyiar keliling",
+        "trait": "Terlalu senang memberi gelar jabatan pada hewan, tapi sadar kabarnya telah dipercaya."
+      }
+    ]
+  },
+  {
+    "title": "Kotak Hitam di Tengah Arus",
+    "genre": "Others",
+    "setting": "Pos penyelamatan pantai sebelum gelombang berikutnya.",
+    "description": "Kotak pelacak ditemukan di tepi air. Data waktunya menyiratkan rute lain, tetapi tim harus memilih bukti yang akan dipakai untuk menentukan prioritas pencarian.",
+    "opening": "Kotak berhenti berkedip saat Dian menghadapkannya ke teluk. Baskara menunjuk lampu di kejauhan. “Kalau itu sinyalnya, waktu di sini lebih cepat delapan menit.”`;",
+    "image": "/story-art/zenn-originals/others-8.webp",
+    "characters": [
+      {
+        "name": "Dian",
+        "role": "Koordinator pos",
+        "trait": "Membandingkan laporan dari beberapa saksi sebelum mengubah rencana."
+      },
+      {
+        "name": "Baskara",
+        "role": "Nelayan setempat",
+        "trait": "Mendengar perubahan mesin dari jauh dan hafal arus di mulut teluk."
+      }
+    ]
+  }
+]
