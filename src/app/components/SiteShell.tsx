@@ -12,6 +12,7 @@ import {
 import {
   formatRelativeTime,
   loadAiSettings,
+  resetInMemoryUserState,
   saveAiSettings,
   useAiSettings,
   useStorySessions,
@@ -23,6 +24,7 @@ import {
   emitAuthChanged,
   getCurrentUser,
   getSupabaseClient,
+  loadCachedUser,
   saveCachedUser,
   toUserSummary,
   useCachedAuthUser,
@@ -327,11 +329,18 @@ export default function SiteShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     markAppHydrated();
     const refreshAuth = () => {
+      const prevUid = loadCachedUser()?.id || null;
       void getCurrentUser().then((u) => {
+        if ((u?.id || null) !== prevUid) {
+          emitAuthChanged();
+        }
         if (u && lastSyncedUidRef.current !== u.id) {
           lastSyncedUidRef.current = u.id;
           void syncCloudOnLogin();
         } else if (!u) {
+          if (lastSyncedUidRef.current !== null) {
+            resetInMemoryUserState();
+          }
           lastSyncedUidRef.current = null;
         }
       });
@@ -383,6 +392,9 @@ export default function SiteShell({ children }: { children: ReactNode }) {
         lastSyncedUidRef.current = nextUser.id;
         void syncCloudOnLogin();
       } else if (!nextUser) {
+        if (lastSyncedUidRef.current !== null) {
+          resetInMemoryUserState();
+        }
         lastSyncedUidRef.current = null;
       }
       emitAuthChanged();

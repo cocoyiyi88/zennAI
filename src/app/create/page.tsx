@@ -5,16 +5,26 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import styles from './CreateStory.module.css';
 import {
+  deleteOcFromLibrary,
   generateAiImage,
   makeSessionId,
+  saveOcToLibrary,
+  seedSessionRelationships,
   upsertSession,
+  useOcLibrary,
   useStorySessions,
+  type OcCharacter,
   type StoryCharacterSpec,
   type StoryContentMode,
   type StorySession,
 } from '../lib/storyEngine';
 import { ui, useAppLanguage } from '../lib/i18n';
-import { AUTH_EVENT, hasVerifiedAdultAccess, useCachedAuthUser } from '../lib/supabaseClient';
+import {
+  AUTH_EVENT,
+  getCurrentUser,
+  hasVerifiedAdultAccess,
+  useCachedAuthUser,
+} from '../lib/supabaseClient';
 
 const COVER_PRESETS = [
   { id: 'rainy-inn', labelEn: 'Rainy Night', labelId: 'Malam Hujan', image: '/story-art/100472982375274654.jpg' },
@@ -105,14 +115,18 @@ export default function CreateStoryPage() {
   const router = useRouter();
   const lang = useAppLanguage();
   const sessions = useStorySessions();
+  const ocLibrary = useOcLibrary();
   const authUser = useCachedAuthUser();
 
+  const [authResolved, setAuthResolved] = useState(false);
   const [title, setTitle] = useState('');
   const [setting, setSetting] = useState('');
   const [desc, setDesc] = useState('');
   const [characters, setCharacters] = useState<StoryCharacterSpec[]>([
     { name: '', role: '', details: '' },
   ]);
+  const [ocPickerOpen, setOcPickerOpen] = useState(false);
+  const [generatingOcIdx, setGeneratingOcIdx] = useState<number | null>(null);
   const [worldPrompt, setWorldPrompt] = useState('');
   const [contentMode, setContentMode] = useState<StoryContentMode>('safe');
   const [coverIdx, setCoverIdx] = useState(0);
@@ -127,16 +141,19 @@ export default function CreateStoryPage() {
 
   useEffect(() => {
     let active = true;
-    const syncAdult = () => {
+    const syncAuthAndAdult = () => {
+      void getCurrentUser().finally(() => {
+        if (active) setAuthResolved(true);
+      });
       void hasVerifiedAdultAccess().then((ok) => {
         if (active) setAdultVerified(ok);
       });
     };
-    syncAdult();
-    window.addEventListener(AUTH_EVENT, syncAdult);
+    syncAuthAndAdult();
+    window.addEventListener(AUTH_EVENT, syncAuthAndAdult);
     return () => {
       active = false;
-      window.removeEventListener(AUTH_EVENT, syncAdult);
+      window.removeEventListener(AUTH_EVENT, syncAuthAndAdult);
     };
   }, [authUser?.id]);
 
@@ -236,8 +253,78 @@ export default function CreateStoryPage() {
     );
   };
 
+  const handleApplyOc = (oc: OcCharacter) => {
+    const spec: StoryCharacterSpec = {
+      name: oc.name,
+      role: oc.role,
+      details: oc.details,
+      avatarUrl: oc.avatarUrl,
+    };
+    setCharacters((prev) => {
+      const emptyIdx = prev.findIndex((c) => !c.name.trim() && !c.details.trim());
+      if (emptyIdx >= 0) {
+        return prev.map((item, idx) => (idx === emptyIdx ? spec : item));
+      }
+      if (prev.length < 4) {
+        return [...prev, spec];
+      }
+      return [...prev.slice(0, 3), spec];
+    });
+    setOcPickerOpen(false);
+  };
+
+  const handleSaveCharacterToOc = (char: StoryCharacterSpec) => {
+    if (!authUser) {
+      window.dispatchEvent(new CustomEvent('site-notice', { detail: ui(lang, 'loginRequiredShortNotice') }));
+      return;
+    }
+    if (!char.name.trim() && !char.details.trim()) return;
+    saveOcToLibrary({
+      ownerId: authUser.id,
+      name: char.name.trim() || 'OC',
+      role: char.role?.trim() || undefined,
+      details: char.details.trim(),
+      avatarUrl: char.avatarUrl,
+    });
+    window.dispatchEvent(new CustomEvent('site-notice', { detail: ui(lang, 'savedToOcNotice') }));
+  };
+
+  const handleGenerateOcAvatar = async (idx: number) => {
+    const char = characters[idx];
+    if (!char || generatingOcIdx !== null || submitting) return;
+    if (!char.name.trim() && !char.details.trim()) return;
+    setGeneratingOcIdx(idx);
+    try {
+      const prompt = [
+        char.name.trim() ? `Character portrait: ${char.name.trim()}` : 'Anime character portrait',
+        char.role?.trim() ? `Role: ${char.role.trim()}` : '',
+        char.details.trim(),
+        'clean anime webtoon close-up character portrait, centered face, detailed eyes',
+      ]
+        .filter(Boolean)
+        .join('. ')
+        .slice(0, 760);
+      const generated = await generateAiImage({ prompt, kind: 'cover', safe: true });
+      if (generated?.imageDataUrl) {
+        setCharacters((prev) =>
+          prev.map((item, cIdx) => (cIdx === idx ? { ...item, avatarUrl: generated.imageDataUrl } : item)),
+        );
+        window.dispatchEvent(new CustomEvent('site-notice', { detail: ui(lang, 'ocAvatarReadyNotice') }));
+      } else {
+        window.dispatchEvent(new CustomEvent('site-notice', { detail: ui(lang, 'aiCoverFallbackNotice') }));
+      }
+    } finally {
+      setGeneratingOcIdx(null);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!authUser) {
+      window.dispatchEvent(new CustomEvent('site-notice', { detail: ui(lang, 'loginRequiredShortNotice') }));
+      router.push('/login/?next=/create/');
+      return;
+    }
     const cleanTitle = title.trim();
     if (!cleanTitle) {
       setTitleError(ui(lang, 'titleRequiredError'));
@@ -268,6 +355,7 @@ export default function CreateStoryPage() {
           name: c.name.trim(),
           role: c.role?.trim() || undefined,
           details: c.details.trim(),
+          avatarUrl: c.avatarUrl,
         }))
         .filter((c) => c.name || c.details);
 
@@ -293,9 +381,12 @@ export default function CreateStoryPage() {
         title: cleanTitle,
         description: cleanDesc,
         coverImage: chosenCover,
-        ownerId: authUser?.id,
+        ownerId: authUser.id,
         storySetting: cleanSetting || undefined,
         characters: cleanedCharacters.length > 0 ? cleanedCharacters : undefined,
+        relationships: seedSessionRelationships(cleanedCharacters, 15),
+        memoryVault: [],
+        unlockedEndings: [],
         customPrompt: worldPrompt.trim() || undefined,
         contentMode: finalMode,
         messages: [],
@@ -342,6 +433,25 @@ export default function CreateStoryPage() {
         </div>
       </header>
 
+      {!authResolved ? (
+        <div className={styles.loginGateCard}>
+          <p className={styles.previewSub}>{ui(lang, 'loading')}</p>
+        </div>
+      ) : !authUser ? (
+        <section className={styles.loginGateCard} aria-label={ui(lang, 'studioLoginRequiredTitle')}>
+          <span className={styles.eyebrow}>{ui(lang, 'studioEyebrow')}</span>
+          <h2 className={styles.loginGateTitle}>{ui(lang, 'studioLoginRequiredTitle')}</h2>
+          <p className={styles.loginGateDesc}>{ui(lang, 'studioLoginRequiredDesc')}</p>
+          <div className={styles.loginGateActions}>
+            <Link href="/login/?next=/create/" className={styles.btnPrimary}>
+              {ui(lang, 'loginToContinueBtn')}
+            </Link>
+            <Link href="/" className={styles.btnGhost}>
+              {ui(lang, 'backToHome')}
+            </Link>
+          </div>
+        </section>
+      ) : (
       <div className={styles.studioGrid}>
         <form
           className={styles.formColumn}
@@ -510,24 +620,91 @@ export default function CreateStoryPage() {
 
             <div className={styles.sectionTopBar}>
               <span className={styles.previewSub}>{ui(lang, 'charactersSectionLabel')}</span>
-              {characters.length < 4 && (
+              <div className={styles.charSectionActions}>
                 <button
                   type="button"
-                  className={styles.addCharBtn}
-                  onClick={() =>
-                    setCharacters((prev) => [...prev, { name: '', role: '', details: '' }])
-                  }
+                  className={styles.ocToggleBtn}
+                  aria-expanded={ocPickerOpen}
+                  onClick={() => setOcPickerOpen((prev) => !prev)}
                 >
-                  {ui(lang, 'addCharacterBtn')}
+                  ✦ {ui(lang, 'ocLibraryBtn')} ({ocLibrary.length})
                 </button>
-              )}
+                {characters.length < 4 && (
+                  <button
+                    type="button"
+                    className={styles.addCharBtn}
+                    onClick={() =>
+                      setCharacters((prev) => [...prev, { name: '', role: '', details: '' }])
+                    }
+                  >
+                    {ui(lang, 'addCharacterBtn')}
+                  </button>
+                )}
+              </div>
             </div>
+
+            {ocPickerOpen && (
+              <div className={styles.ocLibraryDrawer}>
+                <div className={styles.ocDrawerHead}>
+                  <strong>{ui(lang, 'ocLibraryTitle')}</strong>
+                  <button
+                    type="button"
+                    className={styles.charRemoveBtn}
+                    onClick={() => setOcPickerOpen(false)}
+                    aria-label={ui(lang, 'closeLabel')}
+                  >
+                    ×
+                  </button>
+                </div>
+                {ocLibrary.length === 0 ? (
+                  <p className={styles.ocEmptyText}>{ui(lang, 'ocLibraryEmpty')}</p>
+                ) : (
+                  <div className={styles.ocGrid}>
+                    {ocLibrary.map((oc) => (
+                      <div key={oc.id} className={styles.ocItem}>
+                        <div className={styles.ocItemHead}>
+                          {oc.avatarUrl && (
+                            <img className={styles.ocAvatar} src={oc.avatarUrl} alt={oc.name} />
+                          )}
+                          <div className={styles.ocMeta}>
+                            <strong>{oc.name}</strong>
+                            {oc.role && <span>{oc.role}</span>}
+                          </div>
+                        </div>
+                        {oc.details && <p className={styles.ocDetailsPreview}>{oc.details}</p>}
+                        <div className={styles.ocItemActions}>
+                          <button
+                            type="button"
+                            className={styles.ocUseBtn}
+                            onClick={() => handleApplyOc(oc)}
+                          >
+                            {ui(lang, 'useOcBtn')}
+                          </button>
+                          <button
+                            type="button"
+                            className={styles.ocDeleteBtn}
+                            onClick={() => deleteOcFromLibrary(oc.id)}
+                          >
+                            {ui(lang, 'deleteOcBtn')}
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className={styles.charList}>
               {characters.map((char, idx) => (
                 <div key={idx} className={styles.charCard}>
                   <div className={styles.charCardTop}>
-                    <span>{ui(lang, 'characterPrefix')} #{idx + 1}</span>
+                    <span className={styles.charTitleBadge}>
+                      {char.avatarUrl && (
+                        <img className={styles.charInlineAvatar} src={char.avatarUrl} alt={char.name} />
+                      )}
+                      <span>{ui(lang, 'characterPrefix')} #{idx + 1}</span>
+                    </span>
                     {characters.length > 1 && (
                       <button
                         type="button"
@@ -583,6 +760,24 @@ export default function CreateStoryPage() {
                       )
                     }
                   />
+                  <div className={styles.charFooterActions}>
+                    <button
+                      type="button"
+                      className={styles.ocActionMiniBtn}
+                      disabled={generatingOcIdx !== null || (!char.name.trim() && !char.details.trim())}
+                      onClick={() => void handleGenerateOcAvatar(idx)}
+                    >
+                      ✨ {generatingOcIdx === idx ? ui(lang, 'generatingOcAvatarBtn') : ui(lang, 'generateOcAvatarBtn')}
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.ocActionMiniBtn}
+                      disabled={!char.name.trim() && !char.details.trim()}
+                      onClick={() => handleSaveCharacterToOc(char)}
+                    >
+                      ＋ {ui(lang, 'saveToOcLibraryBtn')}
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -720,6 +915,7 @@ export default function CreateStoryPage() {
           </div>
         </aside>
       </div>
+      )}
     </div>
   );
 }

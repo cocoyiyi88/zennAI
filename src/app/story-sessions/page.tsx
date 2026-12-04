@@ -2,10 +2,12 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import styles from './StorySessions.module.css';
 import {
+  addMemoryFactToSession,
   buildBranchedSession,
+  deleteMemoryFactFromSession,
   deleteSession,
   formatMessageDate,
   generateStoryTurn,
@@ -16,16 +18,20 @@ import {
   makeSessionId,
   parseLegacyMessage,
   saveAiSettings,
+  seedSessionRelationships,
   SESSIONS_EVENT,
+  toggleMemoryPinInSession,
   upsertSession,
   useAiSettings,
   useStorySessions,
   type AiSettings,
   type ChatMessage,
+  type EndingTier,
+  type MemoryCategory,
   type StoryContentMode,
   type StorySession,
 } from '../lib/storyEngine';
-import { getSpeechRecognitionLocale, ui, useAppLanguage } from '../lib/i18n';
+import { getSpeechRecognitionLocale, resolveLanguage, ui, useAppLanguage } from '../lib/i18n';
 import { isAppHydrated, useIsClient } from '../lib/clientHydration';
 import { localizeStoryAsset } from '../components/storyAssetMap';
 import {
@@ -39,6 +45,8 @@ type ActiveModal =
   | null
   | 'edit'
   | 'album'
+  | 'memory'
+  | 'relationships'
   | 'description'
   | 'display'
   | 'restartChat'
@@ -93,14 +101,7 @@ function toneClassForSpeaker(speaker: string, idx: number): string {
 
 function getInitialRightPanelOpen(): boolean {
   if (!isAppHydrated()) return true;
-  try {
-    const savedPanel = localStorage.getItem('zenn_chat_right_panel_v1');
-    if (savedPanel === 'false') return false;
-    if (savedPanel === 'true') return true;
-    return window.innerWidth > 1080;
-  } catch {
-    return true;
-  }
+  return window.innerWidth > 1080;
 }
 
 function getInitialActiveSessionId(existing: StorySession[]): string {
@@ -173,6 +174,10 @@ export default function StorySessionsPage() {
   const [reportReason, setReportReason] = useState<keyof typeof REPORT_REASON_KEYS>('inaccurate');
   const [reportNote, setReportNote] = useState('');
 
+  // Memory Vault draft state
+  const [newMemoryText, setNewMemoryText] = useState('');
+  const [newMemoryCat, setNewMemoryCat] = useState<MemoryCategory>('fact');
+
   const listEndRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -184,7 +189,7 @@ export default function StorySessionsPage() {
   );
   const confirmDelete = Boolean(activeSession?.id && confirmDeleteId === activeSession.id);
 
-  const runTurn = async (
+  const runTurn = useCallback(async (
     session: StorySession,
     userText: string,
     appendUserMsg: boolean,
@@ -239,12 +244,24 @@ export default function StorySessionsPage() {
       messages: [...working.messages, aiMsg],
       turns: working.turns + 1,
       affection: nextAffection,
+      memoryVault: res.memoryVault ?? working.memoryVault,
+      relationships: res.relationships ?? working.relationships,
+      unlockedEndings: res.unlockedEndings ?? working.unlockedEndings,
       updatedAt: Date.now(),
     };
     upsertSession(updated);
     setActiveId(updated.id);
     setBusy(false);
-  };
+
+    if (res.newlyUnlockedEndings && res.newlyUnlockedEndings.length > 0) {
+      const msgLang = resolveLanguage(currentSettings.language);
+      window.dispatchEvent(
+        new CustomEvent('site-notice', {
+          detail: `🏆 ${ui(msgLang, 'endingUnlockedBannerPrefix')}: ${res.newlyUnlockedEndings[0].title}`,
+        }),
+      );
+    }
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -309,18 +326,7 @@ export default function StorySessionsPage() {
         setActiveId((prev) => (prev && existing.some((s) => s.id === prev) ? prev : existing[0].id));
       }
 
-      try {
-        const savedPanel = localStorage.getItem('zenn_chat_right_panel_v1');
-        if (savedPanel === 'false') {
-          setRightPanelOpen(false);
-        } else if (savedPanel === 'true') {
-          setRightPanelOpen(true);
-        } else {
-          setRightPanelOpen(window.innerWidth > 1080);
-        }
-      } catch {
-        setRightPanelOpen(true);
-      }
+      setRightPanelOpen(window.innerWidth > 1080);
     });
 
     const refreshSessions = () => {
@@ -370,7 +376,7 @@ export default function StorySessionsPage() {
       window.removeEventListener('click', handleGlobalClick);
       window.removeEventListener('keydown', handleEsc);
     };
-  }, [router]);
+  }, [router, runTurn]);
 
   useEffect(() => {
     let mounted = true;
@@ -564,15 +570,7 @@ export default function StorySessionsPage() {
   };
 
   const toggleRightPanel = (nextVal?: boolean) => {
-    setRightPanelOpen((prev) => {
-      const next = typeof nextVal === 'boolean' ? nextVal : !prev;
-      try {
-        localStorage.setItem('zenn_chat_right_panel_v1', String(next));
-      } catch {
-        // ignore storage errors
-      }
-      return next;
-    });
+    setRightPanelOpen((prev) => (typeof nextVal === 'boolean' ? nextVal : !prev));
   };
 
   const handleRestartStory = async () => {
@@ -582,12 +580,52 @@ export default function StorySessionsPage() {
       messages: [],
       turns: 0,
       affection: 15,
+      memoryVault: [],
+      relationships: seedSessionRelationships(activeSession.characters, 15),
       updatedAt: Date.now(),
     };
     upsertSession(resetSession);
     setActiveModal(null);
     if (window.innerWidth <= 1080) toggleRightPanel(false);
     await runTurn(resetSession, getOpeningPrompt(resetSession.title, settings.language), false, settings);
+  };
+
+  const handleAddMemoryFact = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeSession || !newMemoryText.trim()) return;
+    addMemoryFactToSession(activeSession, newMemoryText, newMemoryCat);
+    setNewMemoryText('');
+  };
+
+  const handleTogglePinMemory = (id: string) => {
+    if (!activeSession) return;
+    toggleMemoryPinInSession(activeSession, id);
+  };
+
+  const handleDeleteMemoryFact = (id: string) => {
+    if (!activeSession) return;
+    deleteMemoryFactFromSession(activeSession, id);
+  };
+
+  const endingTierLabel = (tier: EndingTier): string => {
+    const map: Record<EndingTier, string> = {
+      romance: ui(lang, 'endingTierRomance'),
+      ally: ui(lang, 'endingTierAlly'),
+      rival: ui(lang, 'endingTierRival'),
+      mystery: ui(lang, 'endingTierMystery'),
+      true: ui(lang, 'endingTierTrue'),
+    };
+    return map[tier] || ui(lang, 'endingTierTrue');
+  };
+
+  const memoryCategoryLabel = (cat: MemoryCategory): string => {
+    const map: Record<MemoryCategory, string> = {
+      fact: ui(lang, 'memoryCategoryFact'),
+      promise: ui(lang, 'memoryCategoryPromise'),
+      secret: ui(lang, 'memoryCategorySecret'),
+      item: ui(lang, 'memoryCategoryItem'),
+    };
+    return map[cat] || ui(lang, 'memoryCategoryFact');
   };
 
   const handleSaveEdit = async (e: React.FormEvent) => {
@@ -1383,6 +1421,34 @@ export default function StorySessionsPage() {
                 <button
                   type="button"
                   className={styles.sidebarMenuRow}
+                  onClick={() => setActiveModal('memory')}
+                >
+                  <span className={styles.sidebarRowLeft}>
+                    <span aria-hidden="true">🧠</span>
+                    <span>{ui(lang, 'memoryVaultTitle')}</span>
+                  </span>
+                  <span className={styles.sidebarCount}>
+                    {(activeSession.memoryVault || []).length} {ui(lang, 'factsCountSuffix')}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className={styles.sidebarMenuRow}
+                  onClick={() => setActiveModal('relationships')}
+                >
+                  <span className={styles.sidebarRowLeft}>
+                    <span aria-hidden="true">💜</span>
+                    <span>{ui(lang, 'relationshipsAndEndings')}</span>
+                  </span>
+                  <span className={styles.sidebarCount}>
+                    {(activeSession.relationships || []).length} · {(activeSession.unlockedEndings || []).length}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className={styles.sidebarMenuRow}
                   onClick={() => setActiveModal('description')}
                 >
                   <span className={styles.sidebarRowLeft}>
@@ -1919,6 +1985,183 @@ export default function StorySessionsPage() {
       {lightboxUrl && (
         <div className={styles.modalBackdrop} onClick={() => setLightboxUrl(null)}>
           <img className={styles.lightboxImg} src={lightboxUrl} alt="Scene illustration preview" />
+        </div>
+      )}
+
+      {/* Memory Vault Modal */}
+      {activeModal === 'memory' && activeSession && (
+        <div
+          className={styles.modalBackdrop}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setActiveModal(null);
+          }}
+        >
+          <section className={`${styles.modalCard} ${styles.modalWide}`} role="dialog" aria-modal="true">
+            <div className={styles.modalHead}>
+              <h2>🧠 {ui(lang, 'memoryVaultTitle')} ({(activeSession.memoryVault || []).length})</h2>
+              <button type="button" className={styles.modalClose} onClick={() => setActiveModal(null)}>
+                ×
+              </button>
+            </div>
+            <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+              {ui(lang, 'memoryVaultDesc')}
+            </p>
+            <form className={styles.memoryForm} onSubmit={handleAddMemoryFact}>
+              <div className={styles.memoryCatRow}>
+                {(['fact', 'promise', 'secret', 'item'] as const).map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    className={`${styles.memoryCatChip} ${newMemoryCat === cat ? styles.memoryCatActive : ''}`}
+                    onClick={() => setNewMemoryCat(cat)}
+                  >
+                    {memoryCategoryLabel(cat)}
+                  </button>
+                ))}
+              </div>
+              <div className={styles.memoryInputRow}>
+                <input
+                  className={styles.fieldInput}
+                  placeholder={ui(lang, 'addMemoryPlaceholder')}
+                  value={newMemoryText}
+                  onChange={(e) => setNewMemoryText(e.target.value)}
+                />
+                <button type="submit" className={styles.btnPrimary} disabled={!newMemoryText.trim()}>
+                  {ui(lang, 'addMemoryBtn')}
+                </button>
+              </div>
+            </form>
+            {(activeSession.memoryVault || []).length === 0 ? (
+              <p className="muted" style={{ margin: '6px 0 0', fontSize: 13 }}>
+                {ui(lang, 'emptyMemoryVault')}
+              </p>
+            ) : (
+              <div className={styles.memoryList}>
+                {(activeSession.memoryVault || []).map((fact) => (
+                  <div key={fact.id} className={styles.memoryItem}>
+                    <div className={styles.memoryItemHead}>
+                      <span className={styles.memoryBadge}>{memoryCategoryLabel(fact.category)}</span>
+                      {typeof fact.turn === 'number' && fact.turn > 0 && (
+                        <span className="muted" style={{ fontSize: 11.5 }}>
+                          {ui(lang, 'turnLabel')} {fact.turn}
+                        </span>
+                      )}
+                      <div className={styles.memoryItemActions}>
+                        <button
+                          type="button"
+                          className={`${styles.memoryActionBtn} ${fact.pinned ? styles.memoryActionPinned : ''}`}
+                          onClick={() => handleTogglePinMemory(fact.id)}
+                          aria-label={fact.pinned ? ui(lang, 'unpinMemoryLabel') : ui(lang, 'pinMemoryLabel')}
+                          title={fact.pinned ? ui(lang, 'unpinMemoryLabel') : ui(lang, 'pinMemoryLabel')}
+                        >
+                          📌
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.memoryActionBtn}
+                          onClick={() => handleDeleteMemoryFact(fact.id)}
+                          aria-label={ui(lang, 'deleteMemoryLabel')}
+                          title={ui(lang, 'deleteMemoryLabel')}
+                        >
+                          ×
+                        </button>
+                      </div>
+                    </div>
+                    <p className={styles.memoryText}>{fact.text}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      {/* Relationships & Endings Modal */}
+      {activeModal === 'relationships' && activeSession && (
+        <div
+          className={styles.modalBackdrop}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setActiveModal(null);
+          }}
+        >
+          <section className={`${styles.modalCard} ${styles.modalWide}`} role="dialog" aria-modal="true">
+            <div className={styles.modalHead}>
+              <h2>💜 {ui(lang, 'relationshipsAndEndings')}</h2>
+              <button type="button" className={styles.modalClose} onClick={() => setActiveModal(null)}>
+                ×
+              </button>
+            </div>
+            <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+              {ui(lang, 'relationshipsModalDesc')}
+            </p>
+
+            {(activeSession.relationships || []).length > 0 && (
+              <div className={styles.relationGrid}>
+                {(activeSession.relationships || []).map((rel) => (
+                  <div key={rel.name} className={styles.relationCard}>
+                    <div className={styles.relationHead}>
+                      <strong>{rel.name}</strong>
+                      <span className={styles.relationStage}>{rel.stage}</span>
+                    </div>
+                    <div className={styles.meterRow}>
+                      <span>{ui(lang, 'affection')}</span>
+                      <span>{rel.affection}%</span>
+                    </div>
+                    <div className={styles.meterTrack}>
+                      <div className={styles.meterFillAffection} style={{ width: `${rel.affection}%` }} />
+                    </div>
+                    <div className={styles.meterRow}>
+                      <span>{ui(lang, 'trustLabel')}</span>
+                      <span>{rel.trust}%</span>
+                    </div>
+                    <div className={styles.meterTrack}>
+                      <div className={styles.meterFillTrust} style={{ width: `${rel.trust}%` }} />
+                    </div>
+                    <div className={styles.meterRow}>
+                      <span>{ui(lang, 'tensionLabel')}</span>
+                      <span>{rel.tension}%</span>
+                    </div>
+                    <div className={styles.meterTrack}>
+                      <div className={styles.meterFillTension} style={{ width: `${rel.tension}%` }} />
+                    </div>
+                    {rel.notes && <p className={styles.relationNote}>{rel.notes}</p>}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className={styles.endingsSection}>
+              <h3 className={styles.endingsHeading}>
+                🏆 {ui(lang, 'unlockedEndingsTitle')} ({(activeSession.unlockedEndings || []).length})
+              </h3>
+              {(activeSession.unlockedEndings || []).length === 0 ? (
+                <p className="muted" style={{ margin: 0, fontSize: 12.5 }}>
+                  {ui(lang, 'noEndingsUnlockedYet')}
+                </p>
+              ) : (
+                <div className={styles.endingList}>
+                  {(activeSession.unlockedEndings || []).map((ending) => (
+                    <div key={ending.id} className={styles.endingCard}>
+                      <div className={styles.endingTop}>
+                        <span className={styles.endingTierBadge}>{endingTierLabel(ending.tier)}</span>
+                        <span className="muted" style={{ fontSize: 11.5 }}>
+                          {ui(lang, 'turnLabel')} {ending.turn}
+                        </span>
+                      </div>
+                      <strong className={styles.endingTitle}>{ending.title}</strong>
+                      {ending.characterName && (
+                        <span className={styles.endingCharTag}>{ending.characterName}</span>
+                      )}
+                      <p className={styles.endingSummary}>{ending.summary}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <p className="muted" style={{ margin: '6px 0 0', fontSize: 12 }}>
+                {ui(lang, 'milestoneHintText')}
+              </p>
+            </div>
+          </section>
         </div>
       )}
     </>

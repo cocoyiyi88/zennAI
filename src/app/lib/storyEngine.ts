@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { isIndonesian, resolveLanguage } from './i18n';
+import { isIndonesian, resolveLanguage, setPreferredLanguage } from './i18n';
 import { localizeStoryAsset } from '../components/storyAssetMap';
 import { getSupabaseClient, hasVerifiedAdultAccess } from './supabaseClient';
 
@@ -137,9 +137,53 @@ export type StoryCharacterSpec = {
   name: string;
   role?: string;
   details: string;
+  avatarUrl?: string;
 };
 
 export type StoryContentMode = 'safe' | 'mature21';
+
+export type MemoryCategory = 'fact' | 'promise' | 'secret' | 'item';
+
+export type MemoryFact = {
+  id: string;
+  text: string;
+  category: MemoryCategory;
+  pinned?: boolean;
+  turn?: number;
+  updatedAt: number;
+};
+
+export type CharacterRelationship = {
+  name: string;
+  affection: number;
+  trust: number;
+  tension: number;
+  stage: string;
+  notes?: string;
+  updatedAt: number;
+};
+
+export type EndingTier = 'romance' | 'ally' | 'rival' | 'mystery' | 'true';
+
+export type UnlockedEnding = {
+  id: string;
+  title: string;
+  characterName?: string;
+  tier: EndingTier;
+  summary: string;
+  turn: number;
+  unlockedAt: number;
+};
+
+export type OcCharacter = {
+  id: string;
+  ownerId?: string;
+  name: string;
+  role?: string;
+  details: string;
+  avatarUrl?: string;
+  updatedAt: number;
+};
 
 export type StorySession = {
   id: string;
@@ -151,6 +195,9 @@ export type StorySession = {
   characters?: StoryCharacterSpec[];
   customPrompt?: string;
   contentMode?: StoryContentMode;
+  memoryVault?: MemoryFact[];
+  relationships?: CharacterRelationship[];
+  unlockedEndings?: UnlockedEnding[];
   messages: ChatMessage[];
   turns: number;
   affection: number;
@@ -178,11 +225,16 @@ export function isSessionSafeMode(session: StorySession, settings: AiSettings): 
   return settings.safeMode;
 }
 
-const SETTINGS_KEY = 'zenn_ai_settings_v2';
-const SESSIONS_KEY = 'zenn_bagel_sessions_v2';
+const LEGACY_APP_KEYS = [
+  'zenn_ai_settings_v2',
+  'zenn_bagel_sessions_v2',
+  'zenn_chat_right_panel_v1',
+] as const;
 const MAX_AI_MESSAGE_CHARS = 12000;
+const MAX_MEMORY_FACTS = 24;
 export const SESSIONS_EVENT = 'zenn-sessions-updated';
 export const SETTINGS_EVENT = 'zenn-settings-updated';
+export const OC_LIBRARY_EVENT = 'zenn-oc-updated';
 
 export const DEFAULT_CHAT_DISPLAY: ChatDisplaySettings = {
   style: 'chat',
@@ -313,67 +365,174 @@ export async function generateAiImage(params: {
   }
 }
 
-export function loadAiSettings(): AiSettings {
-  if (typeof window === 'undefined') return DEFAULT_AI_SETTINGS;
+const EMPTY_SESSIONS: StorySession[] = [];
+const EMPTY_OC_LIST: OcCharacter[] = [];
+let memorySettings: AiSettings = DEFAULT_AI_SETTINGS;
+let memorySessions: StorySession[] = EMPTY_SESSIONS;
+let memoryOcLibrary: OcCharacter[] = EMPTY_OC_LIST;
+let legacyAppKeysCleared = false;
+
+function clearLegacyAppKeysOnce(): void {
+  if (legacyAppKeysCleared || typeof window === 'undefined') return;
+  legacyAppKeysCleared = true;
   try {
-    const raw = localStorage.getItem(SETTINGS_KEY);
-    if (!raw) return DEFAULT_AI_SETTINGS;
-    const parsed = JSON.parse(raw) as Partial<AiSettings>;
-    const pref = parsed.storyPreference === 0 || parsed.storyPreference === 1 || parsed.storyPreference === 2
-      ? parsed.storyPreference
-      : 2;
-    const chatDisplay: ChatDisplaySettings = {
-      ...DEFAULT_CHAT_DISPLAY,
-      ...(parsed.chatDisplay && typeof parsed.chatDisplay === 'object' ? parsed.chatDisplay : {}),
-      style: parsed.chatDisplay?.style === 'novel' ? 'novel' : 'chat',
-    };
-    const chatProfiles = Array.isArray(parsed.chatProfiles) ? parsed.chatProfiles : [];
-    const theme: ThemePreference =
-      parsed.theme === 'light' || parsed.theme === 'system' || parsed.theme === 'dark'
-        ? parsed.theme
-        : 'dark';
-    return {
-      ...DEFAULT_AI_SETTINGS,
-      ...parsed,
-      storyPreference: pref,
-      chatDisplay,
-      chatProfiles,
-      language: typeof parsed.language === 'string' && parsed.language ? parsed.language : 'system',
-      theme,
-    };
+    for (const key of LEGACY_APP_KEYS) {
+      window.localStorage?.removeItem(key);
+    }
   } catch {
-    return DEFAULT_AI_SETTINGS;
+    // ignore storage errors
   }
 }
 
-const EMPTY_SESSIONS: StorySession[] = [];
-let cachedSettingsRaw: string | null = null;
-let cachedSettingsVal: AiSettings = DEFAULT_AI_SETTINGS;
-let cachedSessionsRaw: string | null = null;
-let cachedSessionsVal: StorySession[] = EMPTY_SESSIONS;
+function clampMeter(val: unknown, fallback = 15): number {
+  if (typeof val !== 'number' || !Number.isFinite(val)) return fallback;
+  return Math.max(0, Math.min(100, Math.round(val)));
+}
+
+export function normalizeMemoryFacts(raw: unknown): MemoryFact[] {
+  if (!Array.isArray(raw)) return [];
+  const allowed = new Set<MemoryCategory>(['fact', 'promise', 'secret', 'item']);
+  return raw
+    .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+    .map((item, idx) => {
+      const cat = typeof item.category === 'string' && allowed.has(item.category as MemoryCategory)
+        ? (item.category as MemoryCategory)
+        : 'fact';
+      const text = typeof item.text === 'string' ? item.text.trim().slice(0, 260) : '';
+      return {
+        id: typeof item.id === 'string' && item.id.trim() ? item.id.trim() : `mem-${idx}-${Date.now()}`,
+        text,
+        category: cat,
+        pinned: Boolean(item.pinned),
+        turn: typeof item.turn === 'number' && Number.isFinite(item.turn) ? item.turn : undefined,
+        updatedAt: typeof item.updatedAt === 'number' && Number.isFinite(item.updatedAt) ? item.updatedAt : Date.now(),
+      };
+    })
+    .filter((item) => item.text.length > 0)
+    .slice(0, MAX_MEMORY_FACTS);
+}
+
+export function normalizeRelationships(raw: unknown): CharacterRelationship[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+    .map((item) => ({
+      name: typeof item.name === 'string' ? item.name.trim().slice(0, 48) : '',
+      affection: clampMeter(item.affection, 15),
+      trust: clampMeter(item.trust, 20),
+      tension: clampMeter(item.tension, 15),
+      stage: typeof item.stage === 'string' && item.stage.trim() ? item.stage.trim().slice(0, 64) : 'Neutral',
+      notes: typeof item.notes === 'string' && item.notes.trim() ? item.notes.trim().slice(0, 140) : undefined,
+      updatedAt: typeof item.updatedAt === 'number' && Number.isFinite(item.updatedAt) ? item.updatedAt : Date.now(),
+    }))
+    .filter((item) => item.name.length > 0)
+    .slice(0, 8);
+}
+
+export function normalizeUnlockedEndings(raw: unknown): UnlockedEnding[] {
+  if (!Array.isArray(raw)) return [];
+  const tiers = new Set<EndingTier>(['romance', 'ally', 'rival', 'mystery', 'true']);
+  return raw
+    .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+    .map((item, idx) => ({
+      id: typeof item.id === 'string' && item.id.trim() ? item.id.trim() : `ending-${idx}`,
+      title: typeof item.title === 'string' ? item.title.trim().slice(0, 90) : '',
+      characterName:
+        typeof item.characterName === 'string' && item.characterName.trim()
+          ? item.characterName.trim().slice(0, 48)
+          : undefined,
+      tier: typeof item.tier === 'string' && tiers.has(item.tier as EndingTier)
+        ? (item.tier as EndingTier)
+        : 'true',
+      summary: typeof item.summary === 'string' ? item.summary.trim().slice(0, 320) : '',
+      turn: typeof item.turn === 'number' && Number.isFinite(item.turn) ? item.turn : 1,
+      unlockedAt: typeof item.unlockedAt === 'number' && Number.isFinite(item.unlockedAt) ? item.unlockedAt : Date.now(),
+    }))
+    .filter((item) => item.title.length > 0)
+    .slice(0, 16);
+}
+
+export function seedSessionRelationships(
+  characters?: StoryCharacterSpec[],
+  baseAffection = 15,
+): CharacterRelationship[] {
+  if (!Array.isArray(characters)) return [];
+  const now = Date.now();
+  return characters
+    .map((c) => ({
+      name: (c.name || '').trim().slice(0, 48),
+      affection: clampMeter(baseAffection, 15),
+      trust: 20,
+      tension: 15,
+      stage: c.role?.trim() || 'Acquaintance',
+      updatedAt: now,
+    }))
+    .filter((c) => c.name.length > 0)
+    .slice(0, 6);
+}
+
+function normalizeSettings(parsed: Partial<AiSettings>): AiSettings {
+  const pref = parsed.storyPreference === 0 || parsed.storyPreference === 1 || parsed.storyPreference === 2
+    ? parsed.storyPreference
+    : 2;
+  const chatDisplay: ChatDisplaySettings = {
+    ...DEFAULT_CHAT_DISPLAY,
+    ...(parsed.chatDisplay && typeof parsed.chatDisplay === 'object' ? parsed.chatDisplay : {}),
+    style: parsed.chatDisplay?.style === 'novel' ? 'novel' : 'chat',
+  };
+  const chatProfiles = Array.isArray(parsed.chatProfiles) ? parsed.chatProfiles : [];
+  const theme: ThemePreference =
+    parsed.theme === 'light' || parsed.theme === 'system' || parsed.theme === 'dark'
+      ? parsed.theme
+      : 'dark';
+  return {
+    ...DEFAULT_AI_SETTINGS,
+    ...parsed,
+    storyPreference: pref,
+    chatDisplay,
+    chatProfiles,
+    language: typeof parsed.language === 'string' && parsed.language ? parsed.language : 'system',
+    theme,
+  };
+}
+
+function normalizeSession(session: StorySession): StorySession {
+  const seededRelations =
+    Array.isArray(session.relationships) && session.relationships.length > 0
+      ? normalizeRelationships(session.relationships)
+      : seedSessionRelationships(session.characters, session.affection);
+  return {
+    ...session,
+    coverImage: localizeStoryAsset(session.coverImage || ''),
+    memoryVault: normalizeMemoryFacts(session.memoryVault),
+    relationships: seededRelations,
+    unlockedEndings: normalizeUnlockedEndings(session.unlockedEndings),
+    messages: Array.isArray(session.messages)
+      ? session.messages.map((message) => ({
+          ...message,
+          imageUrl: message.imageUrl ? localizeStoryAsset(message.imageUrl) : undefined,
+        }))
+      : [],
+  };
+}
+
+export function loadAiSettings(): AiSettings {
+  clearLegacyAppKeysOnce();
+  return memorySettings;
+}
 
 function subscribeSettingsStore(callback: () => void): () => void {
   if (typeof window === 'undefined') return () => {};
   const onChange = () => callback();
   window.addEventListener(SETTINGS_EVENT, onChange);
-  window.addEventListener('storage', onChange);
   return () => {
     window.removeEventListener(SETTINGS_EVENT, onChange);
-    window.removeEventListener('storage', onChange);
   };
 }
 
 function getSettingsSnapshot(): AiSettings {
-  if (typeof window === 'undefined') return DEFAULT_AI_SETTINGS;
-  try {
-    const raw = localStorage.getItem(SETTINGS_KEY);
-    if (raw === cachedSettingsRaw) return cachedSettingsVal;
-    cachedSettingsRaw = raw;
-    cachedSettingsVal = loadAiSettings();
-    return cachedSettingsVal;
-  } catch {
-    return DEFAULT_AI_SETTINGS;
-  }
+  clearLegacyAppKeysOnce();
+  return memorySettings;
 }
 
 export function useAiSettings(): AiSettings {
@@ -388,24 +547,14 @@ function subscribeSessionsStore(callback: () => void): () => void {
   if (typeof window === 'undefined') return () => {};
   const onChange = () => callback();
   window.addEventListener(SESSIONS_EVENT, onChange);
-  window.addEventListener('storage', onChange);
   return () => {
     window.removeEventListener(SESSIONS_EVENT, onChange);
-    window.removeEventListener('storage', onChange);
   };
 }
 
 function getSessionsSnapshot(): StorySession[] {
-  if (typeof window === 'undefined') return EMPTY_SESSIONS;
-  try {
-    const raw = localStorage.getItem(SESSIONS_KEY);
-    if (raw === cachedSessionsRaw) return cachedSessionsVal;
-    cachedSessionsRaw = raw;
-    cachedSessionsVal = loadSessions();
-    return cachedSessionsVal;
-  } catch {
-    return EMPTY_SESSIONS;
-  }
+  clearLegacyAppKeysOnce();
+  return memorySessions;
 }
 
 export function useStorySessions(): StorySession[] {
@@ -416,13 +565,37 @@ export function useStorySessions(): StorySession[] {
   );
 }
 
+function subscribeOcStore(callback: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const onChange = () => callback();
+  window.addEventListener(OC_LIBRARY_EVENT, onChange);
+  return () => {
+    window.removeEventListener(OC_LIBRARY_EVENT, onChange);
+  };
+}
+
+function getOcSnapshot(): OcCharacter[] {
+  clearLegacyAppKeysOnce();
+  return memoryOcLibrary;
+}
+
+export function useOcLibrary(): OcCharacter[] {
+  return useSyncExternalStore(
+    subscribeOcStore,
+    getOcSnapshot,
+    () => EMPTY_OC_LIST,
+  );
+}
+
 export function saveAiSettingsLocalOnly(settings: AiSettings, preserveTimestamp = false): AiSettings {
-  const stamped: AiSettings = {
+  clearLegacyAppKeysOnce();
+  const stamped: AiSettings = normalizeSettings({
     ...settings,
     updatedAt: preserveTimestamp ? (settings.updatedAt || 0) : Date.now(),
-  };
+  });
+  memorySettings = stamped;
+  setPreferredLanguage(stamped.language);
   if (typeof window !== 'undefined') {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(stamped));
     window.dispatchEvent(new CustomEvent(SETTINGS_EVENT));
   }
   return stamped;
@@ -439,32 +612,18 @@ export async function saveAiSettings(settings: AiSettings): Promise<void> {
 }
 
 export function loadSessions(): StorySession[] {
-  if (typeof window === 'undefined') return [];
-  try {
-    const raw = localStorage.getItem(SESSIONS_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return (parsed as StorySession[]).map((session) => ({
-      ...session,
-      coverImage: localizeStoryAsset(session.coverImage || ''),
-      messages: Array.isArray(session.messages)
-        ? session.messages.map((message) => ({
-            ...message,
-            imageUrl: message.imageUrl ? localizeStoryAsset(message.imageUrl) : undefined,
-          }))
-        : [],
-    }));
-  } catch {
-    return [];
-  }
+  clearLegacyAppKeysOnce();
+  return memorySessions;
 }
 
 export function saveSessionsLocalOnly(sessions: StorySession[]): void {
-  if (typeof window === 'undefined') return;
-  const sorted = [...sessions].sort((a, b) => b.updatedAt - a.updatedAt);
-  localStorage.setItem(SESSIONS_KEY, JSON.stringify(sorted));
-  window.dispatchEvent(new CustomEvent(SESSIONS_EVENT));
+  clearLegacyAppKeysOnce();
+  memorySessions = [...sessions]
+    .map(normalizeSession)
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(SESSIONS_EVENT));
+  }
 }
 
 export function saveSessions(sessions: StorySession[]): void {
@@ -472,22 +631,129 @@ export function saveSessions(sessions: StorySession[]): void {
 }
 
 export function upsertSession(session: StorySession): StorySession[] {
-  const list = loadSessions().filter((item) => item.id !== session.id);
-  const next = [session, ...list];
-  saveSessionsLocalOnly(next);
+  const normalized = normalizeSession(session);
+  const list = memorySessions.filter((item) => item.id !== normalized.id);
+  const next = [normalized, ...list].sort((a, b) => b.updatedAt - a.updatedAt);
+  memorySessions = next;
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(SESSIONS_EVENT));
+  }
   void import('./cloudSync')
-    .then((m) => m.pushSessionToCloud(session))
+    .then((m) => m.pushSessionToCloud(normalized))
     .catch(() => {});
   return next;
 }
 
 export function deleteSession(id: string): StorySession[] {
-  const next = loadSessions().filter((item) => item.id !== id);
-  saveSessionsLocalOnly(next);
+  const next = memorySessions.filter((item) => item.id !== id);
+  memorySessions = next;
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(SESSIONS_EVENT));
+  }
   void import('./cloudSync')
     .then((m) => m.deleteSessionFromCloud(id))
     .catch(() => {});
   return next;
+}
+
+export function loadOcLibrary(): OcCharacter[] {
+  clearLegacyAppKeysOnce();
+  return memoryOcLibrary;
+}
+
+export function saveOcLibraryLocalOnly(ocs: OcCharacter[]): void {
+  clearLegacyAppKeysOnce();
+  memoryOcLibrary = [...ocs]
+    .map((oc) => ({
+      ...oc,
+      name: (oc.name || '').trim().slice(0, 48),
+      role: oc.role?.trim().slice(0, 64) || undefined,
+      details: (oc.details || '').trim().slice(0, 600),
+      avatarUrl: oc.avatarUrl ? localizeStoryAsset(oc.avatarUrl) : undefined,
+      updatedAt: oc.updatedAt || Date.now(),
+    }))
+    .filter((oc) => oc.name.length > 0 || oc.details.length > 0)
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(OC_LIBRARY_EVENT));
+  }
+}
+
+export function saveOcToLibrary(oc: Omit<OcCharacter, 'id' | 'updatedAt'> & { id?: string }): OcCharacter {
+  const clean: OcCharacter = {
+    id: oc.id?.trim() || `oc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    ownerId: oc.ownerId,
+    name: oc.name.trim().slice(0, 48),
+    role: oc.role?.trim().slice(0, 64) || undefined,
+    details: oc.details.trim().slice(0, 600),
+    avatarUrl: oc.avatarUrl ? localizeStoryAsset(oc.avatarUrl) : undefined,
+    updatedAt: Date.now(),
+  };
+  const rest = memoryOcLibrary.filter((item) => item.id !== clean.id);
+  saveOcLibraryLocalOnly([clean, ...rest]);
+  void import('./cloudSync')
+    .then((m) => m.pushOcToCloud(clean))
+    .catch(() => {});
+  return clean;
+}
+
+export function deleteOcFromLibrary(id: string): void {
+  saveOcLibraryLocalOnly(memoryOcLibrary.filter((item) => item.id !== id));
+  void import('./cloudSync')
+    .then((m) => m.deleteOcFromCloud(id))
+    .catch(() => {});
+}
+
+export function resetInMemoryUserState(): void {
+  memorySessions = EMPTY_SESSIONS;
+  memoryOcLibrary = EMPTY_OC_LIST;
+  memorySettings = DEFAULT_AI_SETTINGS;
+  setPreferredLanguage(DEFAULT_AI_SETTINGS.language);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(SESSIONS_EVENT));
+    window.dispatchEvent(new CustomEvent(OC_LIBRARY_EVENT));
+    window.dispatchEvent(new CustomEvent(SETTINGS_EVENT));
+  }
+}
+
+export function addMemoryFactToSession(
+  session: StorySession,
+  text: string,
+  category: MemoryCategory,
+): StorySession {
+  const clean = text.trim().slice(0, 240);
+  if (!clean) return session;
+  const now = Date.now();
+  const entry: MemoryFact = {
+    id: `mem-manual-${now.toString(36)}`,
+    text: clean,
+    category,
+    pinned: true,
+    turn: session.turns,
+    updatedAt: now,
+  };
+  const nextVault = [entry, ...(session.memoryVault || [])].slice(0, MAX_MEMORY_FACTS);
+  const updated: StorySession = { ...session, memoryVault: nextVault, updatedAt: now };
+  upsertSession(updated);
+  return updated;
+}
+
+export function toggleMemoryPinInSession(session: StorySession, factId: string): StorySession {
+  const now = Date.now();
+  const nextVault = (session.memoryVault || []).map((m) =>
+    m.id === factId ? { ...m, pinned: !m.pinned, updatedAt: now } : m,
+  );
+  const updated: StorySession = { ...session, memoryVault: nextVault, updatedAt: now };
+  upsertSession(updated);
+  return updated;
+}
+
+export function deleteMemoryFactFromSession(session: StorySession, factId: string): StorySession {
+  const now = Date.now();
+  const nextVault = (session.memoryVault || []).filter((m) => m.id !== factId);
+  const updated: StorySession = { ...session, memoryVault: nextVault, updatedAt: now };
+  upsertSession(updated);
+  return updated;
 }
 
 export function makeSessionId(title: string): string {
@@ -638,6 +904,248 @@ function formatCharactersPrompt(characters?: StoryCharacterSpec[]): string {
     .join('\n');
 }
 
+function buildMemoryPromptBlock(session: StorySession, idMode: boolean): string {
+  const vault = normalizeMemoryFacts(session.memoryVault);
+  if (vault.length === 0) return '';
+  const ordered = [...vault]
+    .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.updatedAt - a.updatedAt)
+    .slice(0, 14);
+  const label = idMode
+    ? 'MEMORY VAULT (Fakta, janji, rahasia & item penting — WAJIB konsisten dengan ini):'
+    : 'MEMORY VAULT (Key facts, promises, secrets & items — MUST stay consistent with these):';
+  return `${label}\n${ordered.map((m) => `- [${m.pinned ? 'PIN/' : ''}${m.category}] ${m.text}`).join('\n')}`;
+}
+
+function buildRelationshipPromptBlock(session: StorySession, idMode: boolean): string {
+  const rels =
+    session.relationships && session.relationships.length > 0
+      ? normalizeRelationships(session.relationships)
+      : seedSessionRelationships(session.characters, session.affection);
+  if (rels.length === 0) return '';
+  const label = idMode
+    ? 'MATRIKS HUBUNGAN TOKOH SAAT INI:'
+    : 'CURRENT CHARACTER RELATIONSHIP MATRIX:';
+  const lines = rels.map((r) =>
+    idMode
+      ? `- ${r.name}: Afeksi ${r.affection}%, Kepercayaan ${r.trust}%, Ketegangan ${r.tension}% (${r.stage})`
+      : `- ${r.name}: Affection ${r.affection}%, Trust ${r.trust}%, Tension ${r.tension}% (${r.stage})`,
+  );
+  const unlocked = normalizeUnlockedEndings(session.unlockedEndings);
+  if (unlocked.length > 0) {
+    lines.push(
+      idMode
+        ? `Ending sudah terbuka (jangan ulangi): ${unlocked.map((e) => e.title).join(', ')}`
+        : `Unlocked endings (do not repeat): ${unlocked.map((e) => e.title).join(', ')}`,
+    );
+  }
+  return `${label}\n${lines.join('\n')}`;
+}
+
+function mergeTurnMemoryAndRelations(params: {
+  session: StorySession;
+  parsed: Record<string, unknown> | null;
+  statusCard?: StatusCardData;
+  nextTurn: number;
+  idMode: boolean;
+}): {
+  memoryVault: MemoryFact[];
+  relationships: CharacterRelationship[];
+  unlockedEndings: UnlockedEnding[];
+  newlyUnlockedEndings: UnlockedEnding[];
+} {
+  const { session, parsed, statusCard, nextTurn, idMode } = params;
+  const now = Date.now();
+
+  // 1. Merge Memory Vault updates (max 2 new concise facts per turn)
+  const existingMem = normalizeMemoryFacts(session.memoryVault);
+  const seenMem = new Set(existingMem.map((m) => m.text.toLowerCase()));
+  const rawUpdates = Array.isArray(parsed?.memoryUpdates) ? parsed.memoryUpdates : [];
+  const allowedCats = new Set<MemoryCategory>(['fact', 'promise', 'secret', 'item']);
+  const addedMem: MemoryFact[] = [];
+  for (let i = 0; i < rawUpdates.length && addedMem.length < 2; i += 1) {
+    const item = rawUpdates[i];
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as Record<string, unknown>;
+    const text = typeof rec.text === 'string' ? rec.text.trim().slice(0, 220) : '';
+    if (text.length < 6 || seenMem.has(text.toLowerCase())) continue;
+    const cat = typeof rec.category === 'string' && allowedCats.has(rec.category as MemoryCategory)
+      ? (rec.category as MemoryCategory)
+      : 'fact';
+    seenMem.add(text.toLowerCase());
+    addedMem.push({
+      id: `mem-${now.toString(36)}-${i}`,
+      text,
+      category: cat,
+      pinned: false,
+      turn: nextTurn,
+      updatedAt: now,
+    });
+  }
+  const mergedMem = [...existingMem, ...addedMem]
+    .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.updatedAt - a.updatedAt)
+    .slice(0, MAX_MEMORY_FACTS);
+
+  // 2. Merge Character Relationships
+  const baseRels =
+    session.relationships && session.relationships.length > 0
+      ? normalizeRelationships(session.relationships)
+      : seedSessionRelationships(session.characters, session.affection);
+  const relMap = new Map<string, CharacterRelationship>(
+    baseRels.map((r) => [r.name.toLowerCase(), { ...r }]),
+  );
+
+  for (const ch of statusCard?.characters || []) {
+    const key = ch.name.trim().toLowerCase();
+    if (!key) continue;
+    const prev = relMap.get(key);
+    relMap.set(key, {
+      name: ch.name.trim().slice(0, 48),
+      affection: clampMeter(ch.affection, prev?.affection ?? session.affection),
+      trust: prev?.trust ?? 20,
+      tension: prev?.tension ?? 15,
+      stage: ch.stage || prev?.stage || 'Stage 1',
+      notes: prev?.notes,
+      updatedAt: now,
+    });
+  }
+
+  const clampDelta = (v: unknown) =>
+    typeof v === 'number' && Number.isFinite(v) ? Math.max(-25, Math.min(25, Math.round(v))) : 0;
+  const rawRelUpdates = Array.isArray(parsed?.relationshipUpdates) ? parsed.relationshipUpdates : [];
+  for (const item of rawRelUpdates.slice(0, 4)) {
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as Record<string, unknown>;
+    const name = typeof rec.name === 'string' ? rec.name.trim().slice(0, 48) : '';
+    if (!name) continue;
+    const key = name.toLowerCase();
+    const prev = relMap.get(key) || {
+      name,
+      affection: session.affection,
+      trust: 20,
+      tension: 15,
+      stage: idMode ? 'Tahap 1' : 'Stage 1',
+      updatedAt: now,
+    };
+    relMap.set(key, {
+      name: prev.name,
+      affection: clampMeter(prev.affection + clampDelta(rec.affectionDelta), prev.affection),
+      trust: clampMeter(prev.trust + clampDelta(rec.trustDelta), prev.trust),
+      tension: clampMeter(prev.tension + clampDelta(rec.tensionDelta), prev.tension),
+      stage:
+        typeof rec.stage === 'string' && rec.stage.trim()
+          ? rec.stage.trim().slice(0, 64)
+          : prev.stage,
+      notes:
+        typeof rec.note === 'string' && rec.note.trim()
+          ? rec.note.trim().slice(0, 140)
+          : prev.notes,
+      updatedAt: now,
+    });
+  }
+  const relationships = Array.from(relMap.values()).slice(0, 6);
+
+  // 3. Evaluate & unlock story endings (AI narrative ending + deterministic milestones)
+  const existingEndings = normalizeUnlockedEndings(session.unlockedEndings);
+  const existingIds = new Set(existingEndings.map((e) => e.id));
+  const newlyUnlocked: UnlockedEnding[] = [];
+  const pushEnding = (candidate: UnlockedEnding) => {
+    if (existingIds.has(candidate.id)) return;
+    existingIds.add(candidate.id);
+    newlyUnlocked.push(candidate);
+  };
+
+  if (nextTurn >= 4 && parsed?.unlockedEnding && typeof parsed.unlockedEnding === 'object') {
+    const ue = parsed.unlockedEnding as Record<string, unknown>;
+    const title = typeof ue.title === 'string' ? ue.title.trim().slice(0, 90) : '';
+    const summary = typeof ue.summary === 'string' ? ue.summary.trim().slice(0, 280) : '';
+    const validTiers = new Set<EndingTier>(['romance', 'ally', 'rival', 'mystery', 'true']);
+    const tier = typeof ue.tier === 'string' && validTiers.has(ue.tier as EndingTier)
+      ? (ue.tier as EndingTier)
+      : 'true';
+    if (title && summary) {
+      const slug = makeSessionId(title).slice(0, 28);
+      pushEnding({
+        id: `ai-${slug}-${nextTurn}`,
+        title,
+        characterName:
+          typeof ue.characterName === 'string' && ue.characterName.trim()
+            ? ue.characterName.trim().slice(0, 48)
+            : undefined,
+        tier,
+        summary,
+        turn: nextTurn,
+        unlockedAt: now,
+      });
+    }
+  }
+
+  if (nextTurn >= 5) {
+    for (const rel of relationships) {
+      const charSlug = rel.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 20) || 'char';
+      if (rel.affection >= 80) {
+        pushEnding({
+          id: `milestone-romance-${charSlug}`,
+          title: idMode ? `Hati Tertaut: ${rel.name}` : `Heartbound: ${rel.name}`,
+          characterName: rel.name,
+          tier: 'romance',
+          summary: idMode
+            ? `Ikatan afeksi dengan ${rel.name} mencapai puncak (${rel.affection}%).`
+            : `Your romantic bond with ${rel.name} reached a defining milestone (${rel.affection}%).`,
+          turn: nextTurn,
+          unlockedAt: now,
+        });
+      }
+      if (rel.trust >= 80) {
+        pushEnding({
+          id: `milestone-ally-${charSlug}`,
+          title: idMode ? `Sekutu Sejati: ${rel.name}` : `Unbreakable Trust: ${rel.name}`,
+          characterName: rel.name,
+          tier: 'ally',
+          summary: idMode
+            ? `${rel.name} menaruh kepercayaan penuh padamu di tengah konflik.`
+            : `${rel.name} now places complete, unshakable trust in you.`,
+          turn: nextTurn,
+          unlockedAt: now,
+        });
+      }
+      if (rel.tension >= 85) {
+        pushEnding({
+          id: `milestone-rival-${charSlug}`,
+          title: idMode ? `Titik Puncak Ketegangan: ${rel.name}` : `Breaking Point: ${rel.name}`,
+          characterName: rel.name,
+          tier: 'rival',
+          summary: idMode
+            ? `Ketegangan membara dengan ${rel.name} memicu konfrontasi penentu.`
+            : `Sky-high tension with ${rel.name} triggered a dramatic confrontation.`,
+          turn: nextTurn,
+          unlockedAt: now,
+        });
+      }
+    }
+  }
+
+  const secretCount = mergedMem.filter((m) => m.category === 'secret').length;
+  if (nextTurn >= 6 && secretCount >= 3) {
+    pushEnding({
+      id: 'milestone-mystery-secrets',
+      title: idMode ? 'Semua Rahasia Terkuak' : 'Truth Behind Every Secret',
+      tier: 'mystery',
+      summary: idMode
+        ? `${secretCount} rahasia penting dunia cerita berhasil dipecahkan.`
+        : `${secretCount} hidden story secrets were uncovered across your investigation.`,
+      turn: nextTurn,
+      unlockedAt: now,
+    });
+  }
+
+  return {
+    memoryVault: mergedMem,
+    relationships,
+    unlockedEndings: [...existingEndings, ...newlyUnlocked].slice(0, 16),
+    newlyUnlockedEndings: newlyUnlocked,
+  };
+}
+
 function buildSystemPrompt(session: StorySession, settings: AiSettings, safeOverride?: boolean): string {
   const effectiveLang = resolveLanguage(settings.language);
   const effectiveSafe = safeOverride ?? isSessionSafeMode(session, settings);
@@ -650,6 +1158,9 @@ function buildSystemPrompt(session: StorySession, settings: AiSettings, safeOver
   const playerBio = activeProfile ? buildPersonaSummary(activeProfile) : settings.personaBio;
   const charBlock = formatCharactersPrompt(session.characters);
   const cleanSetting = session.storySetting?.trim() || '';
+  const idMode = effectiveLang === 'id';
+  const memoryBlock = buildMemoryPromptBlock(session, idMode);
+  const relationBlock = buildRelationshipPromptBlock(session, idMode);
 
   const langMap: Record<string, string> = {
     en: 'English',
@@ -671,19 +1182,21 @@ function buildSystemPrompt(session: StorySession, settings: AiSettings, safeOver
   };
   const targetLang = langMap[effectiveLang] || getLanguageLabel(effectiveLang) || 'English';
 
-  if (effectiveLang === 'id') {
+  if (idMode) {
     return [
-      '[WAJIB 100% BAHASA INDONESIA] Tulis SELURUH isi "narration", "dialogues", "statusCard" (stage, action, outfit, schedule, environment), dan 3 "suggestions" dalam Bahasa Indonesia yang alami dan ekspresif. DILARANG memakai bahasa Inggris pada narasi, dialog, maupun status meskipun judul cerita, premis, atau riwayat pesan sebelumnya berbahasa Inggris! HANYA field "image" yang ditulis dalam bahasa Inggris.',
+      '[WAJIB 100% BAHASA INDONESIA] Tulis SELURUH isi "narration", "dialogues", "statusCard" (stage, action, outfit, schedule, environment), "memoryUpdates", "relationshipUpdates", dan 3 "suggestions" dalam Bahasa Indonesia yang alami. DILARANG memakai bahasa Inggris kecuali field "image".',
       `Kamu penutur RPG interaktif gaya BagelChat untuk cerita "${session.title}".`,
       cleanSetting ? `Latar cerita / Setting: ${cleanSetting}` : '',
       `Premis: ${session.description}`,
       charBlock
         ? `Tokoh & Detail Karakter (wajib gunakan nama, sifat, penampilan, dan detail ini pada dialog & statusCard):\n${charBlock}`
         : '',
+      memoryBlock,
+      relationBlock,
       session.customPrompt ? `Aturan dunia / gaya narasi: ${session.customPrompt}` : '',
-      `Pemain: "${playerName}" (${playerBio}). Afeksi saat ini: ${session.affection}%.`,
-      'Tulis ringkas namun hidup: narration 1-2 kalimat; dialogues 1-2 baris pendek; statusCard ringkas (2-6 kata per field dalam Bahasa Indonesia); 3 suggestions singkat dalam Bahasa Indonesia; image prompt 12-16 kata anime/webtoon (Inggris).',
-      'Balas HANYA JSON valid: {"narration":"<narasi 1-2 kalimat Bahasa Indonesia>","dialogues":[{"speaker":"<Nama>","text":"<dialog Bahasa Indonesia tanpa kutip>"}],"statusCard":{"characters":[{"emoji":"💜","name":"<Nama>","stage":"Tahap 1: Waspada","affection":15,"action":"<aksi Bahasa Indonesia>","outfit":"<pakaian Bahasa Indonesia>","schedule":"<jadwal Bahasa Indonesia>"}],"environment":["📍 <lokasi> · 🕒 <jam>","✨ <suasana>"]},"suggestions":["<opsi A Indonesia>","<opsi B Indonesia>","<opsi C Indonesia>"],"image":"<12-16 word English anime scene prompt>"}',
+      `Pemain: "${playerName}" (${playerBio}). Giliran ke-${session.turns + 1}. Afeksi utama: ${session.affection}%.`,
+      'Tulis ringkas namun hidup: narration 1-2 kalimat; dialogues 1-2 baris pendek; statusCard ringkas; sertakan maksimal 1-2 memoryUpdates bila ada fakta/janji/rahasia/item BARU yang penting; update relationshipUpdates per tokoh bila interaksi bermakna; sertakan unlockedEnding HANYA jika cerita mencapai titik puncak/resolusi dramatis.',
+      'Balas HANYA JSON valid: {"narration":"<narasi>","dialogues":[{"speaker":"<Nama>","text":"<dialog>"}],"statusCard":{"characters":[{"emoji":"💜","name":"<Nama>","stage":"Tahap 1: Waspada","affection":15,"action":"<aksi>","outfit":"<pakaian>","schedule":"<jadwal>"}],"environment":["📍 <lokasi> · 🕒 <jam>","✨ <suasana>"]},"memoryUpdates":[{"category":"fact|promise|secret|item","text":"<1 kalimat ringkas fakta baru>"}],"relationshipUpdates":[{"name":"<Nama>","affectionDelta":0,"trustDelta":0,"tensionDelta":0,"stage":"<tahap hubungan>"}],"unlockedEnding":null,"suggestions":["<opsi A>","<opsi B>","<opsi C>"],"image":"<12-16 word English anime scene prompt>"}',
       policy,
     ]
       .filter(Boolean)
@@ -691,17 +1204,19 @@ function buildSystemPrompt(session: StorySession, settings: AiSettings, safeOver
   }
 
   return [
-    `[STRICT LANGUAGE RULE] Write 100% in ${targetLang} for "narration", "dialogues", "statusCard", and all 3 "suggestions", regardless of story title, premise, or prior message history. Only the "image" field must stay in English.`,
+    `[STRICT LANGUAGE RULE] Write 100% in ${targetLang} for "narration", "dialogues", "statusCard", "memoryUpdates", "relationshipUpdates", and all 3 "suggestions". Only "image" stays in English.`,
     `Interactive RPG narrator in BagelChat style for "${session.title}".`,
     cleanSetting ? `Story setting / backdrop: ${cleanSetting}` : '',
     `Premise: ${session.description}`,
     charBlock
       ? `Characters & Detailed Descriptions (strictly reflect these names, appearances, outfits, and personalities in dialogues & statusCard):\n${charBlock}`
       : '',
+    memoryBlock,
+    relationBlock,
     session.customPrompt ? `World rules / narrative tone: ${session.customPrompt}` : '',
-    `Player: "${playerName}" (${playerBio}). Current affection: ${session.affection}%.`,
-    'Keep output concise and vivid: narration 1-2 sentences; dialogues 1-2 short lines; statusCard 2-6 words per field; 3 short suggestions; image prompt 12-16 words English anime/webtoon style.',
-    'Reply ONLY valid JSON: {"narration":"<1-2 sentence narration>","dialogues":[{"speaker":"<Name>","text":"<spoken dialogue without quotes>"}],"statusCard":{"characters":[{"emoji":"💜","name":"<Name>","stage":"Stage 1: Wary","affection":15,"action":"<action>","outfit":"<outfit>","schedule":"<schedule>"}],"environment":["📍 <location> · 🕒 <time>","✨ <mood>"]},"suggestions":["<option A>","<option B>","<option C>"],"image":"<12-16 word anime scene prompt>"}',
+    `Player: "${playerName}" (${playerBio}). Turn ${session.turns + 1}. Main affection: ${session.affection}%.`,
+    'Keep output concise and vivid: include 0-2 "memoryUpdates" ONLY for genuinely new important facts/promises/secrets/items; adjust "relationshipUpdates" deltas (-15..+15) when interactions shift dynamics; set "unlockedEnding" object ONLY at a true dramatic climax/resolution (otherwise null).',
+    'Reply ONLY valid JSON: {"narration":"<1-2 sentences>","dialogues":[{"speaker":"<Name>","text":"<spoken dialogue>"}],"statusCard":{"characters":[{"emoji":"💜","name":"<Name>","stage":"Stage 1: Wary","affection":15,"action":"<action>","outfit":"<outfit>","schedule":"<schedule>"}],"environment":["📍 <location> · 🕒 <time>","✨ <mood>"]},"memoryUpdates":[{"category":"fact|promise|secret|item","text":"<concise new story fact>"}],"relationshipUpdates":[{"name":"<Character>","affectionDelta":0,"trustDelta":0,"tensionDelta":0,"stage":"<stage>"}],"unlockedEnding":null,"suggestions":["<option A>","<option B>","<option C>"],"image":"<12-16 word anime scene prompt>"}',
     policy,
   ]
     .filter(Boolean)
@@ -810,6 +1325,10 @@ export async function generateStoryTurn(params: {
   suggestions: string[];
   imagePrompt: string;
   imageUrl?: string;
+  memoryVault?: MemoryFact[];
+  relationships?: CharacterRelationship[];
+  unlockedEndings?: UnlockedEnding[];
+  newlyUnlockedEndings?: UnlockedEnding[];
   modelUsed?: string;
   isFallback: boolean;
 }> {
@@ -950,6 +1469,14 @@ export async function generateStoryTurn(params: {
       ? await generateAiImage({ prompt: imagePrompt, kind: 'scene', safe: effectiveSafe })
       : null;
 
+    const tracked = mergeTurnMemoryAndRelations({
+      session,
+      parsed,
+      statusCard,
+      nextTurn: session.turns + 1,
+      idMode: effectiveLang === 'id',
+    });
+
     return {
       reply: legacyReply,
       narration: narration || undefined,
@@ -958,6 +1485,10 @@ export async function generateStoryTurn(params: {
       suggestions,
       imagePrompt,
       imageUrl: sceneArt?.imageDataUrl,
+      memoryVault: tracked.memoryVault,
+      relationships: tracked.relationships,
+      unlockedEndings: tracked.unlockedEndings,
+      newlyUnlockedEndings: tracked.newlyUnlockedEndings,
       modelUsed,
       isFallback: false,
     };

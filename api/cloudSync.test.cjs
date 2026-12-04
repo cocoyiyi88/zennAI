@@ -10,12 +10,21 @@ const SRC_APP_DIR = path.resolve(__dirname, '..', 'src', 'app');
 
 function createStorageMock() {
   const store = new Map();
-  return {
-    getItem: (k) => (store.has(k) ? store.get(k) : null),
-    setItem: (k, v) => { store.set(k, String(v)); },
+  const mock = {
+    setCalls: 0,
+    getCalls: 0,
+    getItem: (k) => {
+      mock.getCalls += 1;
+      return store.has(k) ? store.get(k) : null;
+    },
+    setItem: (k, v) => {
+      mock.setCalls += 1;
+      store.set(k, String(v));
+    },
     removeItem: (k) => { store.delete(k); },
     clear: () => { store.clear(); },
   };
+  return mock;
 }
 
 function createWindowMock(storage) {
@@ -135,7 +144,7 @@ function createHarness(fakeSupabase) {
 
   const cloudSync = loadTsModule(path.join(LIB_DIR, 'cloudSync.ts'));
   const storyEngine = loadTsModule(path.join(LIB_DIR, 'storyEngine.ts'));
-  return { cloudSync, storyEngine, cleanup };
+  return { cloudSync, storyEngine, storage, cleanup };
 }
 
 test('syncCloudOnLogin coalesces concurrent calls via singleflight lock', async () => {
@@ -167,6 +176,20 @@ test('syncCloudOnLogin coalesces concurrent calls via singleflight lock', async 
                     return profileGate.promise;
                   },
                 };
+              },
+            };
+          },
+          async upsert() {
+            return { error: null };
+          },
+        };
+      }
+      if (table === 'oc_characters') {
+        return {
+          select() {
+            return {
+              async eq() {
+                return { data: [], error: null };
               },
             };
           },
@@ -636,6 +659,158 @@ test('loadSessions preserves safe raster data URL covers/scenes while blocking S
     assert.equal(aiSession.coverImage, safeCover);
     assert.equal(aiSession.messages[0].imageUrl, safeScene);
     assert.equal(svgSession.coverImage, '/story-art/fallback-1.png');
+  } finally {
+    cleanup();
+  }
+});
+
+test('zero localStorage writes and 0006 sync for Memory Vault, Relationships/Endings, and OC Library', async () => {
+  const upsertedSessions = [];
+  const upsertedOcs = [];
+
+  const fakeClient = {
+    auth: {
+      async getSession() {
+        return {
+          data: {
+            session: {
+              user: { id: 'user-v6', email: 'v6@example.com', user_metadata: { full_name: 'Aria' }, app_metadata: { provider: 'email' } },
+            },
+          },
+        };
+      },
+    },
+    from(table) {
+      if (table === 'profiles') {
+        return {
+          select() {
+            return {
+              eq() {
+                return {
+                  async maybeSingle() {
+                    return {
+                      data: {
+                        persona_name: 'Aria',
+                        persona_bio: 'Curator',
+                        safe_mode: true,
+                        image_gen: false,
+                        model: 'gemini-3.1-flash-lite',
+                        story_preference: 2,
+                        updated_at: '2026-01-01T00:00:00Z',
+                      },
+                      error: null,
+                    };
+                  },
+                };
+              },
+            };
+          },
+          async upsert() { return { error: null }; },
+        };
+      }
+      if (table === 'story_sessions') {
+        return {
+          select() {
+            return {
+              async eq() {
+                return {
+                  data: [
+                    {
+                      session_id: 's-cloud-v6',
+                      title: 'Cloud Story',
+                      description: 'From cloud',
+                      cover_image: '/story-art/100472982375274654.jpg',
+                      memory_vault: [{ id: 'm-1', text: 'Rania carries a silver key.', category: 'item', pinned: true, turn: 2, updated_at: 100 }],
+                      relationships: [{ name: 'Rania', affection: 65, trust: 70, tension: 35, stage: 'Confidant', updatedAt: 100 }],
+                      unlocked_endings: [{ id: 'end-1', title: 'Rooftop Vow', characterName: 'Rania', tier: 'romance', summary: 'She stayed in the rain.', turn: 6, unlockedAt: 100 }],
+                      messages: [],
+                      turns: 6,
+                      affection: 65,
+                      updated_at: 2000,
+                    },
+                  ],
+                  error: null,
+                };
+              },
+            };
+          },
+          async upsert(rows) {
+            upsertedSessions.push(...(Array.isArray(rows) ? rows : [rows]));
+            return { error: null };
+          },
+        };
+      }
+      if (table === 'oc_characters') {
+        return {
+          select() {
+            return {
+              async eq() {
+                return {
+                  data: [
+                    {
+                      id: 'oc-cloud-1',
+                      name: 'Seraphine',
+                      role: 'Mage',
+                      details: 'Silver hair',
+                      avatar_url: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==',
+                      updated_at: 3000,
+                    },
+                  ],
+                  error: null,
+                };
+              },
+            };
+          },
+          async upsert(rows) {
+            upsertedOcs.push(...(Array.isArray(rows) ? rows : [rows]));
+            return { error: null };
+          },
+        };
+      }
+      throw new Error(`Unexpected table ${table}`);
+    },
+  };
+
+  const { cloudSync, storyEngine, storage, cleanup } = createHarness(fakeClient);
+  try {
+    await storyEngine.saveAiSettings({ ...storyEngine.DEFAULT_AI_SETTINGS, language: 'id' });
+    storyEngine.upsertSession({
+      id: 's-local-v6',
+      title: 'Local In-Memory',
+      description: 'Desc',
+      coverImage: '/story-art/98878081535600418.jpg',
+      memoryVault: [{ id: 'm-local', text: 'Elevator stopped on floor 32.', category: 'fact', pinned: true, turn: 1, updatedAt: 50 }],
+      relationships: [{ name: 'Kenzo', affection: 40, trust: 55, tension: 20, stage: 'Ally', updatedAt: 50 }],
+      unlockedEndings: [],
+      messages: [],
+      turns: 1,
+      affection: 40,
+      updatedAt: 5000,
+    });
+    storyEngine.saveOcToLibrary({
+      id: 'oc-local-1',
+      name: 'Kael',
+      role: 'Detective',
+      details: 'Long grey coat',
+    });
+
+    const synced = await cloudSync.syncCloudOnLogin();
+    assert.equal(synced.syncedSessions, 2);
+
+    const sessions = storyEngine.loadSessions();
+    const cloudSession = sessions.find((s) => s.id === 's-cloud-v6');
+    assert.equal(cloudSession.memoryVault[0].text, 'Rania carries a silver key.');
+    assert.equal(cloudSession.relationships[0].trust, 70);
+    assert.equal(cloudSession.unlockedEndings[0].title, 'Rooftop Vow');
+
+    const ocs = storyEngine.loadOcLibrary();
+    assert.equal(ocs.length, 2);
+    assert.equal(ocs.find((o) => o.id === 'oc-cloud-1').avatarUrl, 'data:image/jpeg;base64,/9j/4AAQSkZJRg==');
+    assert.equal(upsertedSessions.some((r) => r.session_id === 's-local-v6' && Array.isArray(r.memory_vault)), true);
+    assert.equal(upsertedOcs.some((r) => r.id === 'oc-local-1' && r.name === 'Kael'), true);
+
+    assert.equal(storage.setCalls, 0);
+    assert.equal(storage.getCalls, 0);
   } finally {
     cleanup();
   }

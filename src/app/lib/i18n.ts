@@ -2,8 +2,8 @@
 
 import { useSyncExternalStore } from 'react';
 
-const SETTINGS_STORAGE_KEY = 'zenn_ai_settings_v2';
 const SETTINGS_EVENT_NAME = 'zenn-settings-updated';
+let inMemoryPreferredLanguage = 'system';
 
 export function resolveLanguage(code?: string): string {
   if (!code || code === 'system') {
@@ -53,26 +53,20 @@ export function getSpeechRecognitionLocale(code?: string): string {
   return locales[language] || 'en-US';
 }
 
+export function setPreferredLanguage(code?: string): void {
+  inMemoryPreferredLanguage = code && code.trim() ? code.trim() : 'system';
+}
+
 export function readStoredLanguage(): string {
-  if (typeof window === 'undefined') return 'system';
-  try {
-    const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
-    if (!raw) return 'system';
-    const parsed = JSON.parse(raw) as { language?: unknown };
-    return typeof parsed.language === 'string' && parsed.language ? parsed.language : 'system';
-  } catch {
-    return 'system';
-  }
+  return inMemoryPreferredLanguage;
 }
 
 function subscribeLanguageStore(callback: () => void): () => void {
   if (typeof window === 'undefined') return () => {};
   const onChange = () => callback();
   window.addEventListener(SETTINGS_EVENT_NAME, onChange);
-  window.addEventListener('storage', onChange);
   return () => {
     window.removeEventListener(SETTINGS_EVENT_NAME, onChange);
-    window.removeEventListener('storage', onChange);
   };
 }
 
@@ -396,7 +390,7 @@ const UI_STRINGS = {
     searchResultsFor: 'Results for',
     searchNoStoriesFound: 'No stories found. Try another search.',
     albumModalDescPrefix: 'All cover art and unlocked AI scene illustrations from',
-    guestLocalStorage: 'Guest local storage',
+    guestLocalStorage: 'Temporary tab session (Sign in to save to cloud)',
     turnLabel: 'Turn',
     worldNoteLabel: 'World note',
     characterPrefix: 'Character',
@@ -428,6 +422,48 @@ const UI_STRINGS = {
     aiCoverBadge: 'AI Cover',
     aiCoverReadyNotice: 'Custom AI cover generated!',
     aiCoverFallbackNotice: 'AI cover unavailable right now; using your selected preset cover.',
+    memoryVaultTitle: 'Memory Vault',
+    memoryVaultDesc: 'Key story facts, promises, secrets, and items remembered across turns.',
+    memoryCategoryFact: 'Fact',
+    memoryCategoryPromise: 'Promise',
+    memoryCategorySecret: 'Secret',
+    memoryCategoryItem: 'Item',
+    addMemoryPlaceholder: 'Add an important fact or secret for the AI to remember...',
+    addMemoryBtn: 'Add Memory',
+    emptyMemoryVault: 'No pinned story facts yet. Play turns or add facts manually.',
+    pinMemoryLabel: 'Pin fact',
+    unpinMemoryLabel: 'Unpin fact',
+    deleteMemoryLabel: 'Delete fact',
+    factsCountSuffix: 'facts',
+    relationshipsAndEndings: 'Relationships & Endings',
+    relationshipsModalDesc: 'Track per-character Affection, Trust, Tension, and unlocked story endings.',
+    trustLabel: 'Trust',
+    tensionLabel: 'Tension',
+    unlockedEndingsTitle: 'Unlocked Endings',
+    noEndingsUnlockedYet: 'No endings unlocked yet. Deepen character bonds or reach intense turning points to unlock endings.',
+    endingUnlockedBannerPrefix: 'Ending Unlocked',
+    charactersTrackedSuffix: 'characters',
+    endingsCountSuffix: 'endings',
+    endingTierRomance: 'Romance Ending',
+    endingTierAlly: 'Bound Ally Ending',
+    endingTierRival: 'Rival Showdown Ending',
+    endingTierMystery: 'Secret Uncovered Ending',
+    endingTierTrue: 'True Route Ending',
+    milestoneHintText: 'Reach Affection >= 80, Trust >= 80, Tension >= 85, or major narrative climaxes to unlock endings.',
+    ocLibraryBtn: 'OC Library',
+    ocLibraryTitle: 'Saved Original Characters',
+    ocLibraryEmpty: 'No saved OCs yet. Fill a character card below and click "Save to OC Library".',
+    saveToOcLibraryBtn: 'Save to OC Library',
+    savedToOcNotice: 'Character saved to your cloud OC Library!',
+    useOcBtn: 'Use OC',
+    deleteOcBtn: 'Remove OC',
+    generateOcAvatarBtn: 'AI Portrait',
+    generatingOcAvatarBtn: 'Creating Portrait...',
+    ocAvatarReadyNotice: 'OC portrait generated!',
+    studioLoginRequiredTitle: 'Sign in required for Story Studio',
+    studioLoginRequiredDesc: 'Sign in with Google or Email so your custom stories, covers, OC Library, Memory Vault, and Endings save directly to your Supabase cloud account (nothing stored in browser localStorage).',
+    loginToContinueBtn: 'Sign in to Continue',
+    loginRequiredShortNotice: 'Please sign in first to save and sync to cloud.',
   },
   id: {
     home: 'Beranda',
@@ -736,7 +772,7 @@ const UI_STRINGS = {
     searchResultsFor: 'Hasil pencarian untuk',
     searchNoStoriesFound: 'Cerita tidak ditemukan. Coba kata kunci lain.',
     albumModalDescPrefix: 'Semua sampul dan ilustrasi adegan AI dari',
-    guestLocalStorage: 'Penyimpanan lokal tamu',
+    guestLocalStorage: 'Sesi sementara (Masuk agar tersimpan ke cloud)',
     turnLabel: 'Giliran',
     worldNoteLabel: 'Catatan dunia',
     characterPrefix: 'Tokoh',
@@ -768,6 +804,48 @@ const UI_STRINGS = {
     aiCoverBadge: 'Cover AI',
     aiCoverReadyNotice: 'Cover AI berhasil dibuat!',
     aiCoverFallbackNotice: 'Cover AI sedang sibuk, memakai cover preset pilihanmu.',
+    memoryVaultTitle: 'Memory Vault',
+    memoryVaultDesc: 'Ringkasan fakta, janji, rahasia, dan item penting agar AI selalu ingat alur cerita.',
+    memoryCategoryFact: 'Fakta',
+    memoryCategoryPromise: 'Janji',
+    memoryCategorySecret: 'Rahasia',
+    memoryCategoryItem: 'Item',
+    addMemoryPlaceholder: 'Tulis fakta penting atau rahasia yang wajib diingat AI...',
+    addMemoryBtn: 'Simpan Fakta',
+    emptyMemoryVault: 'Belum ada catatan memori. Mainkan cerita atau tambah fakta secara manual.',
+    pinMemoryLabel: 'Sematkan fakta',
+    unpinMemoryLabel: 'Lepas sematan',
+    deleteMemoryLabel: 'Hapus fakta',
+    factsCountSuffix: 'fakta',
+    relationshipsAndEndings: 'Hubungan & Ending',
+    relationshipsModalDesc: 'Pantau Afeksi, Kepercayaan, Ketegangan per tokoh serta koleksi Ending yang terbuka.',
+    trustLabel: 'Kepercayaan',
+    tensionLabel: 'Ketegangan',
+    unlockedEndingsTitle: 'Koleksi Ending Terbuka',
+    noEndingsUnlockedYet: 'Belum ada ending yang terbuka. Naikkan hubungan atau capai titik balik dramatis di cerita.',
+    endingUnlockedBannerPrefix: 'Ending Terbuka',
+    charactersTrackedSuffix: 'tokoh',
+    endingsCountSuffix: 'ending',
+    endingTierRomance: 'Ending Romansa',
+    endingTierAlly: 'Ending Sekutu Sejati',
+    endingTierRival: 'Ending Konfrontasi Rival',
+    endingTierMystery: 'Ending Rahasia Terungkap',
+    endingTierTrue: 'True Ending',
+    milestoneHintText: 'Capai Afeksi >= 80, Kepercayaan >= 80, Ketegangan >= 85, atau klimaks cerita untuk membuka ending.',
+    ocLibraryBtn: 'Library OC',
+    ocLibraryTitle: 'Koleksi Karakter Original (OC)',
+    ocLibraryEmpty: 'Belum ada OC tersimpan. Isi kartu tokoh di bawah lalu klik "Simpan ke Library OC".',
+    saveToOcLibraryBtn: 'Simpan ke Library OC',
+    savedToOcNotice: 'Karakter berhasil disimpan ke Library OC cloud-mu!',
+    useOcBtn: 'Pakai OC',
+    deleteOcBtn: 'Hapus OC',
+    generateOcAvatarBtn: 'Buat Avatar AI',
+    generatingOcAvatarBtn: 'Membuat Avatar...',
+    ocAvatarReadyNotice: 'Avatar OC berhasil dibuat!',
+    studioLoginRequiredTitle: 'Masuk untuk memakai Studio Cerita',
+    studioLoginRequiredDesc: 'Masuk dengan Google atau Email agar cerita kustom, cover AI, Library OC, Memory Vault, dan Ending tersimpan penuh di akun Supabase kamu (tanpa disimpan di localStorage browser).',
+    loginToContinueBtn: 'Masuk Sekarang',
+    loginRequiredShortNotice: 'Masuk terlebih dahulu agar tersimpan ke akun cloud-mu.',
   },
 } as const;
 

@@ -1,11 +1,17 @@
 import {
   DEFAULT_AI_SETTINGS,
   loadAiSettings,
+  loadOcLibrary,
   loadSessions,
+  normalizeMemoryFacts,
+  normalizeRelationships,
+  normalizeUnlockedEndings,
   saveAiSettingsLocalOnly,
+  saveOcLibraryLocalOnly,
   saveSessionsLocalOnly,
   type AiSettings,
   type ChatMessage,
+  type OcCharacter,
   type StorySession,
 } from './storyEngine';
 import {
@@ -37,11 +43,49 @@ type StorySessionRow = {
   characters?: unknown;
   content_mode?: 'safe' | 'mature21' | null;
   favorite?: boolean | null;
+  memory_vault?: unknown;
+  relationships?: unknown;
+  unlocked_endings?: unknown;
   messages?: unknown;
   turns?: number | null;
   affection?: number | null;
   updated_at?: number | string | null;
 };
+
+type OcRow = {
+  owner?: string;
+  id: string;
+  name: string;
+  role?: string | null;
+  details?: string | null;
+  avatar_url?: string | null;
+  updated_at?: number | string | null;
+};
+
+function rowToOc(row: OcRow, ownerId?: string): OcCharacter {
+  const rawUpdated = typeof row.updated_at === 'string' ? Number(row.updated_at) : row.updated_at;
+  return {
+    id: row.id,
+    ownerId: ownerId || row.owner,
+    name: row.name || 'Character',
+    role: row.role || undefined,
+    details: row.details || '',
+    avatarUrl: row.avatar_url ? localizeStoryAsset(row.avatar_url) : undefined,
+    updatedAt: typeof rawUpdated === 'number' && Number.isFinite(rawUpdated) ? rawUpdated : Date.now(),
+  };
+}
+
+function ocToRow(ownerId: string, oc: OcCharacter) {
+  return {
+    owner: ownerId,
+    id: oc.id,
+    name: oc.name,
+    role: oc.role ?? null,
+    details: oc.details || '',
+    avatar_url: oc.avatarUrl ?? null,
+    updated_at: oc.updatedAt || Date.now(),
+  };
+}
 
 function rowToSession(row: StorySessionRow, ownerId?: string): StorySession {
   const msgs = Array.isArray(row.messages) ? (row.messages as ChatMessage[]) : [];
@@ -57,6 +101,9 @@ function rowToSession(row: StorySessionRow, ownerId?: string): StorySession {
     characters: Array.isArray(row.characters) ? row.characters as StorySession['characters'] : undefined,
     contentMode: row.content_mode === 'mature21' ? 'mature21' : row.content_mode === 'safe' ? 'safe' : undefined,
     favorite: typeof row.favorite === 'boolean' ? row.favorite : undefined,
+    memoryVault: normalizeMemoryFacts(row.memory_vault),
+    relationships: normalizeRelationships(row.relationships),
+    unlockedEndings: normalizeUnlockedEndings(row.unlocked_endings),
     messages: msgs.map((message) => ({
       ...message,
       imageUrl: message.imageUrl ? localizeStoryAsset(message.imageUrl) : undefined,
@@ -82,7 +129,7 @@ function sessionToLegacyRow(ownerId: string, session: StorySession) {
   };
 }
 
-function sessionToRow(ownerId: string, session: StorySession) {
+function sessionTo0005Row(ownerId: string, session: StorySession) {
   return {
     ...sessionToLegacyRow(ownerId, session),
     story_setting: session.storySetting ?? null,
@@ -90,6 +137,25 @@ function sessionToRow(ownerId: string, session: StorySession) {
     content_mode: session.contentMode ?? null,
     favorite: Boolean(session.favorite),
   };
+}
+
+function sessionToRow(ownerId: string, session: StorySession) {
+  return {
+    ...sessionTo0005Row(ownerId, session),
+    memory_vault: session.memoryVault ?? [],
+    relationships: session.relationships ?? [],
+    unlocked_endings: session.unlockedEndings ?? [],
+  };
+}
+
+function isMissing0006ColumnError(error: { code?: string; message?: string } | null | undefined): boolean {
+  if (!error) return false;
+  const msg = String(error.message || '').toLowerCase();
+  return (
+    msg.includes('memory_vault') ||
+    msg.includes('relationships') ||
+    msg.includes('unlocked_endings')
+  );
 }
 
 function isMissing0005ColumnError(error: { code?: string; message?: string } | null | undefined): boolean {
@@ -134,6 +200,12 @@ export async function pushSessionToCloud(session: StorySession): Promise<void> {
       let { error } = await client
         .from('story_sessions')
         .upsert(sessionToRow(uid, stampedSession), { onConflict: 'owner,session_id' });
+      if (error && isMissing0006ColumnError(error)) {
+        const v5Res = await client
+          .from('story_sessions')
+          .upsert(sessionTo0005Row(uid, stampedSession), { onConflict: 'owner,session_id' });
+        error = v5Res.error;
+      }
       if (error && isMissing0005ColumnError(error)) {
         const legacyRes = await client
           .from('story_sessions')
@@ -173,6 +245,41 @@ export async function deleteSessionFromCloud(sessionId: string): Promise<void> {
     }
   } catch (err) {
     console.warn('deleteSessionFromCloud error:', err);
+  }
+}
+
+export async function pushOcToCloud(oc: OcCharacter): Promise<void> {
+  const client = getSupabaseClient();
+  const uid = await getSignedInUid();
+  if (!client || !uid) return;
+  if (oc.ownerId && oc.ownerId !== uid) return;
+  try {
+    const { error } = await client
+      .from('oc_characters')
+      .upsert(ocToRow(uid, { ...oc, ownerId: uid }), { onConflict: 'owner,id' });
+    if (error) {
+      console.warn('pushOcToCloud:', error.message);
+    }
+  } catch (err) {
+    console.warn('pushOcToCloud error:', err);
+  }
+}
+
+export async function deleteOcFromCloud(ocId: string): Promise<void> {
+  const client = getSupabaseClient();
+  const uid = await getSignedInUid();
+  if (!client || !uid) return;
+  try {
+    const { error } = await client
+      .from('oc_characters')
+      .delete()
+      .eq('owner', uid)
+      .eq('id', ocId);
+    if (error) {
+      console.warn('deleteOcFromCloud:', error.message);
+    }
+  } catch (err) {
+    console.warn('deleteOcFromCloud error:', err);
   }
 }
 
@@ -293,14 +400,26 @@ async function runSyncCloudOnLogin(): Promise<{
       });
     }
 
-    // 2. Sync story_sessions (bidirectional merge: newest updatedAt wins; fallback to 0004 columns if 0005 not yet applied)
+    // 2. Sync story_sessions (bidirectional merge: newest updatedAt wins; fallback gracefully to 0005 / 0004 columns)
+    let hasV6Schema = true;
     let hasCreatorSchema = true;
     let { data: cloudRows, error: sessionsErr } = await client
       .from('story_sessions')
-      .select('session_id, title, description, cover_image, custom_prompt, story_setting, characters, content_mode, favorite, messages, turns, affection, updated_at')
+      .select('session_id, title, description, cover_image, custom_prompt, story_setting, characters, content_mode, favorite, memory_vault, relationships, unlocked_endings, messages, turns, affection, updated_at')
       .eq('owner', uid);
 
+    if (sessionsErr && isMissing0006ColumnError(sessionsErr)) {
+      hasV6Schema = false;
+      const v5Query = await client
+        .from('story_sessions')
+        .select('session_id, title, description, cover_image, custom_prompt, story_setting, characters, content_mode, favorite, messages, turns, affection, updated_at')
+        .eq('owner', uid);
+      cloudRows = v5Query.data as typeof cloudRows;
+      sessionsErr = v5Query.error;
+    }
+
     if (sessionsErr && isMissing0005ColumnError(sessionsErr)) {
+      hasV6Schema = false;
       hasCreatorSchema = false;
       const legacyQuery = await client
         .from('story_sessions')
@@ -319,7 +438,7 @@ async function runSyncCloudOnLogin(): Promise<{
       return { syncedSessions: loadSessions().length, user: summary };
     }
 
-    // Re-read latest local sessions after cloud fetch so concurrent turns aren't dropped,
+    // Re-read latest in-memory sessions after cloud fetch so concurrent turns aren't dropped,
     // and exclude sessions explicitly owned by another user account.
     const localList = loadSessions().filter((s) => !s.ownerId || s.ownerId === uid);
     const cloudMap = new Map<string, StorySession>();
@@ -353,6 +472,9 @@ async function runSyncCloudOnLogin(): Promise<{
             storySetting: hasCreatorSchema ? cloud.storySetting : (local.storySetting ?? cloud.storySetting),
             characters: hasCreatorSchema ? cloud.characters : (local.characters ?? cloud.characters),
             contentMode: hasCreatorSchema ? cloud.contentMode : (local.contentMode ?? cloud.contentMode),
+            memoryVault: hasV6Schema ? cloud.memoryVault : (local.memoryVault ?? cloud.memoryVault),
+            relationships: hasV6Schema ? cloud.relationships : (local.relationships ?? cloud.relationships),
+            unlockedEndings: hasV6Schema ? cloud.unlockedEndings : (local.unlockedEndings ?? cloud.unlockedEndings),
             favorite:
               typeof cloud.favorite === 'boolean'
                 ? cloud.favorite
@@ -368,9 +490,11 @@ async function runSyncCloudOnLogin(): Promise<{
     }
 
     if (toUpload.length > 0) {
-      const rows = hasCreatorSchema
+      const rows = hasV6Schema
         ? toUpload.map((s) => sessionToRow(uid, s))
-        : toUpload.map((s) => sessionToLegacyRow(uid, s));
+        : hasCreatorSchema
+          ? toUpload.map((s) => sessionTo0005Row(uid, s))
+          : toUpload.map((s) => sessionToLegacyRow(uid, s));
       const { error: upsertErr } = await client
         .from('story_sessions')
         .upsert(rows, { onConflict: 'owner,session_id' });
@@ -382,6 +506,56 @@ async function runSyncCloudOnLogin(): Promise<{
     if ((await getSignedInUid()) === uid) {
       saveSessionsLocalOnly(merged);
     }
+
+    // 3. Sync cross-story OC Library
+    try {
+      const { data: ocRows, error: ocErr } = await client
+        .from('oc_characters')
+        .select('id, name, role, details, avatar_url, updated_at')
+        .eq('owner', uid);
+      if (!ocErr && (await getSignedInUid()) === uid) {
+        const localOcs = loadOcLibrary().filter((o) => !o.ownerId || o.ownerId === uid);
+        const cloudOcMap = new Map<string, OcCharacter>();
+        for (const row of (ocRows || []) as OcRow[]) {
+          cloudOcMap.set(row.id, rowToOc(row, uid));
+        }
+        const localOcMap = new Map<string, OcCharacter>();
+        for (const oc of localOcs) {
+          localOcMap.set(oc.id, { ...oc, ownerId: uid });
+        }
+        const ocIds = new Set<string>([...cloudOcMap.keys(), ...localOcMap.keys()]);
+        const mergedOcs: OcCharacter[] = [];
+        const ocsToUpload: OcCharacter[] = [];
+        for (const id of ocIds) {
+          const c = cloudOcMap.get(id);
+          const l = localOcMap.get(id);
+          if (c && l) {
+            if (l.updatedAt > c.updatedAt) {
+              mergedOcs.push(l);
+              ocsToUpload.push(l);
+            } else {
+              mergedOcs.push(c);
+            }
+          } else if (l) {
+            mergedOcs.push(l);
+            ocsToUpload.push(l);
+          } else if (c) {
+            mergedOcs.push(c);
+          }
+        }
+        if (ocsToUpload.length > 0) {
+          await client
+            .from('oc_characters')
+            .upsert(ocsToUpload.map((oc) => ocToRow(uid, oc)), { onConflict: 'owner,id' });
+        }
+        if ((await getSignedInUid()) === uid) {
+          saveOcLibraryLocalOnly(mergedOcs);
+        }
+      }
+    } catch {
+      // ignore if 0006 oc_characters table not created yet
+    }
+
     return { syncedSessions: merged.length, user: summary };
   } catch (err) {
     console.warn('syncCloudOnLogin error:', err);

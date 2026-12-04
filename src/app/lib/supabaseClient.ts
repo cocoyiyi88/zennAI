@@ -4,7 +4,7 @@ import { createClient, type Session, type SupabaseClient, type User } from '@sup
 export const SUPABASE_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
 export const SUPABASE_ANON_KEY = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '').trim();
 export const AUTH_EVENT = 'zenn-auth-updated';
-const AUTH_CACHE_KEY = 'zenn_auth_user_cache_v1';
+const LEGACY_AUTH_CACHE_KEY = 'zenn_auth_user_cache_v1';
 
 export type AuthUserSummary = {
   id: string;
@@ -14,47 +14,27 @@ export type AuthUserSummary = {
   provider: string;
 };
 
-let memoryCachedUser: AuthUserSummary | null | undefined = undefined;
+let memoryCachedUser: AuthUserSummary | null = null;
+let legacyAuthCleared = false;
 
-export function loadCachedUser(): AuthUserSummary | null {
-  if (typeof window === 'undefined') return null;
-  if (memoryCachedUser !== undefined) return memoryCachedUser;
+function clearLegacyAuthCacheOnce(): void {
+  if (legacyAuthCleared || typeof window === 'undefined') return;
+  legacyAuthCleared = true;
   try {
-    const raw = localStorage.getItem(AUTH_CACHE_KEY);
-    if (!raw) {
-      memoryCachedUser = null;
-      return null;
-    }
-    const parsed = JSON.parse(raw) as Partial<AuthUserSummary>;
-    if (!parsed || !parsed.id) {
-      memoryCachedUser = null;
-      return null;
-    }
-    memoryCachedUser = {
-      id: String(parsed.id),
-      email: String(parsed.email || ''),
-      displayName: String(parsed.displayName || 'Player'),
-      avatarUrl: String(parsed.avatarUrl || ''),
-      provider: String(parsed.provider || 'email'),
-    };
-    return memoryCachedUser;
+    window.localStorage?.removeItem(LEGACY_AUTH_CACHE_KEY);
   } catch {
-    return null;
+    // ignore storage access errors
   }
 }
 
+export function loadCachedUser(): AuthUserSummary | null {
+  clearLegacyAuthCacheOnce();
+  return memoryCachedUser;
+}
+
 export function saveCachedUser(user: AuthUserSummary | null): void {
+  clearLegacyAuthCacheOnce();
   memoryCachedUser = user;
-  if (typeof window === 'undefined') return;
-  try {
-    if (user) {
-      localStorage.setItem(AUTH_CACHE_KEY, JSON.stringify(user));
-    } else {
-      localStorage.removeItem(AUTH_CACHE_KEY);
-    }
-  } catch {
-    // ignore storage quota errors
-  }
 }
 
 let cachedClient: SupabaseClient | null = null;
@@ -162,32 +142,18 @@ export function emitAuthChanged(): void {
   }
 }
 
-let cachedAuthSnapshotRaw: string | null | undefined = undefined;
-let cachedAuthSnapshotVal: AuthUserSummary | null = null;
-
 function subscribeAuthStore(callback: () => void): () => void {
   if (typeof window === 'undefined') return () => {};
   const onChange = () => callback();
   window.addEventListener(AUTH_EVENT, onChange);
-  window.addEventListener('storage', onChange);
   return () => {
     window.removeEventListener(AUTH_EVENT, onChange);
-    window.removeEventListener('storage', onChange);
   };
 }
 
 function getAuthSnapshot(): AuthUserSummary | null {
   if (typeof window === 'undefined') return null;
-  try {
-    const raw = localStorage.getItem(AUTH_CACHE_KEY);
-    if (raw === cachedAuthSnapshotRaw) return cachedAuthSnapshotVal;
-    cachedAuthSnapshotRaw = raw;
-    memoryCachedUser = undefined;
-    cachedAuthSnapshotVal = loadCachedUser();
-    return cachedAuthSnapshotVal;
-  } catch {
-    return null;
-  }
+  return memoryCachedUser;
 }
 
 export function useCachedAuthUser(): AuthUserSummary | null {
