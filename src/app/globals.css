@@ -99,7 +99,7 @@ img { max-width: 100%; }
 .rail.collapsed .sidebar-toggle { right: 4px; }
 .shell.chat-rail-hidden .rail { width: 0; transform: translateX(-100%); border-right: 0; overflow: hidden; pointer-events: none; }
 .brand { display: flex; height: 72px; align-items: center; gap: 8px; padding: 0 22px; }
-.brand-mark { display: block; width: 26px; height: 26px; flex: none; border-radius: 9px 50% 50%; object-fit: cover; }
+.brand-mark { display: block; width: 26px; height: 26px; flex: none; border-radius: 8px; object-fit: cover; }
 .brand-name { color: white; font-size: 18px; font-weight: 700; letter-spacing: -.5px; }
 .rail-links { display: grid; gap: 4px; padding: 0; }
 .rail-links .nav-link { margin: 0 12px; }

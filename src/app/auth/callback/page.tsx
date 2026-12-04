@@ -98,7 +98,7 @@ export default function AuthCallbackPage() {
         }}
       >
         <img
-          src="https://bagelchat.ai/icons/logo-app.png"
+          src="/zennai-logo.svg"
           alt="zennAI"
           width="40"
           height="40"

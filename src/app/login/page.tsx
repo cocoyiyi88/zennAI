@@ -189,7 +189,7 @@ export default function LoginPage() {
           <div className={styles.brandRow}>
             <img
               className={styles.brandMark}
-              src="https://bagelchat.ai/icons/logo-app.png"
+              src="/zennai-logo.svg"
               alt="zennAI"
               width="32"
               height="32"
@@ -215,7 +215,7 @@ export default function LoginPage() {
               <div className={styles.accountTop}>
                 <img
                   className={styles.avatar}
-                  src={user.avatarUrl || 'https://bagelchat.ai/icons/logo-app.png'}
+                  src={user.avatarUrl || '/zennai-avatar.svg'}
                   alt={user.displayName}
                 />
                 <div style={{ minWidth: 0 }}>

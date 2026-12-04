@@ -234,7 +234,6 @@ export function isSessionSafeMode(session: StorySession, settings: AiSettings): 
 
 const LEGACY_APP_KEYS = [
   'zenn_ai_settings_v2',
-  'zenn_bagel_sessions_v2',
   'zenn_chat_right_panel_v1',
 ] as const;
 const MAX_AI_MESSAGE_CHARS = 12000;
@@ -385,6 +384,12 @@ function clearLegacyAppKeysOnce(): void {
   try {
     for (const key of LEGACY_APP_KEYS) {
       window.localStorage?.removeItem(key);
+    }
+    for (let i = (window.localStorage?.length || 0) - 1; i >= 0; i -= 1) {
+      const k = window.localStorage.key?.(i);
+      if (k && k.startsWith('zenn_') && k.endsWith('_sessions_v2')) {
+        window.localStorage.removeItem(k);
+      }
     }
   } catch {
     // ignore storage errors
@@ -1253,7 +1258,7 @@ function buildSystemPrompt(session: StorySession, settings: AiSettings, safeOver
   if (idMode) {
     return [
       '[WAJIB 100% BAHASA INDONESIA] Tulis SELURUH isi "narration", "dialogues", "statusCard" (stage, action, outfit, schedule, environment), "memoryUpdates", "relationshipUpdates", dan 3 "suggestions" dalam Bahasa Indonesia yang alami. DILARANG memakai bahasa Inggris kecuali field "image".',
-      `Kamu penutur RPG interaktif gaya BagelChat untuk cerita "${session.title}".`,
+      `Kamu penutur RPG interaktif gaya visual novel untuk cerita "${session.title}".`,
       cleanSetting ? `Latar cerita / Setting: ${cleanSetting}` : '',
       `Premis: ${session.description}`,
       charBlock
@@ -1273,7 +1278,7 @@ function buildSystemPrompt(session: StorySession, settings: AiSettings, safeOver
 
   return [
     `[STRICT LANGUAGE RULE] Write 100% in ${targetLang} for "narration", "dialogues", "statusCard", "memoryUpdates", "relationshipUpdates", and all 3 "suggestions". Only "image" stays in English.`,
-    `Interactive RPG narrator in BagelChat style for "${session.title}".`,
+    `Interactive RPG narrator in interactive visual novel style for "${session.title}".`,
     cleanSetting ? `Story setting / backdrop: ${cleanSetting}` : '',
     `Premise: ${session.description}`,
     charBlock

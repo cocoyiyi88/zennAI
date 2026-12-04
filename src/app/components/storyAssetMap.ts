@@ -96,7 +96,7 @@ export function localizeStoryAsset(value: string): string {
     if (LEGACY_STORY_ASSET_MAP[url.pathname]) {
       return LEGACY_STORY_ASSET_MAP[url.pathname];
     }
-    if (url.hostname.toLowerCase() === "image-edge.bagelchat-apis.com") {
+    if (url.hostname.toLowerCase().startsWith("image-edge.")) {
       return fallbackForPath(url.pathname);
     }
     return clean;

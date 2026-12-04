@@ -39,8 +39,8 @@ const routeMeta: Array<{ href: string; key: UiKey; icon: string }> = [
   { href: '/profile/', key: 'profile', icon: '○' },
 ];
 const recommendations: Array<{ nameKey: UiKey; tagKey: UiKey; image?: string; mark?: string }> = [
-  { nameKey: 'prefFemaleTitle', tagKey: 'prefFemaleTag', image: 'https://bagelchat.ai/illustrations/story-preference-female.jpg' },
-  { nameKey: 'prefMaleTitle', tagKey: 'prefMaleTag', image: 'https://bagelchat.ai/illustrations/story-preference-male.jpg' },
+  { nameKey: 'prefFemaleTitle', tagKey: 'prefFemaleTag', image: '/story-art/100796011848408326.jpg' },
+  { nameKey: 'prefMaleTitle', tagKey: 'prefMaleTag', image: '/story-art/100350457209165448.jpg' },
   { nameKey: 'prefAllTitle', tagKey: 'prefAllTag', mark: 'ALL' },
 ];
 
@@ -49,7 +49,7 @@ function normalizePath(path: string) {
 }
 
 function Brand() {
-  return <Link className="brand" href="/" aria-label="zennAI home"><img className="brand-mark" src="https://bagelchat.ai/icons/logo-app.png" alt="" width="26" height="26" /><span className="brand-name" style={{ color: '#fff' }}>zennAI</span></Link>;
+  return <Link className="brand" href="/" aria-label="zennAI home"><img className="brand-mark" src="/zennai-logo.svg" alt="" width="26" height="26" /><span className="brand-name" style={{ color: '#fff' }}>zennAI</span></Link>;
 }
 function Links({ compact = false, lang }: { compact?: boolean; lang: string }) {
   const path = normalizePath(usePathname());
@@ -285,7 +285,7 @@ export function MobileHeader() {
     window.addEventListener(AUTH_EVENT, refresh);
     return () => window.removeEventListener(AUTH_EVENT, refresh);
   }, []);
-  return <header className="mobile-head"><Brand /><div style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: 'auto' }}>{hydrated ? (authUser ? <Link href="/profile/" aria-label={ui(lang, 'accountProfile')} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, background: '#202024', border: '1px solid #ffffff1a', fontSize: 12, color: '#fff' }}><img src={authUser.avatarUrl || 'https://bagelchat.ai/icons/logo-app.png'} alt="" width="18" height="18" style={{ borderRadius: '50%', objectFit: 'cover' }} /><span>{authUser.displayName}</span></Link> : <Link href="/login/" style={{ padding: '5px 10px', borderRadius: 999, background: '#4b36e6', color: '#fff', fontSize: 12, fontWeight: 600 }}>{ui(lang, 'signIn')}</Link>) : null}<Link className="search-trigger" style={{ marginLeft: 0 }} href="/search/" aria-label={ui(lang, 'searchPlaceholder')}>⌕<span className="search-label">{ui(lang, 'searchLabel')}</span></Link></div></header>;
+  return <header className="mobile-head"><Brand /><div style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: 'auto' }}>{hydrated ? (authUser ? <Link href="/profile/" aria-label={ui(lang, 'accountProfile')} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, background: '#202024', border: '1px solid #ffffff1a', fontSize: 12, color: '#fff' }}><img src={authUser.avatarUrl || '/zennai-avatar.svg'} alt="" width="18" height="18" style={{ borderRadius: '50%', objectFit: 'cover' }} /><span>{authUser.displayName}</span></Link> : <Link href="/login/" style={{ padding: '5px 10px', borderRadius: 999, background: '#4b36e6', color: '#fff', fontSize: 12, fontWeight: 600 }}>{ui(lang, 'signIn')}</Link>) : null}<Link className="search-trigger" style={{ marginLeft: 0 }} href="/search/" aria-label={ui(lang, 'searchPlaceholder')}>⌕<span className="search-label">{ui(lang, 'searchLabel')}</span></Link></div></header>;
 }
 
 export default function SiteShell({ children }: { children: ReactNode }) {
@@ -484,7 +484,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
           <div className="nav-link" style={{ opacity: 0.45 }}><span className="symbol">○</span><span className="nav-label">Profile</span></div>
         ) : authUser ? (
           <Link className="nav-link" href="/profile/" aria-current={path === '/profile' ? 'page' : undefined} title={authUser.email}>
-            <img src={authUser.avatarUrl || 'https://bagelchat.ai/icons/logo-app.png'} alt="" width="22" height="22" style={{ borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
+            <img src={authUser.avatarUrl || '/zennai-avatar.svg'} alt="" width="22" height="22" style={{ borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
             <span className="nav-label" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{authUser.displayName}</span>
             <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#22c55e', flexShrink: 0 }} title="Cloud Sync ON" />
           </Link>

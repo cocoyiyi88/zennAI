@@ -13,12 +13,12 @@ const packages = [
   { amount: '90,000', bonusEn: '70,000 + Bonus 20,000', bonusId: '70.000 + Bonus 20.000', price: '$72.99' },
 ];
 const creamProductImages = [
-  { src: 'https://bagelchat.ai/ui2-art/figma/pack-1.webp', alt: 'Dark Cream Bottle' },
-  { src: 'https://bagelchat.ai/ui2-art/figma/pack-2.webp', alt: 'Nude Cream Stick' },
-  { src: 'https://bagelchat.ai/ui2-art/figma/pack-3.webp', alt: 'Rose Glow Balm' },
-  { src: 'https://bagelchat.ai/ui2-art/figma/pack-4.webp', alt: 'Echo Shadow' },
-  { src: 'https://bagelchat.ai/ui2-art/figma/pack-5.webp', alt: 'Velvet Lip Stain' },
-  { src: 'https://bagelchat.ai/ui2-art/figma/pack-1.webp', alt: 'Cream Blush' },
+  { src: '/store-pack-1.svg', alt: 'Dark Cream Bottle' },
+  { src: '/store-pack-2.svg', alt: 'Nude Cream Stick' },
+  { src: '/store-pack-3.svg', alt: 'Rose Glow Balm' },
+  { src: '/store-pack-4.svg', alt: 'Echo Shadow' },
+  { src: '/store-pack-5.svg', alt: 'Velvet Lip Stain' },
+  { src: '/store-pack-1.svg', alt: 'Cream Blush' },
 ];
 
 const USAGE_GUIDES_EN = [
@@ -97,7 +97,7 @@ export default function StorePage() {
         </ul>}
       </section>
     </main>
-    <footer className="store-footer" role="contentinfo"><nav aria-label={ui(lang, 'footerNavigation')}><a href="https://bagelchat.ai/terms-of-service">{ui(lang, 'termsOfService')}</a><a href="https://bagelchat.ai/privacy-policy">{ui(lang, 'privacyPolicy')}</a></nav><span>&copy; 2026 Konrev Inc. All rights reserved.</span></footer>
+    <footer className="store-footer" role="contentinfo"><nav aria-label={ui(lang, 'footerNavigation')}><a href="#terms" onClick={(e) => { e.preventDefault(); notify(`${ui(lang, 'termsOfService')} — zennAI`); }}>{ui(lang, 'termsOfService')}</a><a href="#privacy" onClick={(e) => { e.preventDefault(); notify(`${ui(lang, 'privacyPolicy')} — zennAI`); }}>{ui(lang, 'privacyPolicy')}</a></nav><span>&copy; 2026 zennAI Studio. All rights reserved.</span></footer>
   </div>;
 }
 

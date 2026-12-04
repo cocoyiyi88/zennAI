@@ -401,7 +401,7 @@ export default function ProfilePage() {
                   <div className={styles.accountMeta}>
                     <img
                       className={styles.accountAvatar}
-                      src={authUser.avatarUrl || 'https://bagelchat.ai/icons/logo-app.png'}
+                      src={authUser.avatarUrl || '/zennai-avatar.svg'}
                       alt={authUser.displayName}
                       width="36"
                       height="36"
@@ -854,13 +854,13 @@ export default function ProfilePage() {
                         idx: 0 as StoryPreference,
                         tag: ui(lang, 'prefFemaleTag'),
                         name: ui(lang, 'prefFemaleTitle'),
-                        image: 'https://bagelchat.ai/illustrations/story-preference-female.jpg',
+                        image: '/story-art/100796011848408326.jpg',
                       },
                       {
                         idx: 1 as StoryPreference,
                         tag: ui(lang, 'prefMaleTag'),
                         name: ui(lang, 'prefMaleTitle'),
-                        image: 'https://bagelchat.ai/illustrations/story-preference-male.jpg',
+                        image: '/story-art/100350457209165448.jpg',
                       },
                       {
                         idx: 2 as StoryPreference,
