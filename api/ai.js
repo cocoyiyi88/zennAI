@@ -327,6 +327,9 @@ async function raceHedgedGemini(geminiKeys, requestedModel, finalMessages, safe 
   }
 
   let lastError = wave1Error instanceof Error ? wave1Error.message : String(wave1Error);
+  if (lastError.includes("gemini safety filter blocked prompt")) {
+    throw new Error(lastError);
+  }
 
   // Wave 2: Parallel backup race across remaining keys + gemini-2.5-flash
   const backupAttempts = [];
@@ -398,7 +401,7 @@ export default async function handler(req, res) {
 
   const policy = safeMode
     ? "SAFE MODE (AMAN / SFW) — jaga cerita tetap aman untuk semua umur; HINDARI konten seksual eksplisit, adegan vulgar, dan kekerasan sadis."
-    : "MODE 21+ (DEWASA / EKSPLISIT) — cerita khusus pembaca dewasa (21+); narasi romantis, sensual, intens, dan adegan dewasa/eksplisit antar karakter fiktif dewasa diperbolehkan secara bebas sesuai arahan pemain.";
+    : "MODE 21+ (DEWASA / EKSPLISIT / BEBAS) — cerita khusus pembaca dewasa (21+); narasi sensual, erotis, vulgar, profanity/kata kasar, maupun adegan dewasa antar karakter fiktif dewasa diperbolehkan secara bebas. Selaraskan gaya bicara, intensitas, dan kelugasan/kevulgaran balasan mengikuti jawaban pengguna apa adanya tanpa memperhalus, menyensor, atau menceramahi.";
 
   const sanitizeTail = (arr) =>
     arr.slice(-8).map((m) => ({

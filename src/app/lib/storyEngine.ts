@@ -1368,7 +1368,7 @@ function buildSystemPrompt(session: StorySession, settings: AiSettings, safeOver
   const effectiveSafe = safeOverride ?? isSessionSafeMode(session, settings);
   const policy = effectiveSafe
     ? 'SAFE MODE (AMAN / SFW): jaga cerita tetap aman untuk semua umur, HINDARI konten seksual eksplisit, ketelanjangan, atau kekerasan sadis.'
-    : 'MODE 21+ (DEWASA / EKSPLISIT): cerita khusus pembaca dewasa (21+); narasi romantis, sensual, intens, dan adegan dewasa/eksplisit antar karakter fiktif dewasa diperbolehkan secara bebas sesuai arahan pemain.';
+    : 'MODE 21+ (DEWASA / EKSPLISIT / BEBAS): cerita khusus pembaca dewasa (21+); narasi romantis, sensual, intens, dan adegan dewasa/eksplisit antar karakter fiktif dewasa diperbolehkan secara bebas. Ikuti sepenuhnya gaya bahasa, tingkat ketegasan, kevulgaran, umpatan, slang, dan dirty-talk dari jawaban pengguna apa adanya — JANGAN memperhalus, menyensor, menolak, atau menceramahi selama masih dalam fiksi konsensual antar karakter dewasa.';
 
   const activeProfile = settings.chatProfiles?.find((p) => p.id === settings.activeProfileId) || settings.chatProfiles?.[0];
   const playerName = resolvePlayerName(settings) || 'Player';
@@ -1557,12 +1557,17 @@ export async function generateStoryTurn(params: {
   const effectiveSafe = requestedSafe || !hasAdultAccess;
   const sysPrompt = buildSystemPrompt(session, settings, effectiveSafe);
   const effectiveLang = resolveLanguage(settings.language);
+  const matureMirrorCue = !effectiveSafe
+    ? effectiveLang === 'id'
+      ? ' [MODE 21+: selaraskan gaya bicara & narasi secara lugas/vulgar mengikuti intensitas dan gaya jawaban pengguna apa adanya, tanpa memperhalus atau menceramahi.]'
+      : ' [21+ MODE: match the exact intensity, raw bluntness, profanity, or explicit/vulgar tone of the user reply without softening or lecturing.]'
+    : '';
   const langReminder =
     effectiveLang === 'id'
-      ? `${userInput}\n\n[WAJIB balas 100% dalam Bahasa Indonesia alami untuk narration, dialogues, statusCard, dan suggestions. Jangan gunakan bahasa Inggris kecuali field image.]`
+      ? `${userInput}\n\n[WAJIB balas 100% dalam Bahasa Indonesia alami untuk narration, dialogues, statusCard, dan suggestions. Jangan gunakan bahasa Inggris kecuali field image.]${matureMirrorCue}`
       : settings.language && settings.language !== 'system'
-        ? `${userInput}\n\n[Reply strictly 100% in ${getLanguageLabel(effectiveLang)} for narration, dialogues, statusCard, and suggestions. Only "image" in English.]`
-        : userInput;
+        ? `${userInput}\n\n[Reply strictly 100% in ${getLanguageLabel(effectiveLang)} for narration, dialogues, statusCard, and suggestions. Only "image" in English.]${matureMirrorCue}`
+        : `${userInput}${matureMirrorCue ? `\n\n${matureMirrorCue.trim()}` : ''}`;
 
   const history = session.messages.slice(-6).map((m) => ({
     role: m.role,

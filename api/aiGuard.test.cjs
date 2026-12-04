@@ -279,3 +279,66 @@ test('catalog handler enforces public GET fallback, cron secret, admin guard, an
   assert.equal(saw403, true);
   assert.equal(hit429, true);
 });
+
+test('AI handler fails over immediately to OpenRouter when Gemini safety blocks prompt', async () => {
+  const { default: handler } = await import('./ai.js');
+  const prevGeminiKeys = process.env.GEMINI_API_KEYS;
+  const prevGeminiKey = process.env.GEMINI_API_KEY;
+  const prevOpenRouterKey = process.env.OPENROUTER_API_KEY;
+  const prevFetch = globalThis.fetch;
+
+  process.env.GEMINI_API_KEYS = 'k1,k2,k3,k4,k5';
+  delete process.env.GEMINI_API_KEY;
+  process.env.OPENROUTER_API_KEY = 'or-test-key';
+
+  let geminiCalls = 0;
+  let openRouterCalls = 0;
+  globalThis.fetch = async (url) => {
+    const target = String(url);
+    if (target.includes('generativelanguage.googleapis.com')) {
+      geminiCalls += 1;
+      return new Response(
+        JSON.stringify({ candidates: [{ finishReason: 'SAFETY', content: { parts: [] } }] }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+    if (target.includes('openrouter.ai')) {
+      openRouterCalls += 1;
+      return new Response(
+        JSON.stringify({ choices: [{ message: { content: '{"narration":"ok"}' } }] }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+    throw new Error(`Unexpected fetch: ${target}`);
+  };
+
+  try {
+    const result = { headers: {}, code: 200, body: undefined, ended: false };
+    const res = {
+      setHeader(name, value) { result.headers[name] = value; return this; },
+      status(code) { result.code = code; return this; },
+      json(body) { result.body = body; return this; },
+      end() { result.ended = true; return this; },
+    };
+    await handler(
+      {
+        method: 'POST',
+        headers: { origin: 'https://app.example', host: 'app.example', 'x-real-ip': 'safety-failover-ip' },
+        body: { safe: true, messages: [{ role: 'user', content: 'test turn' }] },
+      },
+      res,
+    );
+    assert.equal(result.code, 200);
+    assert.equal(result.body.content, '{"narration":"ok"}');
+    assert.equal(geminiCalls <= 3, true, `expected Wave 2 skip, saw ${geminiCalls} Gemini calls`);
+    assert.equal(openRouterCalls >= 1, true);
+  } finally {
+    globalThis.fetch = prevFetch;
+    if (prevGeminiKeys !== undefined) process.env.GEMINI_API_KEYS = prevGeminiKeys;
+    else delete process.env.GEMINI_API_KEYS;
+    if (prevGeminiKey !== undefined) process.env.GEMINI_API_KEY = prevGeminiKey;
+    else delete process.env.GEMINI_API_KEY;
+    if (prevOpenRouterKey !== undefined) process.env.OPENROUTER_API_KEY = prevOpenRouterKey;
+    else delete process.env.OPENROUTER_API_KEY;
+  }
+});

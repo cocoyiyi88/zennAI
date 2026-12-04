@@ -1047,3 +1047,82 @@ test('language, theme, and UI preferences persist across refresh via cookie and 
     globalThis.document = prevDoc;
   }
 });
+
+test('21+ verified mode enables unfiltered register-mirroring prompt while Safe Mode stays SFW', async () => {
+  const { storyEngine, cleanup } = createHarness({
+    auth: {
+      async getSession() {
+        return { data: { session: { user: { id: 'u21', email: 'a@b.com' }, access_token: 'tok-21' } } };
+      },
+    },
+    from(table) {
+      if (table === 'profiles') {
+        return {
+          select() {
+            return {
+              eq() {
+                return {
+                  async maybeSingle() {
+                    return { data: { age_verified_at: '2026-01-01T00:00:00.000Z' }, error: null };
+                  },
+                };
+              },
+            };
+          },
+        };
+      }
+      throw new Error(`Unexpected table ${table}`);
+    },
+  });
+  const prevFetch = globalThis.fetch;
+  try {
+    const captured = [];
+    globalThis.fetch = async (url, init) => {
+      if (String(url) === '/api/ai') {
+        captured.push(JSON.parse(init.body));
+        return new Response(
+          JSON.stringify({
+            model: 'mock',
+            content: JSON.stringify({ narration: 'ok', dialogues: [{ speaker: 'Evelyn', text: 'ok' }], suggestions: ['a'] }),
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      throw new Error(`Unexpected fetch: ${url}`);
+    };
+
+    const sessionBase = {
+      id: 's-21',
+      title: 'Midnight',
+      description: 'Adult scene',
+      coverImage: '/c.jpg',
+      characters: [{ id: 'c1', name: 'Evelyn' }],
+      messages: [],
+      turns: 0,
+      affection: 50,
+      favorite: false,
+      updatedAt: 1,
+    };
+    const settingsBase = { ...storyEngine.DEFAULT_AI_SETTINGS, language: 'id', imageGen: false };
+
+    await storyEngine.generateStoryTurn({
+      session: { ...sessionBase, contentMode: 'mature21' },
+      userInput: 'balas kasar banget',
+      settings: { ...settingsBase, safeMode: false },
+    });
+    assert.equal(captured[0].safe, false);
+    assert.match(captured[0].messages[0].content, /kevulgaran/i);
+    assert.match(captured[0].messages.at(-1).content, /MODE 21\+:/i);
+
+    await storyEngine.generateStoryTurn({
+      session: { ...sessionBase, contentMode: 'safe' },
+      userInput: 'halo',
+      settings: { ...settingsBase, safeMode: true },
+    });
+    assert.equal(captured[1].safe, true);
+    assert.match(captured[1].messages[0].content, /SAFE MODE/i);
+  } finally {
+    globalThis.fetch = prevFetch;
+    cleanup();
+  }
+});
