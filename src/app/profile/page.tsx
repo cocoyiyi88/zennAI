@@ -120,8 +120,8 @@ const NOTICES = [
   {
     id: 'n4',
     date: '01/12/2026',
-    title: '[Engine] Rotasi 11-Key Gemini & Gambar Pollinations Flux',
-    body: 'Server AI menggunakan Gemini 3 Flash dengan rotasi key otomatis dan fallback OpenRouter agar percakapan tetap lancar.',
+    title: '[Engine] Peningkatan Kualitas Cerita & Ilustrasi AI',
+    body: 'Server AI kini dilengkapi failover otomatis dan ilustrasi adegan beresolusi tinggi agar pengalaman bermain tetap mulus.',
   },
 ];
 
@@ -131,11 +131,11 @@ const FAQ_CATEGORIES = [
     items: [
       {
         q: 'Bagaimana cara menyimpan progress chat & cerita ke cloud?',
-        a: 'Klik "Sign in · Sign up" di bagian atas Profile lalu masuk dengan Google atau Email. Setelah badge Cloud Sync ON menyala, seluruh sesi cerita, afeksi, dan profilmu otomatis tercadangkan ke akun Supabase.',
+        a: 'Klik "Sign in · Sign up" di bagian atas Profile lalu masuk dengan Google atau Email. Setelah badge Cloud Sync ON menyala, seluruh sesi cerita, afeksi, dan profilmu otomatis tercadangkan ke akun kamu.',
       },
       {
         q: 'Apakah progress sebelum login akan hilang setelah Sign In?',
-        a: 'Tidak. Saat kamu login pertama kali, sistem otomatis memigrasikan riwayat chat lokal dari browser kamu ke akun cloud.',
+        a: 'Tidak. Saat kamu login pertama kali, sesi aktifmu langsung disinkronkan dengan aman ke akun cloud.',
       },
     ],
   },
@@ -148,12 +148,12 @@ const FAQ_CATEGORIES = [
       },
       {
         q: 'Bagaimana cara membuat cerita atau karakter kustom sendiri?',
-        a: 'Buka menu Chat (/story-sessions/), lalu klik "+ Create Custom Story" untuk menulis judul, premis, dan aturan dunia sesuai imajinasimu.',
+        a: 'Buka menu Create Story (+), lalu atur karakter, dunia, adegan pembuka, dan sampul cerita sesuai imajinasimu.',
       },
     ],
   },
   {
-    category: 'Chat display & AI Engine',
+    category: 'Chat display & AI',
     items: [
       {
         q: 'Apa bedanya Display style Chat dan Novel?',
@@ -161,7 +161,7 @@ const FAQ_CATEGORIES = [
       },
       {
         q: 'Kenapa jawaban AI kadang memakai offline fallback?',
-        a: 'Itu muncul jika endpoint AI eksternal sedang mencapai limit sementara. Kamu bisa membuka menu "AI Engine" di Profile untuk mengganti Model ID preset atau memasukkan endpoint/API key kustom.',
+        a: 'Itu muncul sementara ketika server AI sedang mengalami lonjakan trafik. Tunggu beberapa detik lalu kirim ulang pesanmu untuk mendapatkan respons penuh.',
       },
     ],
   },
@@ -314,7 +314,7 @@ export default function ProfilePage() {
     try {
       const result = await confirmAdultAccess();
       if (result.error) {
-        setSafeVerifyError(`Konfirmasi gagal: ${result.error}. Pastikan migration 0005 sudah diterapkan.`);
+        setSafeVerifyError(`Konfirmasi gagal: ${result.error}. Silakan coba beberapa saat lagi.`);
         return;
       }
       setAdultVerified(true);
@@ -335,10 +335,13 @@ export default function ProfilePage() {
   const handleSignOut = async () => {
     await signOutUser();
     setAdultVerified(false);
-    notify('Berhasil keluar (mode Guest lokal aktif).');
+    setIsCatalogAdmin(false);
+    if (activePanel === 'ai-engine') setActivePanel(null);
+    notify('Berhasil keluar.');
   };
 
   const openPanel = (key: PanelKey) => {
+    if (key === 'ai-engine' && !isCatalogAdmin) return;
     setActivePanel(key);
     if (key === 'story-preference') {
       setPrefDraftOverride(null);
@@ -534,22 +537,30 @@ export default function ProfilePage() {
                   <span className={styles.settingChevron} aria-hidden="true">›</span>
                 </button>
               </li>
-              <li>
-                <button
-                  type="button"
-                  className={`${styles.settingBtn} ${activePanel === 'ai-engine' ? styles.settingBtnActive : ''}`}
-                  onClick={() => openPanel('ai-engine')}
-                >
-                  <span className={styles.settingIcon}><MenuIcon name="ai" /></span>
-                  <span className={styles.settingCopy}>
-                    {ui(lang, 'aiEngineMenu')}
-                    <small className={styles.settingSub}>{settings.model}</small>
-                  </span>
-                  <span className={styles.settingChevron} aria-hidden="true">›</span>
-                </button>
-              </li>
             </ul>
           </section>
+
+          {isCatalogAdmin && (
+            <section className={styles.group}>
+              <h2 className={styles.groupHeading}>Admin</h2>
+              <ul className={styles.settingList}>
+                <li>
+                  <button
+                    type="button"
+                    className={`${styles.settingBtn} ${activePanel === 'ai-engine' ? styles.settingBtnActive : ''}`}
+                    onClick={() => openPanel('ai-engine')}
+                  >
+                    <span className={styles.settingIcon}><MenuIcon name="ai" /></span>
+                    <span className={styles.settingCopy}>
+                      {ui(lang, 'aiEngineMenu')}
+                      <small className={styles.settingSub}>{settings.model}</small>
+                    </span>
+                    <span className={styles.settingChevron} aria-hidden="true">›</span>
+                  </button>
+                </li>
+              </ul>
+            </section>
+          )}
 
           <section className={styles.group}>
             <h2 className={styles.groupHeading}>{ui(lang, 'appSection')}</h2>
@@ -1123,7 +1134,7 @@ export default function ProfilePage() {
                 </>
               )}
 
-              {activePanel === 'ai-engine' && (
+              {isCatalogAdmin && activePanel === 'ai-engine' && (
                 <>
                   <h2 className={styles.panelTitle}>{ui(lang, 'aiBackendTitle')}</h2>
                   <p className={styles.panelLead}>
@@ -1185,7 +1196,7 @@ export default function ProfilePage() {
                         checked={settings.imageGen}
                         onChange={(e) => void updateAndSave({ imageGen: e.target.checked })}
                       />
-                      <span>{ui(lang, 'generateIllustrationsLabel')} (Pollinations Flux)</span>
+                      <span>{ui(lang, 'generateIllustrationsLabel')}</span>
                     </label>
 
                     <div style={{ display: 'flex', gap: 10 }}>
@@ -1452,7 +1463,7 @@ export default function ProfilePage() {
                       {
                         id: 'privacy',
                         title: ui(lang, 'privacyPolicy'),
-                        body: 'Data sesi cerita & preferensi tersimpan secara privat di browser atau terenkripsi di akun Supabase pribadimu (RLS aktif). API key kustom milikmu tidak pernah dikirim ke database cloud.',
+                        body: 'Data sesi cerita, profil, & preferensi tersimpan privat pada akunmu dengan perlindungan Row-Level Security.',
                       },
                       {
                         id: 'other',
@@ -1495,7 +1506,6 @@ export default function ProfilePage() {
                         <li>React 19 (MIT License)</li>
                         <li>@supabase/supabase-js (MIT License)</li>
                         <li>TypeScript (Apache-2.0 License)</li>
-                        <li>Pollinations Flux Image Engine</li>
                       </ul>
                     )}
                     <p style={{ margin: 0, fontSize: 12.5, color: 'var(--muted)' }}>
