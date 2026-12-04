@@ -342,3 +342,67 @@ test('AI handler fails over immediately to OpenRouter when Gemini safety blocks 
     else delete process.env.OPENROUTER_API_KEY;
   }
 });
+
+test('AI handler prioritizes requested OpenRouter uncensored model and retries without response_format if unsupported', async () => {
+  const { default: handler } = await import('./ai.js');
+  const prevOpenRouterKey = process.env.OPENROUTER_API_KEY;
+  const prevFetch = globalThis.fetch;
+
+  process.env.OPENROUTER_API_KEY = 'or-uncensored-test-key';
+  const requestedModels = [];
+  const sentHasResponseFormat = [];
+
+  globalThis.fetch = async (url, init) => {
+    const target = String(url);
+    if (!target.includes('openrouter.ai')) {
+      throw new Error(`Expected OpenRouter only, got ${target}`);
+    }
+    const body = JSON.parse(init.body);
+    requestedModels.push(body.model);
+    sentHasResponseFormat.push(Boolean(body.response_format));
+    if (body.response_format) {
+      return new Response(
+        JSON.stringify({ error: { message: 'response_format json_object is not supported for this model' } }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+    return new Response(
+      JSON.stringify({ choices: [{ message: { content: '{"narration":"uncensored reply"}' } }] }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    );
+  };
+
+  try {
+    const result = { headers: {}, code: 200, body: undefined, ended: false };
+    const res = {
+      setHeader(name, value) { result.headers[name] = value; return this; },
+      status(code) { result.code = code; return this; },
+      json(body) { result.body = body; return this; },
+      end() { result.ended = true; return this; },
+    };
+    await handler(
+      {
+        method: 'POST',
+        headers: { origin: 'https://app.example', host: 'app.example', 'x-real-ip': 'or-uncensored-ip' },
+        body: {
+          safe: true,
+          model: 'cognitivecomputations/dolphin-mistral-24b-venice-edition',
+          messages: [{ role: 'user', content: 'hello' }],
+        },
+      },
+      res,
+    );
+    assert.equal(result.code, 200);
+    assert.equal(result.body.model, 'cognitivecomputations/dolphin-mistral-24b-venice-edition');
+    assert.equal(result.body.content, '{"narration":"uncensored reply"}');
+    assert.deepEqual(requestedModels, [
+      'cognitivecomputations/dolphin-mistral-24b-venice-edition',
+      'cognitivecomputations/dolphin-mistral-24b-venice-edition',
+    ]);
+    assert.deepEqual(sentHasResponseFormat, [true, false]);
+  } finally {
+    globalThis.fetch = prevFetch;
+    if (prevOpenRouterKey !== undefined) process.env.OPENROUTER_API_KEY = prevOpenRouterKey;
+    else delete process.env.OPENROUTER_API_KEY;
+  }
+});

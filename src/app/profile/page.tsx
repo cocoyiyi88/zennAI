@@ -48,12 +48,24 @@ type PanelKey =
   | 'terms'
   | 'about';
 
-const MODEL_PRESETS = [
-  'gemini-3.1-flash-lite',
-  'gemini-2.5-flash',
-  'gemini-3-flash-preview',
-  'openrouter/free',
-  'FAST-COMBO',
+const MODEL_PRESETS: Array<{ id: string; label: string }> = [
+  { id: 'gemini-3.1-flash-lite', label: 'gemini-3.1-flash-lite' },
+  { id: 'gemini-2.5-flash', label: 'gemini-2.5-flash' },
+  { id: 'gemini-3-flash-preview', label: 'gemini-3-flash-preview' },
+  {
+    id: 'cognitivecomputations/dolphin-mistral-24b-venice-edition',
+    label: 'Venice Uncensored 24B (OpenRouter)',
+  },
+  {
+    id: 'gryphe/mythomax-l2-13b',
+    label: 'MythoMax 13B Uncensored (OpenRouter)',
+  },
+  {
+    id: 'nousresearch/hermes-4-405b',
+    label: 'Hermes 4 405B Uncensored (OpenRouter)',
+  },
+  { id: 'openrouter/free', label: 'openrouter/free' },
+  { id: 'FAST-COMBO', label: 'FAST-COMBO' },
 ];
 
 const RANDOM_PROFILES: Array<Omit<ChatProfile, 'id'>> = [
@@ -1144,12 +1156,13 @@ export default function ProfilePage() {
                       <div className={styles.chipRow} style={{ marginTop: 4 }}>
                         {MODEL_PRESETS.map((preset) => (
                           <button
-                            key={preset}
+                            key={preset.id}
                             type="button"
-                            className={`${styles.chipBtn} ${settings.model === preset ? styles.chipBtnActive : ''}`}
-                            onClick={() => void updateAndSave({ model: preset }, `Model: ${preset}`)}
+                            title={preset.id}
+                            className={`${styles.chipBtn} ${settings.model === preset.id ? styles.chipBtnActive : ''}`}
+                            onClick={() => void updateAndSave({ model: preset.id }, `Model: ${preset.label}`)}
                           >
-                            {preset}
+                            {preset.label}
                           </button>
                         ))}
                       </div>

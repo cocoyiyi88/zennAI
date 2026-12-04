@@ -20,11 +20,19 @@ const OPENROUTER_FALLBACKS = [
   "google/gemma-4-31b-it:free",
   "google/gemma-4-26b-a4b-it:free",
   "nvidia/nemotron-3.5-super-vl:free",
-  "recursive/flint-v1.0:free",
+  "recursive/flint-v1.1:free",
+];
+
+const OPENROUTER_UNCENSORED_MODELS = [
+  "cognitivecomputations/dolphin-mistral-24b-venice-edition",
+  "gryphe/mythomax-l2-13b",
+  "nousresearch/hermes-4-405b",
 ];
 
 const ALLOWED_OPENROUTER_MODELS = (process.env.ALLOWED_MODELS ? process.env.ALLOWED_MODELS.split(",") : [
   ...OPENROUTER_FALLBACKS,
+  ...OPENROUTER_UNCENSORED_MODELS,
+  "recursive/flint-v1.0:free",
   "google/gemini-4-argon",
   "anthropic/claude-sonnet-5.5",
   "anthropic/claude-opus-5.5",
@@ -202,31 +210,38 @@ async function callGemini(apiKey, model, finalMessages, externalSignal, timeoutM
   }
 }
 
-async function callOpenRouter(apiKey, model, finalMessages, externalSignal, timeoutMs = 7000) {
-  const payload = {
-    model,
-    messages: finalMessages,
-    temperature: 0.85,
-    max_tokens: 900,
-    response_format: { type: "json_object" },
+async function callOpenRouter(apiKey, model, finalMessages, externalSignal, timeoutMs = 12000) {
+  const postOpenRouter = async (includeResponseFormat) => {
+    const payload = {
+      model,
+      messages: finalMessages,
+      temperature: 0.85,
+      max_tokens: 900,
+      ...(includeResponseFormat ? { response_format: { type: "json_object" } } : {}),
+    };
+    return fetchAbortable(
+      OPENROUTER_URL,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + apiKey,
+          "HTTP-Referer": "https://khusus-jomblo.vercel.app/",
+          "X-Title": "zennAI",
+        },
+        body: JSON.stringify(payload),
+      },
+      externalSignal,
+      timeoutMs,
+    );
   };
 
-  const r = await fetchAbortable(
-    OPENROUTER_URL,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": "Bearer " + apiKey,
-        "HTTP-Referer": "https://khusus-jomblo.vercel.app/",
-        "X-Title": "zennAI",
-      },
-      body: JSON.stringify(payload),
-    },
-    externalSignal,
-    timeoutMs,
-  );
-  const text = await r.text();
+  let r = await postOpenRouter(true);
+  let text = await r.text();
+  if (r.status === 400 && /response_format|json_object/i.test(text)) {
+    r = await postOpenRouter(false);
+    text = await r.text();
+  }
   if (!r.ok) {
     throw new Error(`openrouter ${r.status}: ${text.slice(0, 140)}`);
   }
@@ -435,13 +450,28 @@ Balas HANYA JSON valid: {"reply":"<dialog & narasi>","suggestions":["<opsi A>","
     ALLOWED_OPENROUTER_MODELS.includes(requestedModel);
 
   const tryOpenRouter = async () => {
-    const primaryOr = ALLOWED_OPENROUTER_MODELS.includes(requestedModel) ? requestedModel : OPENROUTER_FALLBACKS[0];
-    const candidates = [primaryOr, ...OPENROUTER_FALLBACKS.filter((m) => m !== primaryOr)].slice(0, 2);
+    const hasExplicitOpenRouter = Boolean(requestedModel) && ALLOWED_OPENROUTER_MODELS.includes(requestedModel);
+    if (hasExplicitOpenRouter && requestedModel !== "openrouter/free") {
+      try {
+        const content = await callOpenRouter(openrouterKey, requestedModel, finalMessages, undefined, 12000);
+        return { content, model: requestedModel };
+      } catch (primaryErr) {
+        // Only fall back to default OpenRouter candidates if the chosen model fails
+        try {
+          const fallbackContent = await callOpenRouter(openrouterKey, OPENROUTER_FALLBACKS[0], finalMessages, undefined, 9000);
+          return { content: fallbackContent, model: OPENROUTER_FALLBACKS[0] };
+        } catch {
+          throw primaryErr;
+        }
+      }
+    }
+
+    const candidates = OPENROUTER_FALLBACKS.slice(0, 2);
     const orController = new AbortController();
     try {
       const winner = await Promise.any(
         candidates.map((candidate) =>
-          callOpenRouter(openrouterKey, candidate, finalMessages, orController.signal, 7000).then((content) => ({
+          callOpenRouter(openrouterKey, candidate, finalMessages, orController.signal, 9000).then((content) => ({
             content,
             model: candidate,
           })),
