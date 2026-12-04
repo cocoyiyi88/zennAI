@@ -133,10 +133,21 @@ export type ChatMessage = {
   createdAt: number;
 };
 
+export type CharacterGender = '' | 'Female' | 'Male' | 'Non-binary';
+
 export type StoryCharacterSpec = {
   name: string;
   role?: string;
+  gender?: CharacterGender;
+  age?: string;
+  traits?: string[];
+  appearance?: string;
   details: string;
+  speechStyle?: string;
+  sampleQuote?: string;
+  initialRelation?: string;
+  initialAttitude?: string;
+  secretOrGoal?: string;
   avatarUrl?: string;
 };
 
@@ -175,13 +186,9 @@ export type UnlockedEnding = {
   unlockedAt: number;
 };
 
-export type OcCharacter = {
+export type OcCharacter = StoryCharacterSpec & {
   id: string;
   ownerId?: string;
-  name: string;
-  role?: string;
-  details: string;
-  avatarUrl?: string;
   updatedAt: number;
 };
 
@@ -452,21 +459,77 @@ export function normalizeUnlockedEndings(raw: unknown): UnlockedEnding[] {
     .slice(0, 16);
 }
 
+export function normalizeCharacterSpec(raw: Partial<StoryCharacterSpec>): StoryCharacterSpec {
+  const g = raw.gender === 'Female' || raw.gender === 'Male' || raw.gender === 'Non-binary' ? raw.gender : '';
+  const traits = Array.isArray(raw.traits)
+    ? raw.traits.map((t) => String(t).trim().slice(0, 28)).filter(Boolean).slice(0, 6)
+    : undefined;
+  return {
+    name: (raw.name || '').trim().slice(0, 48),
+    role: raw.role?.trim().slice(0, 64) || undefined,
+    gender: g || undefined,
+    age: raw.age?.trim().slice(0, 24) || undefined,
+    traits: traits && traits.length > 0 ? traits : undefined,
+    appearance: raw.appearance?.trim().slice(0, 280) || undefined,
+    details: (raw.details || '').trim().slice(0, 600),
+    speechStyle: raw.speechStyle?.trim().slice(0, 180) || undefined,
+    sampleQuote: raw.sampleQuote?.trim().slice(0, 200) || undefined,
+    initialRelation: raw.initialRelation?.trim().slice(0, 48) || undefined,
+    initialAttitude: raw.initialAttitude?.trim().slice(0, 32) || undefined,
+    secretOrGoal: raw.secretOrGoal?.trim().slice(0, 240) || undefined,
+    avatarUrl: raw.avatarUrl ? localizeStoryAsset(raw.avatarUrl) : undefined,
+  };
+}
+
+export function seedSessionMemoryFromCharacters(
+  characters?: StoryCharacterSpec[],
+  idMode = true,
+): MemoryFact[] {
+  if (!Array.isArray(characters)) return [];
+  const now = Date.now();
+  return characters
+    .filter((c) => Boolean(c.secretOrGoal?.trim()))
+    .slice(0, 4)
+    .map((c, idx) => {
+      const charName = c.name.trim() || `${idMode ? 'Tokoh' : 'Character'} #${idx + 1}`;
+      return {
+        id: `mem-secret-${now.toString(36)}-${idx}`,
+        category: 'secret' as const,
+        text: `[${charName}] ${c.secretOrGoal!.trim()}`,
+        pinned: true,
+        turn: 0,
+        updatedAt: now,
+      };
+    });
+}
+
 export function seedSessionRelationships(
   characters?: StoryCharacterSpec[],
   baseAffection = 15,
 ): CharacterRelationship[] {
   if (!Array.isArray(characters)) return [];
   const now = Date.now();
+  const attitudePreset: Record<string, { affection: number; trust: number; tension: number }> = {
+    warm: { affection: 35, trust: 40, tension: 10 },
+    flirty: { affection: 40, trust: 25, tension: 25 },
+    cold: { affection: 15, trust: 15, tension: 35 },
+    hostile: { affection: 5, trust: 5, tension: 65 },
+    wary: { affection: 15, trust: 20, tension: 25 },
+  };
   return characters
-    .map((c) => ({
-      name: (c.name || '').trim().slice(0, 48),
-      affection: clampMeter(baseAffection, 15),
-      trust: 20,
-      tension: 15,
-      stage: c.role?.trim() || 'Acquaintance',
-      updatedAt: now,
-    }))
+    .map((c) => {
+      const attKey = (c.initialAttitude || '').toLowerCase();
+      const preset = attitudePreset[attKey];
+      const stageParts = [c.initialRelation?.trim(), c.initialAttitude?.trim()].filter(Boolean);
+      return {
+        name: (c.name || '').trim().slice(0, 48),
+        affection: preset ? preset.affection : clampMeter(baseAffection, 15),
+        trust: preset ? preset.trust : 20,
+        tension: preset ? preset.tension : 15,
+        stage: stageParts.join(' · ') || c.role?.trim() || 'Acquaintance',
+        updatedAt: now,
+      };
+    })
     .filter((c) => c.name.length > 0)
     .slice(0, 6);
 }
@@ -665,11 +728,9 @@ export function saveOcLibraryLocalOnly(ocs: OcCharacter[]): void {
   clearLegacyAppKeysOnce();
   memoryOcLibrary = [...ocs]
     .map((oc) => ({
-      ...oc,
-      name: (oc.name || '').trim().slice(0, 48),
-      role: oc.role?.trim().slice(0, 64) || undefined,
-      details: (oc.details || '').trim().slice(0, 600),
-      avatarUrl: oc.avatarUrl ? localizeStoryAsset(oc.avatarUrl) : undefined,
+      ...normalizeCharacterSpec(oc),
+      id: oc.id,
+      ownerId: oc.ownerId,
       updatedAt: oc.updatedAt || Date.now(),
     }))
     .filter((oc) => oc.name.length > 0 || oc.details.length > 0)
@@ -680,13 +741,11 @@ export function saveOcLibraryLocalOnly(ocs: OcCharacter[]): void {
 }
 
 export function saveOcToLibrary(oc: Omit<OcCharacter, 'id' | 'updatedAt'> & { id?: string }): OcCharacter {
+  const spec = normalizeCharacterSpec(oc);
   const clean: OcCharacter = {
+    ...spec,
     id: oc.id?.trim() || `oc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
     ownerId: oc.ownerId,
-    name: oc.name.trim().slice(0, 48),
-    role: oc.role?.trim().slice(0, 64) || undefined,
-    details: oc.details.trim().slice(0, 600),
-    avatarUrl: oc.avatarUrl ? localizeStoryAsset(oc.avatarUrl) : undefined,
     updatedAt: Date.now(),
   };
   const rest = memoryOcLibrary.filter((item) => item.id !== clean.id);
@@ -887,19 +946,28 @@ export function getOpeningPrompt(title: string, langCode?: string): string {
 function formatCharactersPrompt(characters?: StoryCharacterSpec[]): string {
   if (!Array.isArray(characters) || characters.length === 0) return '';
   const valid = characters
-    .map((c) => ({
-      name: (c.name || '').trim(),
-      role: (c.role || '').trim(),
-      details: (c.details || '').trim(),
-    }))
-    .filter((c) => c.name || c.details);
+    .map((c) => normalizeCharacterSpec(c))
+    .filter((c) => c.name || c.details || c.appearance || (c.traits && c.traits.length > 0));
   if (valid.length === 0) return '';
   return valid
     .map((c, idx) => {
       const label = c.name || `Tokoh ${idx + 1}`;
-      const rolePart = c.role ? ` (${c.role})` : '';
-      const detailPart = c.details ? `: ${c.details}` : '';
-      return `- ${label}${rolePart}${detailPart}`;
+      const identity = [c.gender, c.age].filter(Boolean).join(', ');
+      const header = `- ${label}${identity ? ` [${identity}]` : ''}${c.role ? ` (${c.role})` : ''}`;
+      const extra = [
+        c.traits && c.traits.length > 0 ? `Sifat/Traits: ${c.traits.join(', ')}` : '',
+        c.appearance ? `Visual/Outfit: ${c.appearance}` : '',
+        c.details ? `Latar/Detail: ${c.details}` : '',
+        c.speechStyle ? `Gaya bicara: ${c.speechStyle}` : '',
+        c.sampleQuote ? `Contoh dialog khas: "${c.sampleQuote}"` : '',
+        c.initialRelation || c.initialAttitude
+          ? `Relasi awal ke pemain: ${[c.initialRelation, c.initialAttitude ? `sikap ${c.initialAttitude}` : ''].filter(Boolean).join(', ')}`
+          : '',
+        c.secretOrGoal ? `Motivasi/Rahasia tersembunyi (jangan langsung dibocorkan di awal): ${c.secretOrGoal}` : '',
+      ]
+        .filter(Boolean)
+        .join(' | ');
+      return extra ? `${header}: ${extra}` : header;
     })
     .join('\n');
 }

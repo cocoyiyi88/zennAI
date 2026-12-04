@@ -1629,7 +1629,24 @@ export default function StorySessionsPage() {
                       <div style={{ fontSize: 13, fontWeight: 600 }}>
                         {ch.name || `${ui(lang, 'characterPrefix')} #${idx + 1}`}
                         {ch.role ? <span className="muted" style={{ fontWeight: 400 }}> · {ch.role}</span> : null}
+                        {(ch.gender || ch.age) && (
+                          <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>
+                            {' '}({[ch.gender, ch.age].filter(Boolean).join(', ')})
+                          </span>
+                        )}
                       </div>
+                      {ch.traits && ch.traits.length > 0 && (
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                          {ch.traits.map((tr) => (
+                            <span key={tr} className={styles.memoryBadge}>{tr}</span>
+                          ))}
+                        </div>
+                      )}
+                      {ch.appearance && (
+                        <p className="muted" style={{ margin: 0, fontSize: 12, lineHeight: 1.4 }}>
+                          🎨 {ch.appearance}
+                        </p>
+                      )}
                       {ch.details && (
                         <p className="muted" style={{ margin: 0, fontSize: 12.5, lineHeight: 1.45 }}>
                           {ch.details}

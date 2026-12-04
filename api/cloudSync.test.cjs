@@ -752,6 +752,7 @@ test('zero localStorage writes and 0006 sync for Memory Vault, Relationships/End
                       name: 'Seraphine',
                       role: 'Mage',
                       details: 'Silver hair',
+                      spec: { gender: 'Female', traits: ['Tsundere', 'Setia'], speechStyle: 'Formal noble', secretOrGoal: 'Requested partner swap' },
                       avatar_url: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==',
                       updated_at: 3000,
                     },
@@ -790,8 +791,17 @@ test('zero localStorage writes and 0006 sync for Memory Vault, Relationships/End
     storyEngine.saveOcToLibrary({
       id: 'oc-local-1',
       name: 'Kael',
+      gender: 'Male',
+      age: '29',
+      traits: ['Misterius', 'Dingin'],
+      appearance: 'Long charcoal coat, silver scar',
       role: 'Detective',
-      details: 'Long grey coat',
+      details: 'Veteran investigator',
+      speechStyle: 'Short blunt questions',
+      sampleQuote: 'Do not touch the evidence.',
+      initialRelation: 'Rival',
+      initialAttitude: 'cold',
+      secretOrGoal: 'Hiding old case file',
     });
 
     const synced = await cloudSync.syncCloudOnLogin();
@@ -806,8 +816,19 @@ test('zero localStorage writes and 0006 sync for Memory Vault, Relationships/End
     const ocs = storyEngine.loadOcLibrary();
     assert.equal(ocs.length, 2);
     assert.equal(ocs.find((o) => o.id === 'oc-cloud-1').avatarUrl, 'data:image/jpeg;base64,/9j/4AAQSkZJRg==');
+    assert.deepEqual(ocs.find((o) => o.id === 'oc-cloud-1').traits, ['Tsundere', 'Setia']);
     assert.equal(upsertedSessions.some((r) => r.session_id === 's-local-v6' && Array.isArray(r.memory_vault)), true);
-    assert.equal(upsertedOcs.some((r) => r.id === 'oc-local-1' && r.name === 'Kael'), true);
+    assert.equal(
+      upsertedOcs.some((r) => r.id === 'oc-local-1' && r.name === 'Kael' && r.spec?.appearance === 'Long charcoal coat, silver scar'),
+      true,
+    );
+
+    const seededRel = storyEngine.seedSessionRelationships([ocs.find((o) => o.id === 'oc-local-1')], 15);
+    assert.equal(seededRel[0].tension, 35);
+    assert.equal(seededRel[0].stage, 'Rival · cold');
+    const seededMem = storyEngine.seedSessionMemoryFromCharacters([ocs.find((o) => o.id === 'oc-local-1')], true);
+    assert.equal(seededMem[0].category, 'secret');
+    assert.equal(seededMem[0].text, '[Kael] Hiding old case file');
 
     assert.equal(storage.setCalls, 0);
     assert.equal(storage.getCalls, 0);

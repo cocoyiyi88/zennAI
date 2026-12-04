@@ -491,6 +491,85 @@
   gap: 8px;
 }
 
+.traitChipGroup {
+  display: grid;
+  gap: 6px;
+}
+
+.traitLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.traitChipRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.traitChip {
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 12px;
+  font-weight: 600;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.traitChip:hover {
+  border-color: rgba(139, 92, 246, 0.55);
+}
+
+.traitChipActive {
+  border-color: #6751ff;
+  background: rgba(103, 81, 255, 0.24);
+  color: #ffffff;
+}
+
+.charAdvancedBtn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px dashed rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.02);
+  color: rgba(255, 255, 255, 0.76);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.charAdvancedBtn:hover {
+  border-color: rgba(139, 92, 246, 0.5);
+  color: #ffffff;
+}
+
+.charAdvancedPanel {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(12, 12, 16, 0.55);
+}
+
+.subField {
+  display: grid;
+  gap: 5px;
+}
+
+.subFieldLabel {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.65);
+}
+
 .ocActionMiniBtn {
   min-height: 34px;
   padding: 0 11px;
@@ -1055,6 +1134,29 @@
 :root[data-theme="light"] .ocDetailsPreview,
 :root[data-theme="light"] .loginGateDesc {
   color: #5a5a68;
+}
+
+:root[data-theme="light"] .traitLabel,
+:root[data-theme="light"] .subFieldLabel {
+  color: #5a5a68;
+}
+
+:root[data-theme="light"] .traitChip,
+:root[data-theme="light"] .charAdvancedBtn {
+  border-color: rgba(0, 0, 0, 0.14);
+  background: rgba(0, 0, 0, 0.03);
+  color: #30303b;
+}
+
+:root[data-theme="light"] .traitChipActive {
+  border-color: #4b36e6;
+  background: rgba(75, 54, 230, 0.14);
+  color: #3b28cc;
+}
+
+:root[data-theme="light"] .charAdvancedPanel {
+  background: #f3f3f8;
+  border-color: rgba(0, 0, 0, 0.1);
 }
 
 :root[data-theme="light"] .checkItem {

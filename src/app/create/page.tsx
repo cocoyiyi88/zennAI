@@ -8,11 +8,14 @@ import {
   deleteOcFromLibrary,
   generateAiImage,
   makeSessionId,
+  normalizeCharacterSpec,
   saveOcToLibrary,
+  seedSessionMemoryFromCharacters,
   seedSessionRelationships,
   upsertSession,
   useOcLibrary,
   useStorySessions,
+  type CharacterGender,
   type OcCharacter,
   type StoryCharacterSpec,
   type StoryContentMode,
@@ -35,6 +38,19 @@ const COVER_PRESETS = [
   { id: 'survival-action', labelEn: 'Thriller', labelId: 'Aksi Thriller', image: '/story-art/93264883029645731.jpg' },
 ] as const;
 
+const TRAIT_PRESETS: readonly { value: string; labelId: string; labelEn: string }[] = [
+  { value: 'Tsundere', labelId: 'Tsundere', labelEn: 'Tsundere' },
+  { value: 'Dingin', labelId: 'Dingin', labelEn: 'Cold' },
+  { value: 'Protektif', labelId: 'Protektif', labelEn: 'Protective' },
+  { value: 'Sarkastik', labelId: 'Sarkastik', labelEn: 'Sarcastic' },
+  { value: 'Lembut', labelId: 'Lembut', labelEn: 'Gentle' },
+  { value: 'Misterius', labelId: 'Misterius', labelEn: 'Mysterious' },
+  { value: 'Posesif', labelId: 'Posesif', labelEn: 'Possessive' },
+  { value: 'Ceria', labelId: 'Ceria', labelEn: 'Cheerful' },
+  { value: 'Cerdik', labelId: 'Cerdik', labelEn: 'Cunning' },
+  { value: 'Setia', labelId: 'Setia', labelEn: 'Loyal' },
+];
+
 type StarterPreset = {
   labelId: string;
   labelEn: string;
@@ -48,10 +64,23 @@ type StarterPreset = {
   promptId: string;
   promptEn: string;
   charName: string;
+  charGender: CharacterGender;
+  charAge: string;
+  charTraits: string[];
+  charAppearanceId: string;
+  charAppearanceEn: string;
   charRoleId: string;
   charRoleEn: string;
   charDetailsId: string;
   charDetailsEn: string;
+  charSpeechId: string;
+  charSpeechEn: string;
+  charQuoteId: string;
+  charQuoteEn: string;
+  charRelation: string;
+  charAttitude: string;
+  charSecretId: string;
+  charSecretEn: string;
 };
 
 const STARTER_PRESETS: readonly StarterPreset[] = [
@@ -68,10 +97,23 @@ const STARTER_PRESETS: readonly StarterPreset[] = [
     promptId: 'Ketegangan emosional slow-burn, dialog tajam, status card melacak kejujuran.',
     promptEn: 'Slow-burn psychological tension, sharp banter, status card tracking honesty.',
     charName: 'Rania',
+    charGender: 'Female',
+    charAge: '26',
+    charTraits: ['Dingin', 'Protektif', 'Tsundere'],
+    charAppearanceId: 'Rambut hitam basah sebahu, blazer hitam formal agak basah hujan, tatapan tajam.',
+    charAppearanceEn: 'Shoulder-length dark hair damp from rain, fitted black blazer, sharp amber gaze.',
     charRoleId: 'Rival kantor',
     charRoleEn: 'Work rival',
-    charDetailsId: 'Blazer hitam sedikit basah kehujanan, tatapan dingin tapi sering keceplosan peduli.',
-    charDetailsEn: 'Rain-dampened black blazer, sharp tongue hiding a protective streak.',
+    charDetailsId: 'Selalu bersaing ketat di ruang rapat, tapi diam-diam menjaga namamu di belakang.',
+    charDetailsEn: 'Fierce competitor in every boardroom who secretly shields your reputation.',
+    charSpeechId: 'Singkat, sarkastik, memanggil dengan nada menantang tapi cepat perhatian.',
+    charSpeechEn: 'Sharp, dry wit with clipped sentences that drop their guard under pressure.',
+    charQuoteId: 'Lift ini mati bukan salahku. Sekarang ikut aku ke dalam sebelum kamu kedinginan.',
+    charQuoteEn: 'The elevator breaking down wasn’t my fault. Step inside before you freeze.',
+    charRelation: 'Rival',
+    charAttitude: 'cold',
+    charSecretId: 'Diam-diam menunda rapat esok hari supaya proyek tim kamu lolos lebih dulu.',
+    charSecretEn: 'Secretly delayed tomorrow’s review so your team’s proposal passes first.',
   },
   {
     labelId: 'Kereta Hujan Terakhir',
@@ -86,10 +128,23 @@ const STARTER_PRESETS: readonly StarterPreset[] = [
     promptId: 'Suasana misteri intim, petunjuk tersembunyi di setiap dialog.',
     promptEn: 'Atmospheric mystery with subtle tension and clues hidden in dialogue.',
     charName: 'Kenzo',
+    charGender: 'Male',
+    charAge: '28',
+    charTraits: ['Misterius', 'Cerdik', 'Dingin'],
+    charAppearanceId: 'Jas panjang abu-abu arang, rambut gelap sedikit berantakan, kacamata tipis perak.',
+    charAppearanceEn: 'Charcoal long overcoat, dark windswept hair, thin silver-rimmed glasses.',
     charRoleId: 'Orang asing misterius',
     charRoleEn: 'Mysterious stranger',
-    charDetailsId: 'Jas panjang abu-abu, berbicara tenang dan selalu selangkah lebih maju membaca situasimu.',
-    charDetailsEn: 'Charcoal overcoat, calm measured voice who always reads one step ahead.',
+    charDetailsId: 'Berbicara tenang dan selalu selangkah lebih maju membaca situasi di gerbong.',
+    charDetailsEn: 'Calm measured voice who always reads one step ahead.',
+    charSpeechId: 'Pelan, terukur, penuh teka-teki namun sopan.',
+    charSpeechEn: 'Quiet, deliberate, polite yet laced with hidden meaning.',
+    charQuoteId: 'Kereta ini tidak pernah terlambat. Kecuali memang ada seseorang yang sengaja mengulur waktu.',
+    charQuoteEn: 'This train is never late. Unless someone specifically bought us extra time.',
+    charRelation: 'Stranger',
+    charAttitude: 'wary',
+    charSecretId: 'Koper terkuncinya berisi dokumen identitas lamamu yang hilang lima tahun lalu.',
+    charSecretEn: 'His locked briefcase holds identity papers from five years ago bearing your name.',
   },
   {
     labelId: 'Akademi Sihir Kerajaan',
@@ -104,10 +159,23 @@ const STARTER_PRESETS: readonly StarterPreset[] = [
     promptId: 'Petualangan fantasi romantis dengan sihir kontrak dan status afeksi.',
     promptEn: 'Romantic fantasy adventure featuring spellbound vows and affection tracking.',
     charName: 'Seraphine',
+    charGender: 'Female',
+    charAge: '21',
+    charTraits: ['Tsundere', 'Setia', 'Lembut'],
+    charAppearanceId: 'Rambut perak panjang berkilau, jubah akademi biru tua berlapis emas, mata ungu muda.',
+    charAppearanceEn: 'Long flowing silver hair, navy academy cloak with gold trim, pale violet eyes.',
     charRoleId: 'Partner ujian / Putri bangsawan',
     charRoleEn: 'Trial partner / Noble heir',
-    charDetailsId: 'Rambut perak tergerai, jubah akademi biru tua, tegas di luar namun mudah gugup saat berdua.',
-    charDetailsEn: 'Silver hair, navy academy cloak, stern exterior that falters in quiet moments.',
+    charDetailsId: 'Tegas dan perfeksionis di depan umum, namun mudah gugup saat berdua saja.',
+    charDetailsEn: 'Stern exterior that falters in quiet moments when no one else is watching.',
+    charSpeechId: 'Anggun formal gaya bangsawan, suaranya melembut tiap salah tingkah.',
+    charSpeechEn: 'Refined noble etiquette that softens whenever flustered.',
+    charQuoteId: 'Jangan salah paham... aku memilihmu murni demi nilai ujian, bukan karena alasan lain.',
+    charQuoteEn: 'Do not misunderstand... I chose you strictly for the exam score, nothing more.',
+    charRelation: 'Partner',
+    charAttitude: 'wary',
+    charSecretId: 'Sudah lama meminta dekan menukar pasangan ujiannya agar bisa satu tim denganmu.',
+    charSecretEn: 'Quietly petitioned the dean weeks ago to swap partners just to pair with you.',
   },
 ];
 
@@ -127,6 +195,7 @@ export default function CreateStoryPage() {
   ]);
   const [ocPickerOpen, setOcPickerOpen] = useState(false);
   const [generatingOcIdx, setGeneratingOcIdx] = useState<number | null>(null);
+  const [advancedOpenMap, setAdvancedOpenMap] = useState<Record<number, boolean>>({});
   const [worldPrompt, setWorldPrompt] = useState('');
   const [contentMode, setContentMode] = useState<StoryContentMode>('safe');
   const [coverIdx, setCoverIdx] = useState(0);
@@ -157,6 +226,24 @@ export default function CreateStoryPage() {
     };
   }, [authUser?.id]);
 
+  const updateCharacter = (idx: number, patch: Partial<StoryCharacterSpec>) => {
+    setCharacters((prev) => prev.map((item, cIdx) => (cIdx === idx ? { ...item, ...patch } : item)));
+  };
+
+  const toggleCharacterTrait = (idx: number, trait: string) => {
+    setCharacters((prev) =>
+      prev.map((item, cIdx) => {
+        if (cIdx !== idx) return item;
+        const current = item.traits || [];
+        if (current.includes(trait)) {
+          return { ...item, traits: current.filter((t) => t !== trait) };
+        }
+        if (current.length >= 4) return item;
+        return { ...item, traits: [...current, trait] };
+      }),
+    );
+  };
+
   const applyStarterPreset = (preset: StarterPreset) => {
     const useId = lang === 'id';
     setTitle(useId ? preset.titleId : preset.titleEn);
@@ -166,8 +253,17 @@ export default function CreateStoryPage() {
     setCharacters([
       {
         name: preset.charName,
+        gender: preset.charGender,
+        age: preset.charAge,
+        traits: preset.charTraits,
+        appearance: useId ? preset.charAppearanceId : preset.charAppearanceEn,
         role: useId ? preset.charRoleId : preset.charRoleEn,
         details: useId ? preset.charDetailsId : preset.charDetailsEn,
+        speechStyle: useId ? preset.charSpeechId : preset.charSpeechEn,
+        sampleQuote: useId ? preset.charQuoteId : preset.charQuoteEn,
+        initialRelation: preset.charRelation,
+        initialAttitude: preset.charAttitude,
+        secretOrGoal: useId ? preset.charSecretId : preset.charSecretEn,
       },
     ]);
     setCoverIdx(preset.coverIndex);
@@ -180,6 +276,7 @@ export default function CreateStoryPage() {
     setSetting('');
     setDesc('');
     setCharacters([{ name: '', role: '', details: '' }]);
+    setAdvancedOpenMap({});
     setWorldPrompt('');
     setContentMode('safe');
     setCoverIdx(0);
@@ -189,9 +286,17 @@ export default function CreateStoryPage() {
 
   const buildCoverPrompt = (mode: StoryContentMode) => {
     const preset = COVER_PRESETS[coverIdx] || COVER_PRESETS[0];
-    const leadChar = characters.find((c) => c.name.trim() || c.details.trim());
+    const leadChar = characters.find((c) => c.name.trim() || c.details.trim() || c.appearance?.trim());
     const charSummary = leadChar
-      ? [leadChar.name.trim(), leadChar.role?.trim(), leadChar.details.trim()].filter(Boolean).join(', ')
+      ? [
+          leadChar.name.trim(),
+          [leadChar.gender, leadChar.age].filter(Boolean).join(', '),
+          leadChar.role?.trim(),
+          leadChar.appearance?.trim(),
+          leadChar.details.trim(),
+        ]
+          .filter(Boolean)
+          .join(', ')
       : '';
     return [
       title.trim() ? `Story title: "${title.trim()}"` : '',
@@ -254,14 +359,9 @@ export default function CreateStoryPage() {
   };
 
   const handleApplyOc = (oc: OcCharacter) => {
-    const spec: StoryCharacterSpec = {
-      name: oc.name,
-      role: oc.role,
-      details: oc.details,
-      avatarUrl: oc.avatarUrl,
-    };
+    const spec: StoryCharacterSpec = normalizeCharacterSpec(oc);
     setCharacters((prev) => {
-      const emptyIdx = prev.findIndex((c) => !c.name.trim() && !c.details.trim());
+      const emptyIdx = prev.findIndex((c) => !c.name.trim() && !c.details.trim() && !c.appearance?.trim());
       if (emptyIdx >= 0) {
         return prev.map((item, idx) => (idx === emptyIdx ? spec : item));
       }
@@ -278,13 +378,12 @@ export default function CreateStoryPage() {
       window.dispatchEvent(new CustomEvent('site-notice', { detail: ui(lang, 'loginRequiredShortNotice') }));
       return;
     }
-    if (!char.name.trim() && !char.details.trim()) return;
+    if (!char.name.trim() && !char.details.trim() && !char.appearance?.trim()) return;
+    const spec = normalizeCharacterSpec(char);
     saveOcToLibrary({
+      ...spec,
       ownerId: authUser.id,
-      name: char.name.trim() || 'OC',
-      role: char.role?.trim() || undefined,
-      details: char.details.trim(),
-      avatarUrl: char.avatarUrl,
+      name: spec.name || 'OC',
     });
     window.dispatchEvent(new CustomEvent('site-notice', { detail: ui(lang, 'savedToOcNotice') }));
   };
@@ -292,12 +391,15 @@ export default function CreateStoryPage() {
   const handleGenerateOcAvatar = async (idx: number) => {
     const char = characters[idx];
     if (!char || generatingOcIdx !== null || submitting) return;
-    if (!char.name.trim() && !char.details.trim()) return;
+    if (!char.name.trim() && !char.details.trim() && !char.appearance?.trim()) return;
     setGeneratingOcIdx(idx);
     try {
       const prompt = [
         char.name.trim() ? `Character portrait: ${char.name.trim()}` : 'Anime character portrait',
+        [char.gender, char.age].filter(Boolean).join(', '),
         char.role?.trim() ? `Role: ${char.role.trim()}` : '',
+        char.appearance?.trim() || '',
+        char.traits && char.traits.length > 0 ? `Vibe: ${char.traits.join(', ')}` : '',
         char.details.trim(),
         'clean anime webtoon close-up character portrait, centered face, detailed eyes',
       ]
@@ -306,9 +408,7 @@ export default function CreateStoryPage() {
         .slice(0, 760);
       const generated = await generateAiImage({ prompt, kind: 'cover', safe: true });
       if (generated?.imageDataUrl) {
-        setCharacters((prev) =>
-          prev.map((item, cIdx) => (cIdx === idx ? { ...item, avatarUrl: generated.imageDataUrl } : item)),
-        );
+        updateCharacter(idx, { avatarUrl: generated.imageDataUrl });
         window.dispatchEvent(new CustomEvent('site-notice', { detail: ui(lang, 'ocAvatarReadyNotice') }));
       } else {
         window.dispatchEvent(new CustomEvent('site-notice', { detail: ui(lang, 'aiCoverFallbackNotice') }));
@@ -351,13 +451,8 @@ export default function CreateStoryPage() {
         (lang === 'id' ? 'Cerita interaktif kustom buatanmu.' : 'Custom interactive AI story.');
 
       const cleanedCharacters = characters
-        .map((c) => ({
-          name: c.name.trim(),
-          role: c.role?.trim() || undefined,
-          details: c.details.trim(),
-          avatarUrl: c.avatarUrl,
-        }))
-        .filter((c) => c.name || c.details);
+        .map((c) => normalizeCharacterSpec(c))
+        .filter((c) => c.name || c.details || c.appearance);
 
       let chosenCover = aiCoverUrl || COVER_PRESETS[coverIdx]?.image || COVER_PRESETS[0].image;
       if (!aiCoverUrl && autoGenerateCover) {
@@ -385,7 +480,7 @@ export default function CreateStoryPage() {
         storySetting: cleanSetting || undefined,
         characters: cleanedCharacters.length > 0 ? cleanedCharacters : undefined,
         relationships: seedSessionRelationships(cleanedCharacters, 15),
-        memoryVault: [],
+        memoryVault: seedSessionMemoryFromCharacters(cleanedCharacters, lang === 'id'),
         unlockedEndings: [],
         customPrompt: worldPrompt.trim() || undefined,
         contentMode: finalMode,
@@ -724,47 +819,149 @@ export default function CreateStoryPage() {
                       aria-label={`${ui(lang, 'characterNamePlaceholder')} #${idx + 1}`}
                       placeholder={ui(lang, 'characterNamePlaceholder')}
                       value={char.name}
-                      onChange={(e) =>
-                        setCharacters((prev) =>
-                          prev.map((item, cIdx) =>
-                            cIdx === idx ? { ...item, name: e.target.value } : item,
-                          ),
-                        )
-                      }
+                      onChange={(e) => updateCharacter(idx, { name: e.target.value })}
                     />
                     <input
                       className={styles.input}
                       aria-label={`${ui(lang, 'characterRolePlaceholder')} #${idx + 1}`}
                       placeholder={ui(lang, 'characterRolePlaceholder')}
                       value={char.role || ''}
-                      onChange={(e) =>
-                        setCharacters((prev) =>
-                          prev.map((item, cIdx) =>
-                            cIdx === idx ? { ...item, role: e.target.value } : item,
-                          ),
-                        )
-                      }
+                      onChange={(e) => updateCharacter(idx, { role: e.target.value })}
                     />
                   </div>
+                  <div className={styles.charRowGrid}>
+                    <select
+                      className={styles.input}
+                      aria-label={`${ui(lang, 'characterGenderLabel')} #${idx + 1}`}
+                      value={char.gender || ''}
+                      onChange={(e) => updateCharacter(idx, { gender: e.target.value as CharacterGender })}
+                    >
+                      <option value="">{ui(lang, 'characterGenderUnspecified')}</option>
+                      <option value="Female">{ui(lang, 'characterGenderFemale')}</option>
+                      <option value="Male">{ui(lang, 'characterGenderMale')}</option>
+                      <option value="Non-binary">{ui(lang, 'characterGenderNonBinary')}</option>
+                    </select>
+                    <input
+                      className={styles.input}
+                      aria-label={`${ui(lang, 'characterAgePlaceholder')} #${idx + 1}`}
+                      placeholder={ui(lang, 'characterAgePlaceholder')}
+                      value={char.age || ''}
+                      onChange={(e) => updateCharacter(idx, { age: e.target.value })}
+                    />
+                  </div>
+                  <div className={styles.traitChipGroup}>
+                    <span className={styles.traitLabel}>{ui(lang, 'characterTraitsLabel')}</span>
+                    <div className={styles.traitChipRow}>
+                      {TRAIT_PRESETS.map((tr) => {
+                        const selected = Boolean(char.traits?.includes(tr.value));
+                        return (
+                          <button
+                            key={tr.value}
+                            type="button"
+                            aria-pressed={selected}
+                            className={`${styles.traitChip} ${selected ? styles.traitChipActive : ''}`}
+                            onClick={() => toggleCharacterTrait(idx, tr.value)}
+                          >
+                            {lang === 'id' ? tr.labelId : tr.labelEn}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <textarea
+                    className={styles.textarea}
+                    rows={2}
+                    aria-label={`${ui(lang, 'characterAppearancePlaceholder')} #${idx + 1}`}
+                    placeholder={ui(lang, 'characterAppearancePlaceholder')}
+                    value={char.appearance || ''}
+                    onChange={(e) => updateCharacter(idx, { appearance: e.target.value })}
+                  />
                   <textarea
                     className={styles.textarea}
                     rows={2}
                     aria-label={`${ui(lang, 'characterDetailsPlaceholder')} #${idx + 1}`}
                     placeholder={ui(lang, 'characterDetailsPlaceholder')}
                     value={char.details}
-                    onChange={(e) =>
-                      setCharacters((prev) =>
-                        prev.map((item, cIdx) =>
-                          cIdx === idx ? { ...item, details: e.target.value } : item,
-                        ),
-                      )
-                    }
+                    onChange={(e) => updateCharacter(idx, { details: e.target.value })}
                   />
+                  <button
+                    type="button"
+                    className={styles.charAdvancedBtn}
+                    aria-expanded={Boolean(advancedOpenMap[idx])}
+                    onClick={() =>
+                      setAdvancedOpenMap((prev) => ({ ...prev, [idx]: !prev[idx] }))
+                    }
+                  >
+                    <span>
+                      ⚙ {ui(lang, 'characterAdvancedToggle')}
+                      {(char.speechStyle || char.sampleQuote || char.initialRelation || char.secretOrGoal) ? ' ●' : ''}
+                    </span>
+                    <span aria-hidden="true">{advancedOpenMap[idx] ? '▲' : '▼'}</span>
+                  </button>
+                  {advancedOpenMap[idx] && (
+                    <div className={styles.charAdvancedPanel}>
+                      <div className={styles.charRowGrid}>
+                        <div className={styles.subField}>
+                          <span className={styles.subFieldLabel}>{ui(lang, 'characterInitialRelationLabel')}</span>
+                          <select
+                            className={styles.input}
+                            value={char.initialRelation || ''}
+                            onChange={(e) => updateCharacter(idx, { initialRelation: e.target.value })}
+                          >
+                            <option value="">{ui(lang, 'characterGenderUnspecified')}</option>
+                            <option value="Stranger">{ui(lang, 'characterRelationStranger')}</option>
+                            <option value="Rival">{ui(lang, 'characterRelationRival')}</option>
+                            <option value="Friend">{ui(lang, 'characterRelationFriend')}</option>
+                            <option value="Ex">{ui(lang, 'characterRelationEx')}</option>
+                            <option value="Boss">{ui(lang, 'characterRelationBoss')}</option>
+                            <option value="Partner">{ui(lang, 'characterRelationPartner')}</option>
+                          </select>
+                        </div>
+                        <div className={styles.subField}>
+                          <span className={styles.subFieldLabel}>{ui(lang, 'characterInitialAttitudeLabel')}</span>
+                          <select
+                            className={styles.input}
+                            value={char.initialAttitude || ''}
+                            onChange={(e) => updateCharacter(idx, { initialAttitude: e.target.value })}
+                          >
+                            <option value="">{ui(lang, 'characterGenderUnspecified')}</option>
+                            <option value="wary">{ui(lang, 'attitudeWary')}</option>
+                            <option value="warm">{ui(lang, 'attitudeWarm')}</option>
+                            <option value="cold">{ui(lang, 'attitudeCold')}</option>
+                            <option value="flirty">{ui(lang, 'attitudeFlirty')}</option>
+                            <option value="hostile">{ui(lang, 'attitudeHostile')}</option>
+                          </select>
+                        </div>
+                      </div>
+                      <input
+                        className={styles.input}
+                        aria-label={`${ui(lang, 'characterSpeechPlaceholder')} #${idx + 1}`}
+                        placeholder={ui(lang, 'characterSpeechPlaceholder')}
+                        value={char.speechStyle || ''}
+                        onChange={(e) => updateCharacter(idx, { speechStyle: e.target.value })}
+                      />
+                      <input
+                        className={styles.input}
+                        aria-label={`${ui(lang, 'characterQuotePlaceholder')} #${idx + 1}`}
+                        placeholder={ui(lang, 'characterQuotePlaceholder')}
+                        value={char.sampleQuote || ''}
+                        onChange={(e) => updateCharacter(idx, { sampleQuote: e.target.value })}
+                      />
+                      <textarea
+                        className={styles.textarea}
+                        rows={2}
+                        aria-label={`${ui(lang, 'characterSecretPlaceholder')} #${idx + 1}`}
+                        placeholder={ui(lang, 'characterSecretPlaceholder')}
+                        value={char.secretOrGoal || ''}
+                        onChange={(e) => updateCharacter(idx, { secretOrGoal: e.target.value })}
+                      />
+                    </div>
+                  )}
                   <div className={styles.charFooterActions}>
                     <button
                       type="button"
                       className={styles.ocActionMiniBtn}
-                      disabled={generatingOcIdx !== null || (!char.name.trim() && !char.details.trim())}
+                      disabled={generatingOcIdx !== null || (!char.name.trim() && !char.details.trim() && !char.appearance?.trim())}
                       onClick={() => void handleGenerateOcAvatar(idx)}
                     >
                       ✨ {generatingOcIdx === idx ? ui(lang, 'generatingOcAvatarBtn') : ui(lang, 'generateOcAvatarBtn')}
@@ -772,7 +969,7 @@ export default function CreateStoryPage() {
                     <button
                       type="button"
                       className={styles.ocActionMiniBtn}
-                      disabled={!char.name.trim() && !char.details.trim()}
+                      disabled={!char.name.trim() && !char.details.trim() && !char.appearance?.trim()}
                       onClick={() => handleSaveCharacterToOc(char)}
                     >
                       ＋ {ui(lang, 'saveToOcLibraryBtn')}

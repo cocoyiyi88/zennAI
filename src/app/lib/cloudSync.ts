@@ -3,6 +3,7 @@ import {
   loadAiSettings,
   loadOcLibrary,
   loadSessions,
+  normalizeCharacterSpec,
   normalizeMemoryFacts,
   normalizeRelationships,
   normalizeUnlockedEndings,
@@ -12,6 +13,7 @@ import {
   type AiSettings,
   type ChatMessage,
   type OcCharacter,
+  type StoryCharacterSpec,
   type StorySession,
 } from './storyEngine';
 import {
@@ -59,23 +61,28 @@ type OcRow = {
   role?: string | null;
   details?: string | null;
   avatar_url?: string | null;
+  spec?: Partial<StoryCharacterSpec> | null;
   updated_at?: number | string | null;
 };
 
 function rowToOc(row: OcRow, ownerId?: string): OcCharacter {
   const rawUpdated = typeof row.updated_at === 'string' ? Number(row.updated_at) : row.updated_at;
-  return {
-    id: row.id,
-    ownerId: ownerId || row.owner,
+  const spec = normalizeCharacterSpec({
+    ...(row.spec && typeof row.spec === 'object' ? row.spec : {}),
     name: row.name || 'Character',
     role: row.role || undefined,
     details: row.details || '',
-    avatarUrl: row.avatar_url ? localizeStoryAsset(row.avatar_url) : undefined,
+    avatarUrl: row.avatar_url || undefined,
+  });
+  return {
+    ...spec,
+    id: row.id,
+    ownerId: ownerId || row.owner,
     updatedAt: typeof rawUpdated === 'number' && Number.isFinite(rawUpdated) ? rawUpdated : Date.now(),
   };
 }
 
-function ocToRow(ownerId: string, oc: OcCharacter) {
+function ocToLegacyRow(ownerId: string, oc: OcCharacter) {
   return {
     owner: ownerId,
     id: oc.id,
@@ -85,6 +92,29 @@ function ocToRow(ownerId: string, oc: OcCharacter) {
     avatar_url: oc.avatarUrl ?? null,
     updated_at: oc.updatedAt || Date.now(),
   };
+}
+
+function ocToRow(ownerId: string, oc: OcCharacter) {
+  const spec: Partial<StoryCharacterSpec> = {
+    gender: oc.gender,
+    age: oc.age,
+    traits: oc.traits,
+    appearance: oc.appearance,
+    speechStyle: oc.speechStyle,
+    sampleQuote: oc.sampleQuote,
+    initialRelation: oc.initialRelation,
+    initialAttitude: oc.initialAttitude,
+    secretOrGoal: oc.secretOrGoal,
+  };
+  return {
+    ...ocToLegacyRow(ownerId, oc),
+    spec,
+  };
+}
+
+function isMissingOcSpecColumnError(error: { code?: string; message?: string } | null | undefined): boolean {
+  if (!error) return false;
+  return String(error.message || '').toLowerCase().includes('spec');
 }
 
 function rowToSession(row: StorySessionRow, ownerId?: string): StorySession {
@@ -254,9 +284,15 @@ export async function pushOcToCloud(oc: OcCharacter): Promise<void> {
   if (!client || !uid) return;
   if (oc.ownerId && oc.ownerId !== uid) return;
   try {
-    const { error } = await client
+    let { error } = await client
       .from('oc_characters')
       .upsert(ocToRow(uid, { ...oc, ownerId: uid }), { onConflict: 'owner,id' });
+    if (error && isMissingOcSpecColumnError(error)) {
+      const legacy = await client
+        .from('oc_characters')
+        .upsert(ocToLegacyRow(uid, { ...oc, ownerId: uid }), { onConflict: 'owner,id' });
+      error = legacy.error;
+    }
     if (error) {
       console.warn('pushOcToCloud:', error.message);
     }
@@ -509,10 +545,20 @@ async function runSyncCloudOnLogin(): Promise<{
 
     // 3. Sync cross-story OC Library
     try {
-      const { data: ocRows, error: ocErr } = await client
+      let hasOcSpecSchema = true;
+      let { data: ocRows, error: ocErr } = await client
         .from('oc_characters')
-        .select('id, name, role, details, avatar_url, updated_at')
+        .select('id, name, role, details, avatar_url, spec, updated_at')
         .eq('owner', uid);
+      if (ocErr && isMissingOcSpecColumnError(ocErr)) {
+        hasOcSpecSchema = false;
+        const legacyOcQuery = await client
+          .from('oc_characters')
+          .select('id, name, role, details, avatar_url, updated_at')
+          .eq('owner', uid);
+        ocRows = legacyOcQuery.data as typeof ocRows;
+        ocErr = legacyOcQuery.error;
+      }
       if (!ocErr && (await getSignedInUid()) === uid) {
         const localOcs = loadOcLibrary().filter((o) => !o.ownerId || o.ownerId === uid);
         const cloudOcMap = new Map<string, OcCharacter>();
@@ -544,9 +590,12 @@ async function runSyncCloudOnLogin(): Promise<{
           }
         }
         if (ocsToUpload.length > 0) {
+          const rows = hasOcSpecSchema
+            ? ocsToUpload.map((oc) => ocToRow(uid, oc))
+            : ocsToUpload.map((oc) => ocToLegacyRow(uid, oc));
           await client
             .from('oc_characters')
-            .upsert(ocsToUpload.map((oc) => ocToRow(uid, oc)), { onConflict: 'owner,id' });
+            .upsert(rows, { onConflict: 'owner,id' });
         }
         if ((await getSignedInUid()) === uid) {
           saveOcLibraryLocalOnly(mergedOcs);
