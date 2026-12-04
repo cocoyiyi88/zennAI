@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { featuredRankingImage, homeCoverImages, homeHeroImages, rankingCoverImages } from './storyAssets';
 import type { StoryPreference } from '../lib/storyEngine';
 import { isIndonesian, localizeShelfTitle, localizeStoryDescription, useAppLanguage } from '../lib/i18n';
-import type { DynamicCatalogRow } from '../lib/catalogSync';
+import type { CatalogCharacter, DynamicCatalogRow } from '../lib/catalogSync';
 
 import badBoyCard1 from '../assets/bad-boy-1.png';
 import badBoyCard2 from '../assets/bad-boy-2.png';
@@ -22,6 +22,7 @@ export type Story = {
   subtitle?: string;
   tags?: string[];
   capturedCard?: boolean;
+  characters?: CatalogCharacter[];
 };
 
 export type HeroSlide = {
@@ -44,7 +45,7 @@ const hImg = (idx: number) => homeCoverImages[((idx % homeCoverImages.length) + 
 const rImg = (idx: number) => rankingCoverImages[((idx % rankingCoverImages.length) + rankingCoverImages.length) % rankingCoverImages.length];
 
 const STORY_COVER_BY_TITLE: Record<string, string> = {
-  // Verified female covers
+  // Verified female covers (zero same-shelf duplicates)
   'Picked Up a Sly Blonde': '/story-art/100796011848408326.jpg',
   'The International Dorm': '/story-art/100792677880075228.gif',
   'Ryokan Crime Romance': '/story-art/100472982375274654.jpg',
@@ -53,10 +54,10 @@ const STORY_COVER_BY_TITLE: Record<string, string> = {
   'Bad Girl Signal': '/story-art/96304547818915690.jpg',
   'Random Weapon Battle Royale': '/story-art/99195830950443590.jpg',
   'Zombie Campus': '/story-art/97465130274581925.jpg',
-  'Deserted Island: Survival': '/story-art/78362228390118375.jpg',
+  'Deserted Island: Survival': '/story-art/custom-island-trio.jpg',
   'Castaway Island: Stranded with Three': '/story-art/100328592436636351.jpg',
-  'The Heavenly Oracle, Myunghee Baek': '/story-art/100328785039080752.jpg',
-  'Bureau of Jujutsu Affairs': '/story-art/100328531384397062.jpg',
+  'The Heavenly Oracle, Myunghee Baek': '/story-art/custom-oracle-hanbok.jpg',
+  'Bureau of Jujutsu Affairs': '/story-art/custom-sorceress-rain.jpg',
   'Into the Apocalypse': '/story-art/93264883029645731.jpg',
   'Apocalypse Seoul': '/story-art/87325397871557054.jpg',
   'Surviving Joseon': '/story-art/95146266626935497.jpg',
@@ -67,27 +68,27 @@ const STORY_COVER_BY_TITLE: Record<string, string> = {
   'Villain Haven Gym': '/story-art/96304547818915690.jpg',
   "The Secret Housewives' Lounge": '/story-art/97612792743340952.jpg',
   'Country Village Story': '/story-art/97586149249290967.jpg',
-  'Saerom Lee': '/story-art/100792677880075228.gif',
+  'Saerom Lee': '/story-art/custom-apoc-hoodie.jpg',
   "Woman Next Door's Secret": '/story-art/97612792743340952.jpg',
   'Taming the Bad Girl': '/story-art/89636040985284789.jpg',
-  'Dabin Jo': '/story-art/100796011848408326.jpg',
-  'My Chubby Champion Girlfriend': '/story-art/100195201523396768.jpg',
-  "My 200lb Girlfriend's Diet": '/story-art/100195201523396768.jpg',
+  'Dabin Jo': '/story-art/custom-sorceress-rain.jpg',
+  'My Chubby Champion Girlfriend': '/story-art/78362228390118375.jpg',
+  "My 200lb Girlfriend's Diet": '/story-art/78362228390118375.jpg',
   'My Plump Live-in Girlfriend': '/story-art/100195201523396768.jpg',
-  'Living with My Sassy American Stepsister': '/story-art/97432226177765046.jpg',
+  'Living with My Sassy American Stepsister': '/story-art/custom-sassy-stepsister.jpg',
   'Taming the Delinquent Girl': '/story-art/96304547818915690.jpg',
   'Gangster Girlfriend': '/story-art/87325397871557054.jpg',
-  "The Delinquent Girls' Hideout": '/story-art/87189700426637361.jpg',
-  'Bunny House': '/story-art/97432226177765046.jpg',
+  "The Delinquent Girls' Hideout": '/story-art/89636040985284789.jpg',
+  'Bunny House': '/story-art/custom-island-trio.jpg',
   'Spike Girls': '/story-art/99772543489046292.jpg',
-  'The Club': '/story-art/78362289845102317.jpg',
-  'The Madam Who Came Alone': '/story-art/97612792743340952.jpg',
+  'The Club': '/story-art/custom-ryokan-duo.jpg',
+  'The Madam Who Came Alone': '/story-art/custom-ryokan-duo.jpg',
   'Welcome to the Bagol': '/story-art/97586149249290967.jpg',
-  'The Noise Next Door': '/story-art/100792677880075228.gif',
+  'The Noise Next Door': '/story-art/custom-apoc-hoodie.jpg',
   "Her Corset's About to Burst": '/story-art/95146266626935497.jpg',
   "College Girls' Dorm": '/story-art/100792677880075228.gif',
-  'Sorcery Control Bureau': '/story-art/100328531384397062.jpg',
-  // Verified male covers
+  'Sorcery Control Bureau': '/story-art/custom-sorceress-rain.jpg',
+  // Verified male covers (zero same-shelf duplicates)
   'Divine Company': '/story-art/98878081535600418.jpg',
   'Campus House': '/story-art/100651197614062784.jpg',
   'Operation: LOVE': '/story-art/99211163765584082.jpg',
@@ -102,7 +103,7 @@ const STORY_COVER_BY_TITLE: Record<string, string> = {
   'Yigeon Seo': '/story-art/96136760676888777.jpg',
   'Love on the Line': '/story-art/96684953944776267.jpg',
   'My Stepbrother Beomgyu Crosses the Line': '/story-art/97719813698280621.jpg',
-  'Haseong Baek': '/story-art/95719602784314352.jpg',
+  'Haseong Baek': '/story-art/custom-stepbro-tall.jpg',
   'Taeheon Joo': '/story-art/99460201454817048.jpg',
   'Ren': '/story-art/95718682017163738.jpg',
   'Seojin Kim': '/story-art/95719602784314352.jpg',
@@ -115,7 +116,7 @@ const STORY_COVER_BY_TITLE: Record<string, string> = {
   'Their Secret Hideout 2': '/story-art/95139296532557281.jpg',
   'The Older Man Next Door, Taebeom Gu': '/story-art/95730040897028545.jpg',
   'My Older Boss Next Door: Taebeom Gu': '/story-art/96136760676888777.jpg',
-  'Taebeom Gu: Late-Night Spin-Off': '/story-art/95730040897028545.jpg',
+  'Taebeom Gu: Late-Night Spin-Off': '/story-art/96728104726220926.jpg',
   'Doctor Taebeom Gu': '/story-art/98156941863351897.jpg',
   'Jihoon Cha': '/story-art/97722362157364440.jpg',
   'Taeho Geum': '/story-art/96742180273574864.jpg',
@@ -130,7 +131,7 @@ const STORY_COVER_BY_TITLE: Record<string, string> = {
   'Gijun Sung': '/story-art/78167525476588216.png',
   'Hyuksoo Cha': '/story-art/98156941863351897.jpg',
   'Taewon Choi': '/story-art/97308458960846475.jpg',
-  'Jaeho Kang': '/story-art/96745453156088156.jpg',
+  'Jaeho Kang': '/story-art/97722362157364440.jpg',
   'Era of the Manager: Soccer Boss': '/story-art/85551887796933116.jpg',
   '82nd Fighter Wing': '/story-art/96745453156088156.jpg',
   'Taeha Seong': '/story-art/95721535116987511.jpg',
@@ -142,11 +143,11 @@ const STORY_COVER_BY_TITLE: Record<string, string> = {
   'Geonhyuk Park': '/story-art/100220318022381354.jpg',
   'Ihyeon Beom': '/story-art/95710600918733286.jpg',
   'Jaejun Park': '/story-art/96717339793309927.jpg',
-  'Discarded and Bought by the Dragon Archduke': '/story-art/99457995133471241.jpg',
+  'Discarded and Bought by the Dragon Archduke': '/story-art/custom-stepbro-tall.jpg',
   "The Tiger Shifter's True Mate": '/story-art/95730040897028545.jpg',
   'How to Care for a Sealed Wolf God': '/story-art/96622874973963548.jpg',
   'My Dragon Husband Imprinted on the Wrong Girl': '/story-art/99457995133471241.jpg',
-  'The Kept Husband of the North Sea Ice Palace': '/story-art/99457995133471241.jpg',
+  'The Kept Husband of the North Sea Ice Palace': '/story-art/custom-ryokan-duo.jpg',
 };
 
 export function getStoryCover(title: string, fallback: string): string {
@@ -713,6 +714,7 @@ export function toDynamicStories(
       description: idMode && row.description_id ? row.description_id : row.description,
       image: row.cover_image,
       tags: row.tags && row.tags.length > 0 ? row.tags : ['AI Original'],
+      ...(row.characters && row.characters.length > 0 ? { characters: row.characters } : {}),
     }));
 }
 

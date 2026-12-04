@@ -163,10 +163,18 @@ test('image handler enforces origin, payload validation, adult guard, and rate l
   }
 });
 
-test('catalog generate payload validates count bounds and existingTitles type', () => {
+test('catalog generate payload validates count bounds, modes, categories, and existingTitles type', () => {
   assert.equal(validateCatalogGeneratePayload(undefined).ok, true);
   assert.equal(validateCatalogGeneratePayload({ count: 1, existingTitles: ['Story A'] }).ok, true);
-  assert.equal(validateCatalogGeneratePayload({ count: 2 }).ok, true);
+  assert.equal(validateCatalogGeneratePayload({ count: 2, mode: 'preview', category: 'bl' }).ok, true);
+  assert.equal(validateCatalogGeneratePayload({ count: 1, mode: 'preview', category: 'gl' }).ok, true);
+  assert.equal(
+    validateCatalogGeneratePayload({ mode: 'regenerate-cover', category: 'gl', title: 'Moonlit Rivals' }).ok,
+    true,
+  );
+  assert.equal(validateCatalogGeneratePayload({ mode: 'regenerate-cover', title: '' }).ok, false);
+  assert.equal(validateCatalogGeneratePayload({ mode: 'bad-mode' }).ok, false);
+  assert.equal(validateCatalogGeneratePayload({ category: 'unknown' }).ok, false);
   assert.equal(validateCatalogGeneratePayload({ count: 5 }).ok, false);
   assert.equal(validateCatalogGeneratePayload({ existingTitles: 'Story A' }).ok, false);
   assert.equal(validateCatalogGeneratePayload([]).ok, false);

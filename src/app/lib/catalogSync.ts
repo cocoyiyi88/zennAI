@@ -3,6 +3,14 @@ import { compressImageDataUrl } from './storyEngine';
 import { localizeStoryAsset } from '../components/storyAssetMap';
 import { getSupabaseClient } from './supabaseClient';
 
+export type CatalogCategory = 'female' | 'male' | 'bl' | 'gl' | 'all';
+
+export type CatalogCharacter = {
+  name: string;
+  role: string;
+  trait?: string;
+};
+
 export type DynamicCatalogRow = {
   slug: string;
   title: string;
@@ -11,7 +19,10 @@ export type DynamicCatalogRow = {
   description_id?: string | null;
   cover_image: string;
   audience: 'female' | 'male' | 'all';
+  category?: CatalogCategory;
   tags?: string[];
+  characters?: CatalogCharacter[];
+  image_prompt?: string;
   published_at: number;
 };
 
@@ -22,6 +33,22 @@ let memoryCatalog: DynamicCatalogRow[] = EMPTY_CATALOG;
 let hasFetchedCatalog = false;
 let inFlightFetch: Promise<DynamicCatalogRow[]> | null = null;
 
+function normalizeCharacters(rawChars: unknown): CatalogCharacter[] {
+  if (!Array.isArray(rawChars)) return [];
+  return rawChars
+    .map((c) => {
+      if (!c || typeof c !== 'object') return null;
+      const obj = c as Record<string, unknown>;
+      const name = typeof obj.name === 'string' ? obj.name.trim().slice(0, 60) : '';
+      const role = typeof obj.role === 'string' ? obj.role.trim().slice(0, 60) : '';
+      const trait = typeof obj.trait === 'string' ? obj.trait.trim().slice(0, 100) : '';
+      if (!name) return null;
+      return { name, role: role || 'Main Character', ...(trait ? { trait } : {}) };
+    })
+    .filter((x): x is CatalogCharacter => Boolean(x))
+    .slice(0, 6);
+}
+
 function normalizeDynamicRow(raw: Partial<DynamicCatalogRow>): DynamicCatalogRow | null {
   const slug = typeof raw.slug === 'string' ? raw.slug.trim() : '';
   const title = typeof raw.title === 'string' ? raw.title.trim() : '';
@@ -29,9 +56,14 @@ function normalizeDynamicRow(raw: Partial<DynamicCatalogRow>): DynamicCatalogRow
   const cover = localizeStoryAsset(typeof raw.cover_image === 'string' ? raw.cover_image : '');
   if (!slug || !title || !description || !cover) return null;
   const aud = raw.audience === 'female' || raw.audience === 'male' ? raw.audience : 'all';
+  const cat =
+    raw.category === 'female' || raw.category === 'male' || raw.category === 'bl' || raw.category === 'gl'
+      ? raw.category
+      : aud;
   const tags = Array.isArray(raw.tags)
     ? raw.tags.map((t) => String(t).trim()).filter(Boolean).slice(0, 3)
     : ['AI Original'];
+  const characters = normalizeCharacters(raw.characters);
   return {
     slug,
     title,
@@ -41,7 +73,12 @@ function normalizeDynamicRow(raw: Partial<DynamicCatalogRow>): DynamicCatalogRow
       typeof raw.description_id === 'string' && raw.description_id.trim() ? raw.description_id.trim() : null,
     cover_image: cover,
     audience: aud,
+    category: cat,
     tags: tags.length > 0 ? tags : ['AI Original'],
+    ...(characters.length > 0 ? { characters } : {}),
+    ...(typeof raw.image_prompt === 'string' && raw.image_prompt.trim()
+      ? { image_prompt: raw.image_prompt.trim() }
+      : {}),
     published_at:
       typeof raw.published_at === 'number' && Number.isFinite(raw.published_at) ? raw.published_at : Date.now(),
   };
@@ -132,15 +169,17 @@ export async function checkIsCatalogAdmin(): Promise<boolean> {
   }
 }
 
-export async function generateAndPublishCatalogStories(
+export async function generateCatalogPreview(
+  category: CatalogCategory,
   existingTitles: string[],
-): Promise<{ added: number; error?: string }> {
+  count: 1 | 2 = 2,
+): Promise<{ stories: DynamicCatalogRow[]; error?: string }> {
   const client = getSupabaseClient();
-  if (!client) return { added: 0, error: 'Supabase not configured' };
+  if (!client) return { stories: [], error: 'Supabase not configured' };
 
   const { data: sessionData } = await client.auth.getSession();
   const token = sessionData.session?.access_token;
-  if (!token) return { added: 0, error: 'Sign in required' };
+  if (!token) return { stories: [], error: 'Sign in required' };
 
   try {
     const res = await fetch('/api/catalog', {
@@ -150,29 +189,118 @@ export async function generateAndPublishCatalogStories(
         Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({
-        count: 2,
+        mode: 'preview',
+        category,
+        count,
         existingTitles: [...memoryCatalog.map((s) => s.title), ...existingTitles].slice(0, 60),
       }),
     });
-    const json = (await res.json()) as { stories?: DynamicCatalogRow[]; error?: string };
+    const json = (await res.json()) as { stories?: Partial<DynamicCatalogRow>[]; error?: string };
     if (!res.ok || !Array.isArray(json.stories) || json.stories.length === 0) {
-      return { added: 0, error: json.error || `HTTP ${res.status}` };
+      return { stories: [], error: json.error || `HTTP ${res.status}` };
     }
+    const drafts = json.stories
+      .map(normalizeDynamicRow)
+      .filter((x): x is DynamicCatalogRow => Boolean(x));
+    if (drafts.length === 0) {
+      return { stories: [], error: 'No valid story concepts generated' };
+    }
+    return { stories: drafts };
+  } catch (err) {
+    return { stories: [], error: err instanceof Error ? err.message : 'Failed to generate preview' };
+  }
+}
 
+export async function regenerateCatalogDraftCover(
+  draft: Pick<DynamicCatalogRow, 'title' | 'description' | 'category' | 'audience' | 'image_prompt'>,
+): Promise<{ cover_image?: string; image_prompt?: string; error?: string }> {
+  const client = getSupabaseClient();
+  if (!client) return { error: 'Supabase not configured' };
+
+  const { data: sessionData } = await client.auth.getSession();
+  const token = sessionData.session?.access_token;
+  if (!token) return { error: 'Sign in required' };
+
+  try {
+    const res = await fetch('/api/catalog', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        mode: 'regenerate-cover',
+        title: draft.title,
+        description: draft.description,
+        category: draft.category || draft.audience || 'all',
+        imagePrompt: draft.image_prompt || '',
+      }),
+    });
+    const json = (await res.json()) as { cover_image?: string; image_prompt?: string; error?: string };
+    if (!res.ok || !json.cover_image) {
+      return { error: json.error || `HTTP ${res.status}` };
+    }
+    return { cover_image: json.cover_image, image_prompt: json.image_prompt };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'Failed to regenerate cover' };
+  }
+}
+
+export async function publishCatalogDrafts(
+  drafts: DynamicCatalogRow[],
+): Promise<{ added: number; error?: string }> {
+  const client = getSupabaseClient();
+  if (!client) return { added: 0, error: 'Supabase not configured' };
+
+  const { data: sessionData } = await client.auth.getSession();
+  if (!sessionData.session?.user?.id) return { added: 0, error: 'Sign in required' };
+
+  try {
     const compressedRows: DynamicCatalogRow[] = [];
-    for (const story of json.stories) {
+    for (const story of drafts) {
       const compressedCover = await compressImageDataUrl(story.cover_image, 400, 600, 0.78);
       const clean = normalizeDynamicRow({ ...story, cover_image: compressedCover });
       if (clean) compressedRows.push(clean);
     }
 
     if (compressedRows.length === 0) {
-      return { added: 0, error: 'No valid generated stories' };
+      return { added: 0, error: 'No valid drafts to publish' };
     }
 
-    const { error: upsertErr } = await client
+    const fullPayload = compressedRows.map((row) => ({
+      slug: row.slug,
+      title: row.title,
+      title_id: row.title_id ?? null,
+      description: row.description,
+      description_id: row.description_id ?? null,
+      cover_image: row.cover_image,
+      audience: row.audience,
+      category: row.category || row.audience,
+      tags: row.tags ?? ['AI Original'],
+      characters: row.characters ?? [],
+      published_at: row.published_at,
+    }));
+
+    let { error: upsertErr } = await client
       .from('catalog_stories')
-      .upsert(compressedRows, { onConflict: 'slug' });
+      .upsert(fullPayload, { onConflict: 'slug' });
+
+    if (upsertErr && /column|schema cache/i.test(upsertErr.message || '')) {
+      const basePayload = compressedRows.map((row) => ({
+        slug: row.slug,
+        title: row.title,
+        title_id: row.title_id ?? null,
+        description: row.description,
+        description_id: row.description_id ?? null,
+        cover_image: row.cover_image,
+        audience: row.audience,
+        tags: row.tags ?? ['AI Original'],
+        published_at: row.published_at,
+      }));
+      const retry = await client.from('catalog_stories').upsert(basePayload, { onConflict: 'slug' });
+      upsertErr = retry.error;
+    }
+
     if (upsertErr) {
       return { added: 0, error: upsertErr.message };
     }
@@ -183,4 +311,15 @@ export async function generateAndPublishCatalogStories(
   } catch (err) {
     return { added: 0, error: err instanceof Error ? err.message : 'Failed to publish stories' };
   }
+}
+
+export async function generateAndPublishCatalogStories(
+  existingTitles: string[],
+  category: CatalogCategory = 'all',
+): Promise<{ added: number; error?: string }> {
+  const preview = await generateCatalogPreview(category, existingTitles, 2);
+  if (preview.stories.length === 0) {
+    return { added: 0, error: preview.error };
+  }
+  return publishCatalogDrafts(preview.stories);
 }

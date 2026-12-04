@@ -29,10 +29,10 @@ import {
 } from '../lib/supabaseClient';
 import { syncCloudOnLogin } from '../lib/cloudSync';
 import { allStories } from '../components/StoryCatalog';
+import AdminCatalogGeneratorModal from '../components/AdminCatalogGeneratorModal';
 import {
   checkIsCatalogAdmin,
   fetchDynamicCatalogStories,
-  generateAndPublishCatalogStories,
 } from '../lib/catalogSync';
 
 type PanelKey =
@@ -222,7 +222,7 @@ export default function ProfilePage() {
   const [adultVerifyBusy, setAdultVerifyBusy] = useState(false);
   const [adultVerified, setAdultVerified] = useState(false);
   const [isCatalogAdmin, setIsCatalogAdmin] = useState(false);
-  const [releasingCatalog, setReleasingCatalog] = useState(false);
+  const [adminModalOpen, setAdminModalOpen] = useState(false);
 
   // Story preference draft inside panel
   const [prefDraftOverride, setPrefDraftOverride] = useState<StoryPreference | null>(null);
@@ -268,22 +268,6 @@ export default function ProfilePage() {
       window.removeEventListener('focus', refreshOnFocus);
     };
   }, [authUser?.id, authUser?.email]);
-
-  const handleReleaseCatalogFromProfile = async () => {
-    if (releasingCatalog) return;
-    setReleasingCatalog(true);
-    try {
-      await fetchDynamicCatalogStories();
-      const res = await generateAndPublishCatalogStories(allStories.map((s) => s.title));
-      notify(
-        res.added > 0
-          ? ui(lang, 'releasedStoriesNotice')
-          : `${ui(lang, 'releaseStoriesErrorNotice')}${res.error ? ` (${res.error})` : ''}`,
-      );
-    } finally {
-      setReleasingCatalog(false);
-    }
-  };
 
   const notify = (label: string) =>
     window.dispatchEvent(new CustomEvent('site-notice', { detail: label }));
@@ -467,10 +451,12 @@ export default function ProfilePage() {
                         background: 'rgba(103, 81, 255, 0.14)',
                         color: 'var(--lav)',
                       }}
-                      disabled={releasingCatalog}
-                      onClick={() => void handleReleaseCatalogFromProfile()}
+                      onClick={() => {
+                        void fetchDynamicCatalogStories();
+                        setAdminModalOpen(true);
+                      }}
                     >
-                      ✨ {releasingCatalog ? ui(lang, 'releasingStoriesBtn') : ui(lang, 'releaseNewStoriesBtn')}
+                      ✨ {ui(lang, 'releaseNewStoriesBtn')}
                     </button>
                   )}
                 </div>
@@ -1556,6 +1542,14 @@ export default function ProfilePage() {
             </div>
           </section>
         </div>
+      )}
+      {isCatalogAdmin && (
+        <AdminCatalogGeneratorModal
+          open={adminModalOpen}
+          onClose={() => setAdminModalOpen(false)}
+          lang={lang}
+          existingTitles={allStories.map((s) => s.title)}
+        />
       )}
     </div>
   );

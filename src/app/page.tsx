@@ -14,9 +14,9 @@ import { DiscoveryBar, MobileHeader } from './components/SiteShell';
 import {
   checkIsCatalogAdmin,
   fetchDynamicCatalogStories,
-  generateAndPublishCatalogStories,
   useDynamicCatalogStories,
 } from './lib/catalogSync';
+import AdminCatalogGeneratorModal from './components/AdminCatalogGeneratorModal';
 import {
   DEFAULT_AI_SETTINGS,
   loadAiSettings,
@@ -45,7 +45,7 @@ export default function HomePage() {
   );
   const dynamicCatalogRows = useDynamicCatalogStories();
   const [isCatalogAdmin, setIsCatalogAdmin] = useState(false);
-  const [releasingCatalog, setReleasingCatalog] = useState(false);
+  const [adminModalOpen, setAdminModalOpen] = useState(false);
 
   const heroPage = heroState.pref === storyPreference ? heroState.page : 1;
   const effectiveSafeMode = safeMode || !adultVerified;
@@ -79,24 +79,6 @@ export default function HomePage() {
       window.removeEventListener('focus', syncAdultAndAdmin);
     };
   }, []);
-
-  const handleReleaseCatalogStories = async () => {
-    if (releasingCatalog) return;
-    setReleasingCatalog(true);
-    try {
-      const res = await generateAndPublishCatalogStories(allStories.map((s) => s.title));
-      window.dispatchEvent(
-        new CustomEvent('site-notice', {
-          detail:
-            res.added > 0
-              ? ui(lang, 'releasedStoriesNotice')
-              : `${ui(lang, 'releaseStoriesErrorNotice')}${res.error ? ` (${res.error})` : ''}`,
-        }),
-      );
-    } finally {
-      setReleasingCatalog(false);
-    }
-  };
 
   useEffect(() => {
     if (heroPaused || totalHeroes <= 1) return;
@@ -245,18 +227,25 @@ export default function HomePage() {
           <p className="visually-hidden">Imagination unfolding before your eyes — start with zennAI</p>
 
           {isCatalogAdmin && (
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
-              <button
-                type="button"
-                className="safe"
-                style={{ flex: '0 1 auto', marginTop: 0, gap: 8, borderColor: 'rgba(103,81,255,0.65)', background: 'rgba(103,81,255,0.16)' }}
-                disabled={releasingCatalog}
-                onClick={() => void handleReleaseCatalogStories()}
-              >
-                <span aria-hidden="true">✨</span>
-                <strong>{releasingCatalog ? ui(lang, 'releasingStoriesBtn') : ui(lang, 'releaseNewStoriesBtn')}</strong>
-              </button>
-            </div>
+            <>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
+                <button
+                  type="button"
+                  className="safe"
+                  style={{ flex: '0 1 auto', marginTop: 0, gap: 8, borderColor: 'rgba(103,81,255,0.65)', background: 'rgba(103,81,255,0.16)' }}
+                  onClick={() => setAdminModalOpen(true)}
+                >
+                  <span aria-hidden="true">✨</span>
+                  <strong>{ui(lang, 'releaseNewStoriesBtn')}</strong>
+                </button>
+              </div>
+              <AdminCatalogGeneratorModal
+                open={adminModalOpen}
+                onClose={() => setAdminModalOpen(false)}
+                lang={lang}
+                existingTitles={[...allStories.map((s) => s.title), ...dynamicStories.map((s) => s.title)]}
+              />
+            </>
           )}
 
           {dynamicStories.length > 0 && (

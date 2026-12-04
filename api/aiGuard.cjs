@@ -85,6 +85,22 @@ function validateCatalogGeneratePayload(body) {
   if (body !== undefined && body !== null && (typeof body !== 'object' || Array.isArray(body))) {
     return { ok: false, error: 'invalid request body' };
   }
+  const mode = body?.mode;
+  if (mode !== undefined && mode !== 'preview' && mode !== 'regenerate-cover' && mode !== 'generate') {
+    return { ok: false, error: 'invalid catalog generation mode' };
+  }
+  const category = body?.category;
+  if (category !== undefined && !['female', 'male', 'bl', 'gl', 'all'].includes(String(category))) {
+    return { ok: false, error: 'invalid story category' };
+  }
+  if (mode === 'regenerate-cover') {
+    const title = typeof body?.title === 'string' ? body.title.trim() : '';
+    const imagePrompt = typeof body?.imagePrompt === 'string' ? body.imagePrompt.trim() : '';
+    if ((!title && !imagePrompt) || title.length > 120 || imagePrompt.length > 500) {
+      return { ok: false, error: 'title or imagePrompt required (within length bounds)' };
+    }
+    return { ok: true };
+  }
   const count = body?.count === undefined ? 2 : Number(body.count);
   if (!Number.isInteger(count) || count < 1 || count > 2) {
     return { ok: false, error: 'count must be 1 or 2' };

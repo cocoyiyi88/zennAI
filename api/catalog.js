@@ -50,14 +50,31 @@ function extractJson(raw) {
   return null;
 }
 
-async function generateStoryConcepts(count, existingTitles) {
+function categoryPromptInstruction(category) {
+  switch (String(category || "all").toLowerCase()) {
+    case "female":
+      return "Category: FEMALE LEAD / FOR MALE READERS (Stories featuring captivating female characters as main love interests/companions; set audience=\"female\").";
+    case "male":
+      return "Category: MALE LEAD / FOR FEMALE READERS (Stories featuring captivating male characters as main love interests/heroes; set audience=\"male\").";
+    case "bl":
+      return "Category: BL (Boys' Love romance featuring handsome male protagonists and male-to-male romantic chemistry; start title with \"[BL] \" or include \"BL\" in tags; set audience=\"male\").";
+    case "gl":
+      return "Category: GL (Girls' Love romance featuring captivating female protagonists and female-to-female romantic chemistry; start title with \"[GL] \" or include \"GL\" in tags; set audience=\"female\").";
+    default:
+      return "Category: Mix across modern office romance, dark fantasy court, cyberpunk mystery, campus rivalry, or supernatural thriller (audience: female, male, or all).";
+  }
+}
+
+async function generateStoryConcepts(count, existingTitles, category = "all") {
   const avoid = existingTitles.slice(0, 60).map((t) => String(t).slice(0, 60)).filter(Boolean);
   const sysPrompt =
     "You create original, addictive interactive webtoon/RPG story concepts for zennAI (no copyrighted third-party franchise names). Return strictly valid JSON.";
   const userPrompt = [
-    `Generate ${count} brand-new, diverse interactive story concepts (e.g. modern office romance, dark fantasy court, cyberpunk mystery, campus rivalry, or supernatural thriller).`,
+    `Generate ${count} brand-new, diverse interactive story concepts.`,
+    categoryPromptInstruction(category),
     avoid.length > 0 ? `Do NOT repeat or copy these existing titles: ${avoid.join(" | ")}` : "",
-    'Return ONLY JSON matching: {"stories":[{"title":"<English title 2-6 words>","titleId":"<Indonesian title 2-6 words>","description":"<punchy 1-2 sentence English hook>","descriptionId":"<punchy 1-2 sentence natural Indonesian hook>","audience":"female|male|all","tags":["Tag1","Tag2"],"imagePrompt":"<14-20 word vivid English anime webtoon cover portrait prompt>"}]}',
+    'Each story MUST include 2-4 distinct named characters (`name`, `role`, concise `trait`) and a vivid vertical 2:3 anime/webtoon cover `imagePrompt` without any text in the image.',
+    'Return ONLY JSON matching: {"stories":[{"title":"<English title 2-6 words>","titleId":"<Indonesian title 2-6 words>","description":"<punchy 1-2 sentence English hook>","descriptionId":"<punchy 1-2 sentence natural Indonesian hook>","audience":"female|male|all","tags":["Tag1","Tag2"],"imagePrompt":"<14-22 word vivid English anime webtoon cover portrait prompt, no text overlay>","characters":[{"name":"<Full Name>","role":"<Role e.g. Cold CEO / Childhood Friend / Rivals>","trait":"<3-6 word personality & visual trait>"}]}]}',
   ]
     .filter(Boolean)
     .join("\n");
@@ -142,16 +159,45 @@ async function generateStoryConcepts(count, existingTitles) {
   throw new Error("no AI text provider available to draft catalog concepts");
 }
 
-async function generateStoriesWithCovers(count, existingTitles) {
+function resolveAudienceAndCategory(rawAudience, rawCategory) {
+  const cleanCat = ["female", "male", "bl", "gl", "all"].includes(String(rawCategory || "").toLowerCase())
+    ? String(rawCategory).toLowerCase()
+    : "all";
+  if (cleanCat === "bl") return { category: "bl", audience: "male" };
+  if (cleanCat === "gl") return { category: "gl", audience: "female" };
+  if (cleanCat === "female") return { category: "female", audience: "female" };
+  if (cleanCat === "male") return { category: "male", audience: "male" };
+  const validAudiences = new Set(["female", "male", "all"]);
+  const audience = validAudiences.has(String(rawAudience || "").toLowerCase())
+    ? String(rawAudience).toLowerCase()
+    : "all";
+  return { category: audience, audience };
+}
+
+function normalizeCharacters(rawChars) {
+  if (!Array.isArray(rawChars)) return [];
+  return rawChars
+    .map((c) => {
+      if (!c || typeof c !== "object") return null;
+      const name = String(c.name || "").trim().slice(0, 60);
+      const role = String(c.role || "").trim().slice(0, 60);
+      const trait = String(c.trait || "").trim().slice(0, 100);
+      if (!name) return null;
+      return { name, role: role || "Main Character", ...(trait ? { trait } : {}) };
+    })
+    .filter(Boolean)
+    .slice(0, 6);
+}
+
+async function generateStoriesWithCovers(count, existingTitles, requestedCategory = "all") {
   const accountId = (process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
   const apiToken = (process.env.CLOUDFLARE_API_TOKEN || "").trim();
   if (!accountId || !apiToken) {
     throw new Error("cloudflare image service not configured");
   }
 
-  const concepts = await generateStoryConcepts(count, existingTitles);
+  const concepts = await generateStoryConcepts(count, existingTitles, requestedCategory);
   const now = Date.now();
-  const validAudiences = new Set(["female", "male", "all"]);
   const built = [];
 
   for (let i = 0; i < concepts.length; i += 1) {
@@ -161,6 +207,7 @@ async function generateStoriesWithCovers(count, existingTitles) {
     const description = String(raw.description || "").trim().slice(0, 240);
     if (!title || !description) continue;
 
+    const { category, audience } = resolveAudienceAndCategory(raw.audience, requestedCategory);
     const imagePrompt = String(raw.imagePrompt || `dramatic anime webtoon cover for ${title}`).trim();
     const coverRes = await generateCloudflareImage({
       accountId,
@@ -170,12 +217,17 @@ async function generateStoriesWithCovers(count, existingTitles) {
       safeMode: true,
     });
 
-    const audience = validAudiences.has(String(raw.audience || "").toLowerCase())
-      ? String(raw.audience).toLowerCase()
-      : "all";
-    const tags = Array.isArray(raw.tags)
+    const baseTags = Array.isArray(raw.tags)
       ? raw.tags.map((t) => String(t).trim().slice(0, 24)).filter(Boolean).slice(0, 3)
       : ["AI Original"];
+    if (category === "bl" && !baseTags.some((t) => t.toUpperCase() === "BL")) {
+      baseTags.unshift("BL");
+    }
+    if (category === "gl" && !baseTags.some((t) => t.toUpperCase() === "GL")) {
+      baseTags.unshift("GL");
+    }
+    const tags = baseTags.slice(0, 3);
+    const characters = normalizeCharacters(raw.characters);
 
     built.push({
       slug: slugifyTitle(title, now + i),
@@ -184,8 +236,11 @@ async function generateStoriesWithCovers(count, existingTitles) {
       description,
       description_id: String(raw.descriptionId || description).trim().slice(0, 240),
       cover_image: coverRes.imageDataUrl,
+      image_prompt: imagePrompt,
       audience,
+      category,
       tags: tags.length > 0 ? tags : ["AI Original"],
+      characters,
       published_at: now + i,
     });
   }
@@ -194,6 +249,41 @@ async function generateStoriesWithCovers(count, existingTitles) {
     throw new Error("failed to build generated catalog stories");
   }
   return built;
+}
+
+async function regenerateSingleCover({ title, description, category, imagePrompt }) {
+  const accountId = (process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
+  const apiToken = (process.env.CLOUDFLARE_API_TOKEN || "").trim();
+  if (!accountId || !apiToken) {
+    throw new Error("cloudflare image service not configured");
+  }
+  const styleTwists = [
+    "dramatic golden hour rim lighting, expressive anime close-up portrait",
+    "moonlit rooftop atmosphere, cinematic webtoon painting, dynamic angle",
+    "soft pastel daylight window glow, detailed eyes, emotional chemistry",
+    "rain-slicked neon city backdrop, high-contrast anime editorial cover",
+  ];
+  const twist = styleTwists[Math.floor(Math.random() * styleTwists.length)];
+  const basePrompt = String(imagePrompt || `${title}: ${description}`).trim();
+  const categoryCue =
+    category === "bl"
+      ? "two charismatic young men, BL romance webtoon cover, no text"
+      : category === "gl"
+        ? "two captivating young women, GL romance webtoon cover, no text"
+        : category === "male"
+          ? "handsome male character anime webtoon portrait, no text"
+          : category === "female"
+            ? "captivating female character anime webtoon portrait, no text"
+            : "anime webtoon character portrait, no text";
+  const finalPrompt = `${basePrompt}. ${categoryCue}, ${twist}`.slice(0, 500);
+  const coverRes = await generateCloudflareImage({
+    accountId,
+    apiToken,
+    prompt: finalPrompt,
+    kind: "cover",
+    safeMode: true,
+  });
+  return { cover_image: coverRes.imageDataUrl, image_prompt: finalPrompt };
 }
 
 export default async function handler(req, res) {
@@ -232,10 +322,21 @@ export default async function handler(req, res) {
           .order("published_at", { ascending: false })
           .limit(50);
         const existingTitles = (existing || []).map((r) => r.title);
-        const stories = await generateStoriesWithCovers(2, existingTitles);
+        const stories = await generateStoriesWithCovers(2, existingTitles, "all");
+        const rowsForDb = stories.map((row) => ({
+          slug: row.slug,
+          title: row.title,
+          title_id: row.title_id,
+          description: row.description,
+          description_id: row.description_id,
+          cover_image: row.cover_image,
+          audience: row.audience,
+          tags: row.tags,
+          published_at: row.published_at,
+        }));
         const { error } = await adminSupabase
           .from("catalog_stories")
-          .upsert(stories, { onConflict: "slug" });
+          .upsert(rowsForDb, { onConflict: "slug" });
         if (error) return res.status(502).json({ error: error.message });
         return res.status(200).json({ ok: true, added: stories.length });
       } catch (err) {
@@ -253,10 +354,21 @@ export default async function handler(req, res) {
       });
       const { data, error } = await supabase
         .from("catalog_stories")
-        .select("slug, title, title_id, description, description_id, cover_image, audience, tags, published_at")
+        .select("slug, title, title_id, description, description_id, cover_image, audience, tags, published_at, category, characters")
         .order("published_at", { ascending: false })
         .limit(36);
-      if (error || !Array.isArray(data)) {
+      if (error) {
+        const legacyRes = await supabase
+          .from("catalog_stories")
+          .select("slug, title, title_id, description, description_id, cover_image, audience, tags, published_at")
+          .order("published_at", { ascending: false })
+          .limit(36);
+        if (legacyRes.error || !Array.isArray(legacyRes.data)) {
+          return res.status(200).json({ stories: [] });
+        }
+        return res.status(200).json({ stories: legacyRes.data });
+      }
+      if (!Array.isArray(data)) {
         return res.status(200).json({ stories: [] });
       }
       return res.status(200).json({ stories: data });
@@ -278,11 +390,29 @@ export default async function handler(req, res) {
   const adminCheck = await verifyCatalogAdminToken(req, createClient, SUPABASE_URL, SUPABASE_ANON_KEY);
   if (!adminCheck.ok) return res.status(adminCheck.status).json({ error: adminCheck.error });
 
+  const mode = req.body?.mode || "generate";
+  const category = req.body?.category || "all";
+
+  if (mode === "regenerate-cover") {
+    try {
+      const regenerated = await regenerateSingleCover({
+        title: req.body?.title || "",
+        description: req.body?.description || "",
+        category,
+        imagePrompt: req.body?.imagePrompt || "",
+      });
+      return res.status(200).json(regenerated);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      return res.status(502).json({ error: msg.slice(0, 180) });
+    }
+  }
+
   const count = req.body?.count === 1 ? 1 : 2;
   const existingTitles = Array.isArray(req.body?.existingTitles) ? req.body.existingTitles : [];
 
   try {
-    const stories = await generateStoriesWithCovers(count, existingTitles);
+    const stories = await generateStoriesWithCovers(count, existingTitles, category);
     return res.status(200).json({ stories });
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);

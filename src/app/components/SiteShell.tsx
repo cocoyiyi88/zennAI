@@ -520,7 +520,10 @@ export default function SiteShell({ children }: { children: ReactNode }) {
     {modal && <div className="backdrop" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) setModal(false); }}><section className="dialog" role="dialog" aria-modal="true" aria-labelledby="preference-title"><div className="dialog-body"><button className="sheet-grip" onClick={() => setModal(false)} aria-label={ui(lang, 'closePreferences')} /><span className="eyebrow">{ui(lang, 'personalizedStorySetup')}</span><h2 id="preference-title">{ui(lang, 'recommendationTitle')}</h2><p className="muted" style={{ margin: 0 }}>{ui(lang, 'recommendationHint')}</p><div className="options">{recommendations.map((item, index) => <button key={item.nameKey} className="option" aria-pressed={preference === index} onClick={() => setPrefDraft(index as StoryPreference)}><span className="avatar">{item.image ? <img src={item.image} alt="" width="54" height="54" /> : item.mark}</span><span className="option-copy"><small>{ui(lang, item.tagKey)}</small>{ui(lang, item.nameKey)}</span>{preference === index && <span aria-hidden="true">✓</span>}</button>)}</div><div className="dialog-actions"><button className="primary" disabled={savingPref} onClick={async () => { setSavingPref(true); const latest = loadAiSettings(); await saveAiSettings({ ...latest, storyPreference: preference }); setSavingPref(false); setPrefDraft(null); setModal(false); sessionStorage.setItem('story-shelf-preference-set', 'true'); window.dispatchEvent(new CustomEvent('site-notice', { detail: `${ui(lang, 'preferenceSaved')}: ${ui(lang, (['prefFemaleTitle', 'prefMaleTitle', 'prefAllTitle'] as const)[preference])}` })); }}>{savingPref ? ui(lang, 'saving') : ui(lang, 'done')}</button></div></div></section></div>}
     {previewStory && (() => {
       const previewDesc = localizeStoryDescription(previewStory.title, previewStory.description, lang);
-      const chatHref = `/story-sessions/?title=${encodeURIComponent(previewStory.title)}&desc=${encodeURIComponent(previewDesc)}&image=${encodeURIComponent(previewStory.image)}`;
+      const castNote = previewStory.characters?.length
+        ? ` Cast: ${previewStory.characters.map((c) => `${c.name} (${c.role})`).join(', ')}.`
+        : '';
+      const chatHref = `/story-sessions/?title=${encodeURIComponent(previewStory.title)}&desc=${encodeURIComponent(`${previewDesc}${castNote}`)}&image=${encodeURIComponent(previewStory.image)}`;
       return (
         <div
           className="backdrop"
@@ -587,6 +590,29 @@ export default function SiteShell({ children }: { children: ReactNode }) {
                   <div className="story-preview-panel">
                     <h3>{ui(lang, 'details')}</h3>
                     <p>{lang === 'id' ? previewDesc : (previewStory.subtitle || previewDesc)}</p>
+                    {previewStory.characters && previewStory.characters.length > 0 && (
+                      <div style={{ display: 'grid', gap: 6 }}>
+                        <strong style={{ fontSize: 12.5, color: 'var(--lav)' }}>
+                          {lang === 'id' ? 'Karakter' : 'Characters'}
+                        </strong>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                          {previewStory.characters.map((c, idx) => (
+                            <span
+                              key={`${c.name}-${idx}`}
+                              style={{
+                                padding: '4px 9px',
+                                borderRadius: 999,
+                                border: '1px solid var(--line)',
+                                background: 'var(--soft)',
+                                fontSize: 12,
+                              }}
+                            >
+                              <strong>{c.name}</strong> · <span className="muted">{c.role}</span>
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                     <p className="muted">{ui(lang, 'sampleDetailsNote')}</p>
                     <div className="story-preview-meta">
                       <span>{ui(lang, 'modelDefault')}</span>

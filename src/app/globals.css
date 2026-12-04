@@ -530,3 +530,15 @@ img { max-width: 100%; }
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
 
+.admin-draft-card {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 16px;
+}
+
+@media (max-width: 560px) {
+  .admin-draft-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
