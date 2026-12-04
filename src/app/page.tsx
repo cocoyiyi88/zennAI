@@ -242,6 +242,21 @@ export default function HomePage() {
           <h1 className="visually-hidden">zennAI - Watch Your Story Unfold</h1>
           <p className="visually-hidden">Imagination unfolding before your eyes — start with zennAI</p>
 
+          {isCatalogAdmin && (
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
+              <button
+                type="button"
+                className="safe"
+                style={{ flex: '0 1 auto', marginTop: 0, gap: 8, borderColor: 'rgba(103,81,255,0.65)', background: 'rgba(103,81,255,0.16)' }}
+                disabled={releasingCatalog}
+                onClick={() => void handleReleaseCatalogStories()}
+              >
+                <span aria-hidden="true">✨</span>
+                <strong>{releasingCatalog ? ui(lang, 'releasingStoriesBtn') : ui(lang, 'releaseNewStoriesBtn')}</strong>
+              </button>
+            </div>
+          )}
+
           {dynamicStories.length > 0 && (
             <StorySection
               key="fresh-ai-releases"
@@ -289,18 +304,6 @@ export default function HomePage() {
               <strong>{ui(lang, 'feed')}: {ui(lang, (['prefFemaleTitle', 'prefMaleTitle', 'prefAllTitle'] as const)[storyPreference])}</strong>
               <span className={styles.safeArrow} aria-hidden="true">{ui(lang, 'edit')} ›</span>
             </button>
-            {isCatalogAdmin && (
-              <button
-                type="button"
-                className="safe"
-                style={{ flex: '0 1 auto', marginTop: 0, textAlign: 'left', gap: 8, borderColor: 'rgba(103,81,255,0.55)' }}
-                disabled={releasingCatalog}
-                onClick={() => void handleReleaseCatalogStories()}
-              >
-                <span aria-hidden="true">✨</span>
-                <strong>{releasingCatalog ? ui(lang, 'releasingStoriesBtn') : ui(lang, 'releaseNewStoriesBtn')}</strong>
-              </button>
-            )}
           </div>
 
           {bodyShelves.map((shelf) => (

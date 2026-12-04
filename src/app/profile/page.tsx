@@ -28,6 +28,12 @@ import {
   useCachedAuthUser,
 } from '../lib/supabaseClient';
 import { syncCloudOnLogin } from '../lib/cloudSync';
+import { allStories } from '../components/StoryCatalog';
+import {
+  checkIsCatalogAdmin,
+  fetchDynamicCatalogStories,
+  generateAndPublishCatalogStories,
+} from '../lib/catalogSync';
 
 type PanelKey =
   | 'chat-profiles'
@@ -215,6 +221,8 @@ export default function ProfilePage() {
   const [safeVerifyError, setSafeVerifyError] = useState('');
   const [adultVerifyBusy, setAdultVerifyBusy] = useState(false);
   const [adultVerified, setAdultVerified] = useState(false);
+  const [isCatalogAdmin, setIsCatalogAdmin] = useState(false);
+  const [releasingCatalog, setReleasingCatalog] = useState(false);
 
   // Story preference draft inside panel
   const [prefDraftOverride, setPrefDraftOverride] = useState<StoryPreference | null>(null);
@@ -246,6 +254,7 @@ export default function ProfilePage() {
     const refreshAuth = () => {
       void getCurrentUser();
       void hasVerifiedAdultAccess().then((ok) => setAdultVerified(ok));
+      void checkIsCatalogAdmin().then((ok) => setIsCatalogAdmin(ok));
     };
 
     refreshAuth();
@@ -253,7 +262,23 @@ export default function ProfilePage() {
     return () => {
       window.removeEventListener(AUTH_EVENT, refreshAuth);
     };
-  }, []);
+  }, [authUser?.id]);
+
+  const handleReleaseCatalogFromProfile = async () => {
+    if (releasingCatalog) return;
+    setReleasingCatalog(true);
+    try {
+      await fetchDynamicCatalogStories();
+      const res = await generateAndPublishCatalogStories(allStories.map((s) => s.title));
+      notify(
+        res.added > 0
+          ? ui(lang, 'releasedStoriesNotice')
+          : `${ui(lang, 'releaseStoriesErrorNotice')}${res.error ? ` (${res.error})` : ''}`,
+      );
+    } finally {
+      setReleasingCatalog(false);
+    }
+  };
 
   const notify = (label: string) =>
     window.dispatchEvent(new CustomEvent('site-notice', { detail: label }));
@@ -425,6 +450,21 @@ export default function ProfilePage() {
                   <button type="button" className={styles.smallDangerBtn} onClick={() => void handleSignOut()}>
                     {ui(lang, 'signOut')}
                   </button>
+                  {isCatalogAdmin && (
+                    <button
+                      type="button"
+                      className={styles.smallBtn}
+                      style={{
+                        borderColor: 'rgba(103, 81, 255, 0.65)',
+                        background: 'rgba(103, 81, 255, 0.2)',
+                        color: '#e0d7ff',
+                      }}
+                      disabled={releasingCatalog}
+                      onClick={() => void handleReleaseCatalogFromProfile()}
+                    >
+                      ✨ {releasingCatalog ? ui(lang, 'releasingStoriesBtn') : ui(lang, 'releaseNewStoriesBtn')}
+                    </button>
+                  )}
                 </div>
               </>
             ) : (
