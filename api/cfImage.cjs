@@ -116,25 +116,76 @@ async function callFlux1Schnell(accountId, apiToken, prompt) {
   }
 }
 
-async function generateCloudflareImage({ accountId, apiToken, prompt, kind = 'cover', safeMode = true, artStyle = 'anime' }) {
+function resolveCloudflareCredentials(env = process.env) {
+  const safeEnv = env || {};
+  const primaryAccountId = String(safeEnv.CLOUDFLARE_ACCOUNT_ID || '').trim();
+  const fallbackAccountId = String(safeEnv.CLOUDFLARE_ACCOUNT_ID_FALLBACK || primaryAccountId).trim();
+  const primaryTokens = [safeEnv.CLOUDFLARE_API_TOKEN || '', safeEnv.CLOUDFLARE_API_TOKENS || '']
+    .join(',')
+    .split(',')
+    .map((t) => t.trim())
+    .filter(Boolean);
+  const fallbackTokens = String(safeEnv.CLOUDFLARE_API_TOKEN_FALLBACK || '')
+    .split(',')
+    .map((t) => t.trim())
+    .filter(Boolean);
+
+  const pairs = [];
+  const seen = new Set();
+  const pushPair = (acct, tok) => {
+    if (!acct || !tok) return;
+    const key = `${acct}:${tok}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    pairs.push({ accountId: acct, apiToken: tok });
+  };
+
+  for (const tok of primaryTokens) pushPair(primaryAccountId, tok);
+  for (const tok of fallbackTokens) pushPair(fallbackAccountId, tok);
+  return pairs;
+}
+
+async function generateCloudflareImage({
+  accountId,
+  apiToken,
+  credentials,
+  prompt,
+  kind = 'cover',
+  safeMode = true,
+  artStyle = 'anime',
+}) {
+  const creds =
+    Array.isArray(credentials) && credentials.length > 0
+      ? credentials
+      : accountId && apiToken
+        ? [{ accountId, apiToken }]
+        : resolveCloudflareCredentials(process.env);
+  if (creds.length === 0) {
+    throw new Error('cloudflare image service not configured');
+  }
+
   const styledPrompt = buildStyledPrompt(prompt, kind, safeMode, artStyle);
   const width = kind === 'scene' ? 768 : 512;
   const height = kind === 'scene' ? 512 : 768;
+  let lastErr = null;
 
-  try {
-    const imageDataUrl = await callFlux2Klein(accountId, apiToken, styledPrompt, width, height);
-    return { imageDataUrl, modelUsed: CF_MODEL_PRIMARY };
-  } catch (primaryErr) {
+  for (const cred of creds) {
     try {
-      const imageDataUrl = await callFlux1Schnell(accountId, apiToken, styledPrompt);
-      return { imageDataUrl, modelUsed: CF_MODEL_FALLBACK };
-    } catch (fallbackErr) {
-      const msg =
-        (fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr)) ||
-        (primaryErr instanceof Error ? primaryErr.message : String(primaryErr));
-      throw new Error(msg.slice(0, 180));
+      const imageDataUrl = await callFlux2Klein(cred.accountId, cred.apiToken, styledPrompt, width, height);
+      return { imageDataUrl, modelUsed: CF_MODEL_PRIMARY };
+    } catch (primaryErr) {
+      lastErr = primaryErr;
+      try {
+        const imageDataUrl = await callFlux1Schnell(cred.accountId, cred.apiToken, styledPrompt);
+        return { imageDataUrl, modelUsed: CF_MODEL_FALLBACK };
+      } catch (fallbackErr) {
+        lastErr = fallbackErr;
+      }
     }
   }
+
+  const msg = lastErr instanceof Error ? lastErr.message : String(lastErr || 'cloudflare error');
+  throw new Error(msg.slice(0, 180));
 }
 
 module.exports = {
@@ -144,5 +195,6 @@ module.exports = {
   ART_STYLE_LABELS,
   normalizeArtStyle,
   buildStyledPrompt,
+  resolveCloudflareCredentials,
   generateCloudflareImage,
 };

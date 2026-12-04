@@ -144,8 +144,12 @@ test('image handler enforces origin, payload validation, adult guard, and rate l
 
   const prevAcct = process.env.CLOUDFLARE_ACCOUNT_ID;
   const prevTok = process.env.CLOUDFLARE_API_TOKEN;
+  const prevToks = process.env.CLOUDFLARE_API_TOKENS;
+  const prevFallbackTok = process.env.CLOUDFLARE_API_TOKEN_FALLBACK;
   delete process.env.CLOUDFLARE_ACCOUNT_ID;
   delete process.env.CLOUDFLARE_API_TOKEN;
+  delete process.env.CLOUDFLARE_API_TOKENS;
+  delete process.env.CLOUDFLARE_API_TOKEN_FALLBACK;
   try {
     let hit429 = false;
     let saw500 = false;
@@ -163,7 +167,20 @@ test('image handler enforces origin, payload validation, adult guard, and rate l
   } finally {
     if (prevAcct !== undefined) process.env.CLOUDFLARE_ACCOUNT_ID = prevAcct;
     if (prevTok !== undefined) process.env.CLOUDFLARE_API_TOKEN = prevTok;
+    if (prevToks !== undefined) process.env.CLOUDFLARE_API_TOKENS = prevToks;
+    if (prevFallbackTok !== undefined) process.env.CLOUDFLARE_API_TOKEN_FALLBACK = prevFallbackTok;
   }
+
+  const { resolveCloudflareCredentials } = await import('./cfImage.cjs');
+  const resolved = resolveCloudflareCredentials({
+    CLOUDFLARE_ACCOUNT_ID: 'acct-1',
+    CLOUDFLARE_API_TOKEN: 'tok-primary',
+    CLOUDFLARE_API_TOKEN_FALLBACK: 'tok-fallback, tok-primary',
+  });
+  assert.deepEqual(resolved, [
+    { accountId: 'acct-1', apiToken: 'tok-primary' },
+    { accountId: 'acct-1', apiToken: 'tok-fallback' },
+  ]);
 });
 
 test('catalog generate payload validates count bounds, modes, categories, and existingTitles type', () => {

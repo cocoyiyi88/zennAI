@@ -10,7 +10,7 @@ const {
   validateCatalogGeneratePayload,
   takeRateLimitToken,
 } = aiGuard;
-const { generateCloudflareImage, normalizeArtStyle, ART_STYLE_LABELS } = cfImage;
+const { generateCloudflareImage, resolveCloudflareCredentials, normalizeArtStyle, ART_STYLE_LABELS } = cfImage;
 
 const SUPABASE_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").trim();
 const SUPABASE_ANON_KEY = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "").trim();
@@ -192,9 +192,8 @@ function normalizeCharacters(rawChars) {
 }
 
 async function generateStoriesWithCovers(count, existingTitles, requestedCategory = "all", requestedStyles = ["manhwa"]) {
-  const accountId = (process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
-  const apiToken = (process.env.CLOUDFLARE_API_TOKEN || "").trim();
-  if (!accountId || !apiToken) {
+  const credentials = resolveCloudflareCredentials(process.env);
+  if (credentials.length === 0) {
     throw new Error("cloudflare image service not configured");
   }
 
@@ -218,8 +217,7 @@ async function generateStoriesWithCovers(count, existingTitles, requestedCategor
     const { category, audience } = resolveAudienceAndCategory(raw.audience, requestedCategory);
     const imagePrompt = String(raw.imagePrompt || `dramatic character cover portrait for ${title}`).trim();
     const coverRes = await generateCloudflareImage({
-      accountId,
-      apiToken,
+      credentials,
       prompt: imagePrompt,
       kind: "cover",
       safeMode: true,
@@ -266,9 +264,8 @@ async function generateStoriesWithCovers(count, existingTitles, requestedCategor
 }
 
 async function regenerateSingleCover({ title, description, category, imagePrompt, artStyle = "manhwa" }) {
-  const accountId = (process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
-  const apiToken = (process.env.CLOUDFLARE_API_TOKEN || "").trim();
-  if (!accountId || !apiToken) {
+  const credentials = resolveCloudflareCredentials(process.env);
+  if (credentials.length === 0) {
     throw new Error("cloudflare image service not configured");
   }
   const styleKey = normalizeArtStyle(artStyle);
@@ -292,8 +289,7 @@ async function regenerateSingleCover({ title, description, category, imagePrompt
             : "character portrait, no text";
   const finalPrompt = `${basePrompt}. ${categoryCue}, ${twist}`.slice(0, 500);
   const coverRes = await generateCloudflareImage({
-    accountId,
-    apiToken,
+    credentials,
     prompt: finalPrompt,
     kind: "cover",
     safeMode: true,

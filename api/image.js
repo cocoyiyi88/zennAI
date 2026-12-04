@@ -11,7 +11,7 @@ const {
   validateImagePayload,
   takeRateLimitToken,
 } = aiGuard;
-const { generateCloudflareImage } = cfImage;
+const { generateCloudflareImage, resolveCloudflareCredentials } = cfImage;
 
 const IMAGE_RATE_LIMIT = 10;
 const IMAGE_RATE_WINDOW_MS = 60_000;
@@ -51,14 +51,13 @@ export default async function handler(req, res) {
     if (!check.ok) return res.status(check.status).json({ error: check.error });
   }
 
-  const accountId = (process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
-  const apiToken = (process.env.CLOUDFLARE_API_TOKEN || "").trim();
-  if (!accountId || !apiToken) {
+  const credentials = resolveCloudflareCredentials(process.env);
+  if (credentials.length === 0) {
     return res.status(500).json({ error: "cloudflare image service not configured" });
   }
 
   try {
-    const generated = await generateCloudflareImage({ accountId, apiToken, prompt, kind, safeMode, artStyle });
+    const generated = await generateCloudflareImage({ credentials, prompt, kind, safeMode, artStyle });
     return res.status(200).json(generated);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
