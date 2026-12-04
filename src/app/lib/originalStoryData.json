@@ -17,6 +17,12 @@
         "role": "Pengelola gedung",
         "trait": "Ingin membayar upah kru sebelum lelang, meski harus menjual piano."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Drama",
+      "Music",
+      "Hidden Past"
     ]
   },
   {
@@ -37,6 +43,12 @@
         "role": "Kurir",
         "trait": "Dulu mencatat pembayaran diam-diam untuk pelanggan yang kehilangan pekerjaan."
       }
+    ],
+    "audience": "female",
+    "tags": [
+      "Drama",
+      "Mystery",
+      "Family"
     ]
   },
   {
@@ -57,6 +69,12 @@
         "role": "Pengurus koperasi",
         "trait": "Menyimpan daftar pembeli dan alasan mereka memesan barang yang sama."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Drama",
+      "Craft",
+      "Slice of Life"
     ]
   },
   {
@@ -77,6 +95,12 @@
         "role": "Ketua koperasi",
         "trait": "Dikenal keras soal bukti, tetapi membawa potongan kain yang cocok."
       }
+    ],
+    "audience": "female",
+    "tags": [
+      "Drama",
+      "Mystery",
+      "Second Chance"
     ]
   },
   {
@@ -97,6 +121,12 @@
         "role": "Teknisi",
         "trait": "Ingin mengumumkan semuanya sebelum pemancar dimatikan."
       }
+    ],
+    "audience": "female",
+    "tags": [
+      "Drama",
+      "Radio",
+      "Thriller"
     ]
   },
   {
@@ -117,6 +147,12 @@
         "role": "Pengantar karangan",
         "trait": "Mengenal pengirim ketiga tetapi telah menerima janji tutup mulut."
       }
+    ],
+    "audience": "female",
+    "tags": [
+      "Drama",
+      "Mystery",
+      "Secrets"
     ]
   },
   {
@@ -137,6 +173,12 @@
         "role": "Dalang undangan",
         "trait": "Ingin mementaskan kisah baru, tetapi belum meminta izin orang yang menjadi sumbernya."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Drama",
+      "Folklore",
+      "Stage"
     ]
   },
   {
@@ -157,6 +199,12 @@
         "role": "Arsitek kota",
         "trait": "Ingin menarik rancangan keluarganya bila bukti sejarah bisa diverifikasi."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Drama",
+      "Nostalgia",
+      "Mystery"
     ]
   },
   {
@@ -177,6 +225,12 @@
         "role": "Reporter lokal",
         "trait": "Butuh kesaksian utuh; pemberitanya meminta judul yang menyalahkan satu orang."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Drama",
+      "Harbor",
+      "Slow Burn"
     ]
   },
   {
@@ -197,6 +251,12 @@
         "role": "Penjual tiket",
         "trait": "Tidak bisa menjual kursi kepada orang yang sudah tahu tujuannya."
       }
+    ],
+    "audience": "female",
+    "tags": [
+      "Fantasy",
+      "Mystery",
+      "Urban"
     ]
   },
   {
@@ -217,6 +277,12 @@
         "role": "Juru runding",
         "trait": "Tak bisa berbohong di bawah tanah, tetapi mahir memilih fakta."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Fantasy",
+      "Worldbuilding",
+      "Adventure"
     ]
   },
   {
@@ -237,6 +303,12 @@
         "role": "Pemandu lereng",
         "trait": "Pernah menukar petunjuk terakhir dengan jalan pulang."
       }
+    ],
+    "audience": "female",
+    "tags": [
+      "Fantasy",
+      "Adventure",
+      "Mystery"
     ]
   },
   {
@@ -257,6 +329,12 @@
         "role": "Pengantar genting",
         "trait": "Menyimpan dongeng yang bisa ditawarkan dengan harga berat."
       }
+    ],
+    "audience": "female",
+    "tags": [
+      "Fantasy",
+      "Folklore",
+      "Mythic"
     ]
   },
   {
@@ -277,6 +355,12 @@
         "role": "Tukang timbang",
         "trait": "Mampu menimbang janji, termasuk janjinya sendiri."
       }
+    ],
+    "audience": "female",
+    "tags": [
+      "Fantasy",
+      "Folklore",
+      "Cozy"
     ]
   },
   {
@@ -297,6 +381,12 @@
         "role": "Penjual cermin",
         "trait": "Tidak bisa bercermin sejak menjual pantulan pertamanya."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Fantasy",
+      "Poetic",
+      "Mystery"
     ]
   },
   {
@@ -317,6 +407,12 @@
         "role": "Pembuat perahu",
         "trait": "Diam-diam menyiapkan tempat bagi warga yang ingin bertahan."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Fantasy",
+      "Ocean",
+      "Adventure"
     ]
   },
   {
@@ -337,6 +433,12 @@
         "role": "Penghuni rumah bergerak",
         "trait": "Mengenal suara pintu, tetapi tidak bisa menyebut alamat dari ingatan."
       }
+    ],
+    "audience": "female",
+    "tags": [
+      "Fantasy",
+      "Cozy",
+      "Slice of Life"
     ]
   },
   {
@@ -357,6 +459,12 @@
         "role": "Pedagang barang temuan",
         "trait": "Mengembalikan barang, tetapi menyimpan ceritanya dalam botol."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Fantasy",
+      "Night Market",
+      "Mystery"
     ]
   },
   {
@@ -377,6 +485,12 @@
         "role": "Pelanggan aturan tetap",
         "trait": "Memesan satu menu yang tidak tercetak dan mengenali pengirim paket."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Modern",
+      "Slice of Life",
+      "Culinary"
     ]
   },
   {
@@ -397,6 +511,12 @@
         "role": "Penjaga kantin",
         "trait": "Mengenali label alamat lama seusai pemekaran kampung."
       }
+    ],
+    "audience": "male",
+    "tags": [
+      "Modern",
+      "Slice of Life",
+      "Rainy Day"
     ]
   },
   {
@@ -417,6 +537,12 @@
         "role": "Pengurus rusun",
         "trait": "Ingin membantu warga, tetapi berjanji menghapus semua catatan pribadi."
       }
+    ],
+    "audience": "female",
+    "tags": [
+      "Modern",
+      "Neighbors",
+      "Community"
     ]
   },
   {
@@ -437,6 +563,12 @@
         "role": "Ketua tim acara",
         "trait": "Percaya ia punya akses yang tercantum di kontrak sebelum pergantian pemilik."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Modern",
+      "Office",
+      "Mystery"
     ]
   },
   {
@@ -457,6 +589,12 @@
         "role": "Koordinator demo",
         "trait": "Ingin jadwal aman, tetapi tahu produk lama terlalu sulit dipasang."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Modern",
+      "Office",
+      "Startup"
     ]
   },
   {
@@ -477,6 +615,12 @@
         "role": "Pelanggan rutin",
         "trait": "Kenal pola gelombang dan tak suka orang dibicarakan tanpa hadir."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Modern",
+      "Commute",
+      "Slow Burn"
     ]
   },
   {
@@ -497,6 +641,12 @@
         "role": "Penguji aksesibilitas",
         "trait": "Merekam tugas yang berhasil diselesaikan, termasuk langkah yang tidak diduga."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Modern",
+      "Game Dev",
+      "Slice of Life"
     ]
   },
   {
@@ -517,13 +667,19 @@
         "role": "Pemandu acara",
         "trait": "Hafal kerusakan kecil di pegangan koper, tetapi belum tentu copot saat penerbangan."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Modern",
+      "Airport",
+      "Coincidence"
     ]
   },
   {
     "title": "Tetangga, Kucing, dan Dua Kunci",
     "genre": "Romance",
     "setting": "Lorong apartemen tua Jakarta yang menghadap matahari sore.",
-    "description": "Seekor kucing tinggal bergantian di dua unit. Dua penghuni dewasa harus membicarakan batas ruang bersama sambil memahami alasan mereka saling menunggu.",
+    "description": "Seekor kucing tinggal bergantian di dua unit apartemen. Dua tetangga yang berbagi kunci cadangan mulai membicarakan batas ruang—dan alasan mereka selalu saling menunggu.",
     "opening": "Seekor kucing menendang dua kunci dari bawah keset. Dio memungut satu. “Aku bisa antar, asal kamu tunjukkan pintu yang benar.”",
     "image": "/story-art/zenn-originals/romance-1.webp",
     "characters": [
@@ -537,13 +693,19 @@
         "role": "Tetangga fotografer",
         "trait": "Berani membuka percakapan lewat tugas kecil dan menghindari dugaan soal perasaan."
       }
+    ],
+    "audience": "male",
+    "tags": [
+      "BL",
+      "Neighbors",
+      "Slice of Life"
     ]
   },
   {
     "title": "Peta yang Kembali ke Mercusuar",
     "genre": "Romance",
     "setting": "Mercusuar di pesisir Jawa yang menyala sebelum hujan.",
-    "description": "Dua perempuan dewasa bekerja sama menyelamatkan arsip peta. Surat lama memaksa keduanya membicarakan alasan berpisah.",
+    "description": "Dua arsiparis pantai bekerja sama menyelamatkan peta tua saat badai datang. Sepucuk surat lama memaksa mereka membuka alasan perpisahan bertahun-tahun lalu.",
     "opening": "Elin memegang ujung peta agar tak diterbangkan angin. Satu pulau dicoret dengan tulisan yang Tania kenal. “Mau aku jelaskan kapan itu terjadi?”",
     "image": "/story-art/zenn-originals/romance-2.webp",
     "characters": [
@@ -557,13 +719,19 @@
         "role": "Penjaga mercusuar",
         "trait": "Tahu cara memperbaiki lampu, tetapi belum tahu cara meminta seseorang tinggal."
       }
+    ],
+    "audience": "female",
+    "tags": [
+      "GL",
+      "Second Chance",
+      "Coastal"
     ]
   },
   {
     "title": "Foto Sebelum Lampu Padam",
     "genre": "Romance",
     "setting": "Aula pesta dengan kebocoran atap saat acara hampir bubar.",
-    "description": "Dua mantan pasangan dewasa harus menyusun ulang foto keluarga ketika satu rol penting terendam.",
+    "description": "Mantan pasangan ini harus menyelamatkan satu rol foto keluarga ketika atap aula bocor di penghujung acara.",
     "opening": "Adnan memiringkan ember agar air tak mencapai kabel. Lani mengangkat kamera. “Satu foto tersisa. Kita putuskan siapa yang ada di bingkai?”",
     "image": "/story-art/zenn-originals/romance-3.webp",
     "characters": [
@@ -577,13 +745,19 @@
         "role": "Koordinator aula",
         "trait": "Menata orang dengan tenang meski tak suka membicarakan perpisahan."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Romance",
+      "Second Chance",
+      "Photography"
     ]
   },
   {
     "title": "Bumbu yang Tak Pernah Ditakar",
     "genre": "Romance",
     "setting": "Dapur kecil dekat pasar Kota Gede seusai jam buka.",
-    "description": "Resep lama harus disiapkan untuk pembeli yang terbatas. Dua rekan dewasa menemukan bahwa mereka mengingat hidangan yang sama dengan cara berlainan.",
+    "description": "Resep lama harus diracik ulang untuk tamu terbatas. Dua rekan dapur menemukan bahwa mereka mengingat hidangan dan malam yang sama dengan cara berbeda.",
     "opening": "Ari membawa dua buku resep yang sama kusam. Nisa membuka keduanya. “Kalau kamu ingat rasa yang itu, kenapa tak pernah minta dimasakkan lagi?”",
     "image": "/story-art/zenn-originals/romance-4.webp",
     "characters": [
@@ -597,6 +771,12 @@
         "role": "Pemilik kedai",
         "trait": "Bisa mengukur apa pun kecuali kapan waktunya mengatakan rindu."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Romance",
+      "Culinary",
+      "Slow Burn"
     ]
   },
   {
@@ -617,13 +797,19 @@
         "role": "Editor perjalanan",
         "trait": "Menunggu jawaban yang sebenarnya tidak pernah ia kirim."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Romance",
+      "Bookstore",
+      "Slow Burn"
     ]
   },
   {
     "title": "Satu Payung untuk Halte Terakhir",
     "genre": "Romance",
     "setting": "Halte di tepi kota saat hujan menutup jalur alternatif.",
-    "description": "Dua rekan kerja dewasa menunggu kendaraan terakhir. Salah satunya harus pindah besok dan belum sempat menjelaskan keputusan itu.",
+    "description": "Dua rekan kerja terjebak hujan menunggu bus terakhir. Salah satunya akan pindah kota besok dan belum sempat menjelaskan alasannya.",
     "opening": "Irfan menggeser payung hingga keduanya mendapat tempat. Di papan pemberitahuan, jadwal besok sudah memakai nama halte yang baru.",
     "image": "/story-art/zenn-originals/romance-6.webp",
     "characters": [
@@ -637,6 +823,12 @@
         "role": "Penerjemah lepas",
         "trait": "Menawarkan bantuan tanpa memaksa dan sudah mengembalikan kunci kantor."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Romance",
+      "Office",
+      "Rainy Day"
     ]
   },
   {
@@ -657,13 +849,19 @@
         "role": "Kurir toko",
         "trait": "Paham alamat pelanggan dan cukup sabar untuk menunggu jawaban."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Romance",
+      "Florist",
+      "Fluff"
     ]
   },
   {
     "title": "Nada yang Berani Pulang",
     "genre": "Romance",
     "setting": "Studio musik sewaan ketika latihan duet hampir dihentikan.",
-    "description": "Dua musisi dewasa perlu sepakat apakah lagu baru boleh memakai nada dari rekaman lama yang dibuat sebelum mereka berpisah.",
+    "description": "Dua musisi mantan rekan duet perlu sepakat apakah lagu baru boleh memakai melodi dari rekaman lama sebelum mereka berpisah.",
     "opening": "Hana meninggalkan birama terakhir kosong. Rama memutus bunyi metronom. “Mau dengar bagian yang dulu sengaja kuhapus?”",
     "image": "/story-art/zenn-originals/romance-8.webp",
     "characters": [
@@ -677,13 +875,19 @@
         "role": "Pemain bas",
         "trait": "Menyimpan salinan latihan, meminta izin sebelum membuka semuanya."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Romance",
+      "Music",
+      "Second Chance"
     ]
   },
   {
     "title": "Perpustakaan yang Pasang Saat Malam",
     "genre": "Romance Fantasy",
     "setting": "Perpustakaan pesisir yang raknya muncul mengikuti pasang.",
-    "description": "Seorang penjaga dewasa hanya bisa menemui pasangannya saat katalog halaman terakhir masih kering. Pilihan pemain menentukan janji mana yang dapat terus mereka tepati.",
+    "description": "Penjaga perpustakaan pasang surut hanya bisa menemui tamunya saat rak bawah belum terendam. Pilihanmu menentukan janji mana yang sanggup bertahan sebelum fajar.",
     "opening": "Air mulai menyentuh angka tahun di dinding. Bara mengangkat buku terakhir. “Halaman ini menyebut kita bertemu besok. Kau ingat pernah menjanjikannya?”",
     "image": "/story-art/zenn-originals/romance-fantasy-1.webp",
     "characters": [
@@ -697,13 +901,19 @@
         "role": "Penyelam naskah",
         "trait": "Mengantarkan buku yang kembali dengan satu halaman tambahan."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Romance Fantasy",
+      "Coastal",
+      "Forbidden Love"
     ]
   },
   {
     "title": "Taman Putih untuk Tamu Bulan",
     "genre": "Romance Fantasy",
     "setting": "Kebun pegunungan yang menerima satu tamu dari bulan setiap musim.",
-    "description": "Tamu itu boleh tinggal sampai bunganya membuka. Dua orang dewasa harus menentukan apa yang ingin mereka katakan sebelum fajar.",
+    "description": "Tamu dari balik awan itu hanya boleh tinggal sampai bunga kamelia putih mekar penuh. Kalian berdua harus memutuskan kata apa yang ingin diucapkan sebelum fajar.",
     "opening": "Kelopak di jalur paling gelap terbuka satu per satu. Lazu berhenti di gerbang. “Ada tempat untukku di jadwal besok?”",
     "image": "/story-art/zenn-originals/romance-fantasy-2.webp",
     "characters": [
@@ -717,13 +927,19 @@
         "role": "Utusan bulan",
         "trait": "Sulit membedakan undangan sopan dan permintaan tulus untuk tinggal."
       }
+    ],
+    "audience": "female",
+    "tags": [
+      "Romance Fantasy",
+      "Moonlit",
+      "Slow Burn"
     ]
   },
   {
     "title": "Benang Merah Keluar dari Pigura",
     "genre": "Romance Fantasy",
     "setting": "Atelier tenun dengan benang ajaib yang terhubung ke janji yang belum diucapkan.",
-    "description": "Dua orang dewasa menemukan bahwa benang mereka bertaut karena janji kepada orang ketiga. Mereka dapat menelusurinya atau melepaskan simpul dengan persetujuan bersama.",
+    "description": "Dua perajin menemukan benang merah dari bingkai antik ternyata bertaut pada janji masa lalu. Kalian bisa menelusurinya atau melepas simpul itu bersama.",
     "opening": "Satu benang merah meluncur dari pigura ke dua gulungan kain. Reksa meletakkan gunting di tengah meja. “Sebelum kita pakai, aku ingin tahu apa yang diikat.”",
     "image": "/story-art/zenn-originals/romance-fantasy-3.webp",
     "characters": [
@@ -737,13 +953,19 @@
         "role": "Pemulih pigura",
         "trait": "Menolak menganggap sihir sebagai bukti cinta."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Romance Fantasy",
+      "Atelier",
+      "Hidden Past"
     ]
   },
   {
     "title": "Istana yang Meminjam Kabut",
     "genre": "Romance Fantasy",
     "setting": "Istana tebing yang terlihat selama seseorang bersedia menjadi saksi.",
-    "description": "Dua diplomat dewasa bertemu untuk mengesahkan damai. Perasaan lama muncul saat dokumen ternyata mengingat pertemuan yang mereka rahasiakan.",
+    "description": "Dua utusan istana bertemu di atas tebing kabut untuk meneken perjanjian damai, sampai arsip tua mengungkap pertemuan rahasia di antara mereka.",
     "opening": "Lorong di belakang Alea menguap. Satu kursi tersisa. Bhiru menunjuk kalimat yang muncul di belakang meterai: nama mereka berdua.",
     "image": "/story-art/zenn-originals/romance-fantasy-4.webp",
     "characters": [
@@ -757,13 +979,19 @@
         "role": "Saksi dari tebing",
         "trait": "Tidak bisa melihat istana jika ada kalimat yang sengaja dihilangkan."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Romance Fantasy",
+      "Diplomacy",
+      "Secret Crush"
     ]
   },
   {
     "title": "Bulu Kedua di Jam Pelabuhan",
     "genre": "Romance Fantasy",
     "setting": "Pelabuhan tempat jam berhenti bila ada keputusan yang belum siap diambil.",
-    "description": "Dua orang dewasa yang berjanji bertemu setiap tahun mendapat tambahan waktu dengan harga satu kenangan bersama.",
+    "description": "Pasangan yang hanya bisa bertemu setahun sekali mendapat tambahan waktu berdua—dengan harga satu kenangan bersama yang harus dilepas.",
     "opening": "Jam memuntahkan bulu kedua. Pada ujungnya ada bunyi gelas diketuk. Raja menawarkan dua kursi dan menunggu Emi memilih waktu.",
     "image": "/story-art/zenn-originals/romance-fantasy-5.webp",
     "characters": [
@@ -777,13 +1005,19 @@
         "role": "Pengantar angin",
         "trait": "Ingin bertemu lagi tanpa membayar dengan masa lalu mereka."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Romance Fantasy",
+      "Time",
+      "Harbor"
     ]
   },
   {
     "title": "Peta Rasi Paus",
     "genre": "Romance Fantasy",
     "setting": "Menara langit tempat rasi bergerak mengikuti nyanyian laut.",
-    "description": "Dua perempuan dewasa dapat memindahkan rute komet, tetapi mereka harus memutuskan rumah siapa yang akan berada di bawah langit yang berbeda.",
+    "description": "Dua navigator malam sanggup menggeser jalur komet, tetapi mereka harus memilih kampung siapa yang akan menatap langit baru.",
     "opening": "Rasi paus turun membelah meja peta. Dewi menekan satu titik dengan jari. “Kalau kita geser ini, kampungku masih bisa lihat bintangnya?”",
     "image": "/story-art/zenn-originals/romance-fantasy-6.webp",
     "characters": [
@@ -797,13 +1031,19 @@
         "role": "Pemandu perahu malam",
         "trait": "Mau merelakan rute dagangnya jika keluarganya tetap dapat melihat bintang lama."
       }
+    ],
+    "audience": "female",
+    "tags": [
+      "GL",
+      "Romance Fantasy",
+      "Stargazing"
     ]
   },
   {
     "title": "Perjanjian Topeng Porselen",
     "genre": "Romance Fantasy",
     "setting": "Kota gurun yang menyimpan ekspresi dalam topeng sampai pemilik siap membicarakannya.",
-    "description": "Dua orang dewasa bertukar topeng menjelang keberangkatan. Salah satu topeng memuat kesedihan yang belum pernah dibagikan.",
+    "description": "Menjelang keberangkatan kafilah, kalian bertukar topeng porselen—dan salah satunya menyimpan perasaan yang selama ini tak pernah terucap.",
     "opening": "Topeng di tangan Tavian mulai hangat. Amara menghamparkan kain untuk menutupinya. “Simpan sendiri dulu, atau kau ingin ada yang ikut mendengar?”",
     "image": "/story-art/zenn-originals/romance-fantasy-7.webp",
     "characters": [
@@ -817,13 +1057,19 @@
         "role": "Pemandu kafilah",
         "trait": "Lebih mudah menemani orang lain daripada meminta ditemani."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Romance Fantasy",
+      "Mystery",
+      "Desert"
     ]
   },
   {
     "title": "Biola di Bawah Genting",
     "genre": "Romance Fantasy",
     "setting": "Paviliun hujan yang memantulkan suara dari rumah di masa berbeda.",
-    "description": "Seorang musisi dewasa dan roh penjaga dewasa mendengar duet yang belum pernah mereka mainkan. Satu nada dapat menentukan apakah pintu di antara rumah mereka terbuka.",
+    "description": "Seorang pemain biola dan roh penjaga rumah tua mendengar melodi duet yang belum pernah dimainkan. Satu nada menentukan apakah pintu di antara mereka tetap terbuka.",
     "opening": "Air menetes tujuh kali lalu mengambil nada biola. Saka menunjuk kursi di bawah genting. “Kita bisa mainkan bagian akhir, atau mulai dari milik kita.”",
     "image": "/story-art/zenn-originals/romance-fantasy-8.webp",
     "characters": [
@@ -837,6 +1083,12 @@
         "role": "Roh rumah",
         "trait": "Pernah tinggal di sana dan ingin tahu apakah ia boleh punya kehidupan lain."
       }
+    ],
+    "audience": "female",
+    "tags": [
+      "Romance Fantasy",
+      "Music",
+      "Mystery"
     ]
   },
   {
@@ -857,6 +1109,12 @@
         "role": "Operator sensor",
         "trait": "Mengenali bunyi generator dan tahu jam yang terlewat dalam log."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Mystery",
+      "Botany",
+      "Sci-Fi"
     ]
   },
   {
@@ -877,6 +1135,12 @@
         "role": "Operator pos",
         "trait": "Mencatat waktu setiap panggilan dan baru menemukan selisih dua jam."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Survival",
+      "Mystery",
+      "Winter"
     ]
   },
   {
@@ -897,6 +1161,12 @@
         "role": "Pemimpin giliran",
         "trait": "Wajib menentukan apakah misi dilanjutkan sebelum jendela komunikasi habis."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Thriller",
+      "Deep Sea",
+      "Mystery"
     ]
   },
   {
@@ -917,6 +1187,12 @@
         "role": "Penguji radio",
         "trait": "Mengubah satu variabel setiap percobaan dan tak mau menebak lokasi dari desas-desus."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Mystery",
+      "Retro",
+      "Suspense"
     ]
   },
   {
@@ -937,6 +1213,12 @@
         "role": "Petugas koperasi tur",
         "trait": "Memegang daftar calon penumpang dan satu kuitansi berjam terbalik."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Mystery",
+      "Road Trip",
+      "Thriller"
     ]
   },
   {
@@ -957,6 +1239,12 @@
         "role": "Penjaga hotel",
         "trait": "Mengenal riwayat renovasi dan menolak menyentuh satu gagang kuningan."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Horror",
+      "Mystery",
+      "Hotel"
     ]
   },
   {
@@ -977,6 +1265,12 @@
         "role": "Penyiar keliling",
         "trait": "Terlalu senang memberi gelar jabatan pada hewan, tapi sadar kabarnya telah dipercaya."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Comedy",
+      "Slice of Life",
+      "Village"
     ]
   },
   {
@@ -997,6 +1291,12 @@
         "role": "Nelayan setempat",
         "trait": "Mendengar perubahan mesin dari jauh dan hafal arus di mulut teluk."
       }
+    ],
+    "audience": "all",
+    "tags": [
+      "Survival",
+      "Mystery",
+      "Ocean"
     ]
   }
 ]

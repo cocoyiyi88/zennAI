@@ -972,6 +972,7 @@ export function ui(lang: string, key: UiKey): string {
 }
 
 const SHELF_TITLES_ID: Record<string, string> = {
+  'Featured Stories': 'Cerita Pilihan',
   'The New Arrivals': 'Rilis Terbaru',
   'NEW & HOT': 'BARU & POPULER',
   '#Training #Survival': '#Latihan #BertahanHidup',

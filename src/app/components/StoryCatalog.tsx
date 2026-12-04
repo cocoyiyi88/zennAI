@@ -22,6 +22,7 @@ export type Story = {
   comments?: string;
   subtitle?: string;
   tags?: string[];
+  audience?: AudienceGroup;
   capturedCard?: boolean;
   characters?: CatalogCharacter[];
   genre?: string;
@@ -464,7 +465,7 @@ const feelTheSameStories: Story[] = [
 ].map(([title, description, image, stats, comments]) => ({ title, description, image, stats, comments }));
 
 export const homeShelvesTop: HomeShelf[] = [
-  { id: 'zennai-originals', title: 'ZennAI Originals', variant: 'stories', href: '/search/?q=ZennAI%20Originals', audience: 'all', stories: originalStories },
+  { id: 'zennai-originals', title: 'Featured Stories', variant: 'stories', href: '/discovery/AgFh8Vi2AGBNCw', audience: 'all', stories: originalStories },
   { id: 'arrivals', title: 'The New Arrivals', variant: 'stories', href: '/discovery/AgFh8Vi2AGBNCw', audience: 'all', stories: arrivalsStories },
   { id: 'new-and-hot', title: 'NEW & HOT', variant: 'stories', href: '/discovery/AgD2Y4wXAQr7Cw', audience: 'all', stories: hotStories },
 ];
@@ -721,7 +722,7 @@ export function toDynamicStories(
       title: idMode && row.title_id ? row.title_id : row.title,
       description: idMode && row.description_id ? row.description_id : row.description,
       image: row.cover_image,
-      tags: row.tags && row.tags.length > 0 ? row.tags : ['AI Original'],
+      tags: row.tags && row.tags.length > 0 ? row.tags : ['Featured'],
       ...(row.characters && row.characters.length > 0 ? { characters: row.characters } : {}),
       ...(row.art_style ? { artStyle: row.art_style } : {}),
     }));
