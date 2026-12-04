@@ -25,12 +25,27 @@ as $$
     and exists (
       select 1
       from public.app_admins a
-      where lower(trim(a.email)) = lower(trim(coalesce(auth.jwt() ->> 'email', '')))
+      where lower(trim(a.email)) in (
+        lower(trim(coalesce(auth.jwt() ->> 'email', ''))),
+        coalesce((select lower(trim(u.email)) from auth.users u where u.id = auth.uid()), '')
+      )
+      and lower(trim(a.email)) <> ''
     );
 $$;
 
 revoke all on function public.is_catalog_admin() from public;
 grant execute on function public.is_catalog_admin() to authenticated;
+
+drop policy if exists "Users can read own admin status" on public.app_admins;
+create policy "Users can read own admin status"
+  on public.app_admins for select
+  to authenticated
+  using (
+    lower(trim(email)) in (
+      lower(trim(coalesce(auth.jwt() ->> 'email', ''))),
+      coalesce((select lower(trim(u.email)) from auth.users u where u.id = auth.uid()), '')
+    )
+  );
 
 -- ===== 2. Dynamic Original Catalog Stories =====
 create table if not exists public.catalog_stories (

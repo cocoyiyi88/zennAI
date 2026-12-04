@@ -72,9 +72,11 @@ export default function HomePage() {
     });
     window.addEventListener(SETTINGS_EVENT, syncSettings);
     window.addEventListener(AUTH_EVENT, syncAdultAndAdmin);
+    window.addEventListener('focus', syncAdultAndAdmin);
     return () => {
       window.removeEventListener(SETTINGS_EVENT, syncSettings);
       window.removeEventListener(AUTH_EVENT, syncAdultAndAdmin);
+      window.removeEventListener('focus', syncAdultAndAdmin);
     };
   }, []);
 

@@ -104,10 +104,29 @@ export async function checkIsCatalogAdmin(): Promise<boolean> {
   const client = getSupabaseClient();
   if (!client) return false;
   try {
-    const { data: sessionData } = await client.auth.getSession();
-    if (!sessionData.session?.user?.id) return false;
+    let { data: sessionData } = await client.auth.getSession();
+    if (!sessionData.session?.user?.id) {
+      return false;
+    }
+    const expiresAt = Number(sessionData.session.expires_at || 0);
+    if (expiresAt > 0 && expiresAt * 1000 <= Date.now() + 15_000) {
+      const refreshed = await client.auth.refreshSession().catch(() => null);
+      if (refreshed?.data?.session) {
+        sessionData = { session: refreshed.data.session };
+      }
+    }
     const { data, error } = await client.rpc('is_catalog_admin');
-    return !error && data === true;
+    if (!error && data === true) return true;
+    if (error) {
+      const { data: tableRows, error: tableErr } = await client
+        .from('app_admins')
+        .select('email')
+        .limit(1);
+      if (!tableErr && Array.isArray(tableRows) && tableRows.length > 0) {
+        return true;
+      }
+    }
+    return false;
   } catch {
     return false;
   }

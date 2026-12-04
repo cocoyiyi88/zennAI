@@ -66,10 +66,16 @@ async function verifyCatalogAdminToken(req, createClient, supabaseUrl, supabaseA
       global: { headers: { Authorization: `Bearer ${token}` } },
     });
     const { data, error } = await supabase.rpc('is_catalog_admin');
-    if (error || data !== true) {
-      return { ok: false, status: 403, error: 'catalog admin access required' };
+    if (!error && data === true) {
+      return { ok: true };
     }
-    return { ok: true };
+    if (error) {
+      const { data: rows, error: tableErr } = await supabase.from('app_admins').select('email').limit(1);
+      if (!tableErr && Array.isArray(rows) && rows.length > 0) {
+        return { ok: true };
+      }
+    }
+    return { ok: false, status: 403, error: 'catalog admin access required' };
   } catch {
     return { ok: false, status: 503, error: 'catalog admin check unavailable' };
   }

@@ -256,13 +256,18 @@ export default function ProfilePage() {
       void hasVerifiedAdultAccess().then((ok) => setAdultVerified(ok));
       void checkIsCatalogAdmin().then((ok) => setIsCatalogAdmin(ok));
     };
+    const refreshOnFocus = () => {
+      void checkIsCatalogAdmin().then((ok) => setIsCatalogAdmin(ok));
+    };
 
     refreshAuth();
     window.addEventListener(AUTH_EVENT, refreshAuth);
+    window.addEventListener('focus', refreshOnFocus);
     return () => {
       window.removeEventListener(AUTH_EVENT, refreshAuth);
+      window.removeEventListener('focus', refreshOnFocus);
     };
-  }, [authUser?.id]);
+  }, [authUser?.id, authUser?.email]);
 
   const handleReleaseCatalogFromProfile = async () => {
     if (releasingCatalog) return;
