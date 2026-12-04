@@ -2,13 +2,15 @@
 
 import { Suspense, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { allStories, StoryCard, toDynamicStories } from '../components/StoryCatalog';
+import { allStories, filterStoriesByPreference, StoryCard, toDynamicStories } from '../components/StoryCatalog';
 import { fetchDynamicCatalogStories, useDynamicCatalogStories } from '../lib/catalogSync';
 import { localizeStoryDescription, ui, useAppLanguage } from '../lib/i18n';
+import { useAiSettings } from '../lib/storyEngine';
 import styles from './Search.module.css';
 
 function SearchResults() {
   const lang = useAppLanguage();
+  const settings = useAiSettings();
   const params = useSearchParams();
   const dynamicRows = useDynamicCatalogStories();
 
@@ -17,11 +19,12 @@ function SearchResults() {
   }, []);
 
   const combinedStories = useMemo(() => {
-    const dyn = toDynamicStories(dynamicRows, lang);
-    if (dyn.length === 0) return allStories;
+    const dyn = toDynamicStories(dynamicRows, lang, settings.storyPreference);
+    const staticFiltered = filterStoriesByPreference(allStories, settings.storyPreference);
+    if (dyn.length === 0) return staticFiltered;
     const seen = new Set(dyn.map((d) => d.title));
-    return [...dyn, ...allStories.filter((s) => !seen.has(s.title))];
-  }, [dynamicRows, lang]);
+    return [...dyn, ...staticFiltered.filter((s) => !seen.has(s.title))];
+  }, [dynamicRows, lang, settings.storyPreference]);
 
   const query = params.get('q')?.trim() ?? '';
   const normalized = query.toLocaleLowerCase();

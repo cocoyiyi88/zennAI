@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   allStories,
+  filterStoriesByPreference,
   openStoryPreview,
   STORY_PREVIEW_EVENT,
   toDynamicStories,
@@ -101,6 +102,7 @@ const TRENDING_SEARCHES = [
 
 function Search({ lang }: { lang: string }) {
   const router = useRouter();
+  const settings = useAiSettings();
   const dynamicRows = useDynamicCatalogStories();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -111,11 +113,12 @@ function Search({ lang }: { lang: string }) {
   }, []);
 
   const mergedCatalog = useMemo(() => {
-    const dyn = toDynamicStories(dynamicRows, lang);
-    if (dyn.length === 0) return allStories;
+    const dyn = toDynamicStories(dynamicRows, lang, settings.storyPreference);
+    const staticFiltered = filterStoriesByPreference(allStories, settings.storyPreference);
+    if (dyn.length === 0) return staticFiltered;
     const seen = new Set(dyn.map((d) => d.title));
-    return [...dyn, ...allStories.filter((s) => !seen.has(s.title))];
-  }, [dynamicRows, lang]);
+    return [...dyn, ...staticFiltered.filter((s) => !seen.has(s.title))];
+  }, [dynamicRows, lang, settings.storyPreference]);
 
   useEffect(() => {
     const onPointerDown = (e: MouseEvent) => {

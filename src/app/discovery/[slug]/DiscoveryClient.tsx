@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import {
   allStories,
+  filterStoriesByPreference,
+  getStoryAudience,
   openStoryPreview,
   type Story,
   StoryCard,
@@ -173,12 +175,9 @@ function matchesTerm(story: Story, term: string) {
 
 function scoreForPreference(story: Story, pref: StoryPreference): number {
   if (pref === 2) return 0;
-  const hay = `${story.title} ${story.description}`.toLowerCase();
-  const femaleTerms = ['girl', 'woman', 'women', 'housewives', 'she ', 'her ', 'harem', 'blonde', 'sister', 'madam', 'idol', 'island'];
-  const maleTerms = ['boy', 'man', 'men', 'him', 'he ', 'ceo', 'husband', 'boyfriend', '[bl]', 'zaddy', 'taebeom', 'doyoung', 'taeheon', 'seojin'];
-  const fHits = femaleTerms.filter((t) => hay.includes(t)).length;
-  const mHits = maleTerms.filter((t) => hay.includes(t)).length;
-  return pref === 0 ? fHits - mHits : mHits - fHits;
+  const aud = getStoryAudience(story);
+  if (pref === 0) return aud === 'female' ? 2 : aud === 'all' ? 1 : -2;
+  return aud === 'male' ? 2 : aud === 'all' ? 1 : -2;
 }
 
 export default function DiscoveryClient({ slug, initialGenre = 'All' }: { slug: string; initialGenre?: string }) {
@@ -209,7 +208,7 @@ export default function DiscoveryClient({ slug, initialGenre = 'All' }: { slug: 
   };
 
   if (isNewTab || isGenresTab || isTagsTab) {
-    const basePool = [...allStories];
+    const basePool = filterStoriesByPreference(allStories, storyPreference);
     const filtered = basePool.filter((story) => {
       if (isGenresTab) return matchesTerm(story, genre);
       if (isTagsTab) return matchesTerm(story, selectedTag);
@@ -311,7 +310,7 @@ export default function DiscoveryClient({ slug, initialGenre = 'All' }: { slug: 
   }
 
   // Rankings view (`AgD2Y4wXAQr7Cw`, `AgD2ZDAkAM5WCw`, `AgFVm4MTABmYCw`)
-  const sortedStories = [...rankedStories].sort((a, b) => {
+  const sortedStories = filterStoriesByPreference(rankedStories, storyPreference).sort((a, b) => {
     const prefDiff = scoreForPreference(b, storyPreference) - scoreForPreference(a, storyPreference);
     if (period === 'Weekly') return countValue(b.stats) - countValue(a.stats) || prefDiff;
     if (period === 'Monthly') return countValue(b.comments) - countValue(a.comments) || prefDiff;

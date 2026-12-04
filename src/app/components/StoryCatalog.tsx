@@ -57,22 +57,22 @@ export const heroSlides: HeroSlide[] = [
     audience: 'female',
   },
   {
-    title: 'The Heavenly Oracle, Myunghee Baek',
-    description: 'Every whispered prophecy turns into fate the moment you meet her eyes.',
+    title: 'Doyoung Woo',
+    description: "Is It Okay to Like My Best Friend's Boyfriend?",
     image: homeHeroImages[2],
-    audience: 'female',
+    audience: 'male',
   },
   {
-    title: 'Divine Company',
-    description: "Win a god's heart, win forever. Office romance with a supernatural secret.",
+    title: 'Yijun Choi',
+    description: "A sweet stepbrother—until we're alone.",
     image: homeHeroImages[3],
     audience: 'male',
   },
   {
-    title: 'Surviving Joseon',
-    description: 'Born a slave, climb over the walls of caste and intrigue.',
+    title: 'The Heavenly Oracle, Myunghee Baek',
+    description: 'Your 2027 fortune reading—and a fate she never foresaw.',
     image: homeHeroImages[4],
-    audience: 'all',
+    audience: 'female',
   },
   {
     title: 'Ryokan Crime Romance',
@@ -81,14 +81,14 @@ export const heroSlides: HeroSlide[] = [
     audience: 'all',
   },
   {
-    title: 'Deserted Island: Survival',
-    description: 'Stranded on an uncharted island with six unpredictable companions.',
+    title: 'Bureau of Jujutsu Affairs',
+    description: 'Your spell can change a cursed Seoul.',
     image: homeHeroImages[6],
     audience: 'female',
   },
   {
-    title: 'Doyoung Woo',
-    description: "Is It Okay to Like My Best Friend's Boyfriend?",
+    title: '[BL] My Stepbrother',
+    description: "Back home, under my stepbrother's roof.",
     image: homeHeroImages[7],
     audience: 'male',
   },
@@ -368,12 +368,136 @@ export const homeShelvesBody: HomeShelf[] = [
   { id: 'feel-the-same', title: 'Does He Feel the Same?', variant: 'stories', href: '/discovery/AgD2Y4wXAQr7Cw', audience: 'male', stories: feelTheSameStories },
 ];
 
+const FEMALE_STORY_TITLES = new Set([
+  'Picked Up a Sly Blonde',
+  'The International Dorm',
+  'Bad Girl Signal',
+  "The Delinquent Girls' Hideout",
+  'Bunny House',
+  'Underground Idols',
+  'Spike Girls',
+  'The Club',
+  'Deserted Island: Survival',
+  'Castaway Island: Stranded with Three',
+  'The Heavenly Oracle, Myunghee Baek',
+  'The Madam Who Came Alone',
+  "Woman Next Door's Secret",
+  'The Noise Next Door',
+  'Saerom Lee',
+  'Taming the Bad Girl',
+  'Dabin Jo',
+  "My 200lb Girlfriend's Diet",
+  'My Plump Live-in Girlfriend',
+  'My Chubby Champion Girlfriend',
+  'Living with My Sassy American Stepsister',
+  'Taming the Delinquent Girl',
+  'Gangster Girlfriend',
+  "Her Corset's About to Burst",
+  "College Girls' Dorm",
+  'Villain Haven Gym',
+  "The Secret Housewives' Lounge",
+  'Bureau of Jujutsu Affairs',
+]);
+
+const MALE_STORY_TITLES = new Set([
+  'Doyoung Woo',
+  'Yijun Choi',
+  'Divine Company',
+  'Campus House',
+  'Operation: LOVE',
+  "A Secret with My Roommate's Boyfriend",
+  'I Became the Dating Show Villain',
+  'Zaddy House',
+  'Love or Money',
+  'Muwon Jin',
+  'Ihyun Cha',
+  'Hanseong Choi',
+  'Taeha Seong',
+  'Yigeon Seo',
+  'Jihoon Cha',
+  'Taeho Geum',
+  'Geonhyuk Park',
+  'Ihyeon Beom',
+  'Jaejun Park',
+  'Seojin Kim',
+  'Haseong Baek',
+  'Taeheon Joo',
+  'Ren',
+  'My Stepbrother Beomgyu Crosses the Line',
+  'The Older Man Next Door',
+  'Taeyang Nam',
+  '[BL] Dohoon Kwon',
+  'Geona Kim',
+  '[BL] Logan Kim',
+  '[BL] Hyunjae Moon',
+  '[BL] My Stepbrother',
+  'The Older Man Next Door, Taebeom Gu',
+  'My Older Boss Next Door: Taebeom Gu',
+  'Taebeom Gu: Late-Night Spin-Off',
+  'Doctor Taebeom Gu',
+  'The Little Woman and Big Gentlemen',
+  "The Married Men's Mansion",
+  "The Pharaoh's Sacrifice",
+  'The Real Agenda: Class Reunion',
+  'Their Secret Hideout 2',
+  'Dojin Baek',
+  'Chihuahua Younger Husband, Isol Yoon',
+  'Sian Ryu',
+  'Joowon Seo',
+  'Minwoo Song',
+  'Gijun Sung',
+  'Hyuksoo Cha',
+  'Taewon Choi',
+  'Jaeho Kang',
+  '82nd Fighter Wing',
+  'A Killer Lives Upstairs',
+  'Errand Agency, Mr. Kim',
+  'Youngwoo Gu',
+  'Chanhyuk Woo',
+  'Taehyuk Kwon',
+  'Discarded and Bought by the Dragon Archduke',
+  "The Tiger Shifter's True Mate",
+  'How to Care for a Sealed Wolf God',
+  'My Dragon Husband Imprinted on the Wrong Girl',
+  'The Kept Husband of the North Sea Ice Palace',
+]);
+
+export function getStoryAudience(story: Pick<Story, 'title' | 'description'> & { audience?: AudienceGroup }): AudienceGroup {
+  if (story.audience) return story.audience;
+  if (FEMALE_STORY_TITLES.has(story.title)) return 'female';
+  if (MALE_STORY_TITLES.has(story.title)) return 'male';
+  const hay = `${story.title} ${story.description}`.toLowerCase();
+  if (/\[bl\]|\b(boyfriend|husband|stepbrother|older man|guys|ceo)\b/.test(hay)) return 'male';
+  if (/\b(girlfriend|women-only|foreign girls|housewives|girl group|stepsister|blonde)\b/.test(hay)) return 'female';
+  return 'all';
+}
+
+export function matchesStoryPreference(
+  story: Pick<Story, 'title' | 'description'> & { audience?: AudienceGroup },
+  pref: StoryPreference,
+): boolean {
+  if (pref === 2) return true;
+  const aud = getStoryAudience(story);
+  if (pref === 0) return aud === 'female' || aud === 'all';
+  return aud === 'male' || aud === 'all';
+}
+
+export function filterStoriesByPreference<T extends Pick<Story, 'title' | 'description'> & { audience?: AudienceGroup }>(
+  stories: T[],
+  pref: StoryPreference,
+): T[] {
+  if (pref === 2) return stories;
+  return stories.filter((s) => matchesStoryPreference(s, pref));
+}
+
 export function getFilteredHeroSlides(pref: StoryPreference): HeroSlide[] {
   if (pref === 0) {
-    return heroSlides.filter((s) => s.audience !== 'male');
+    const femaleFirst = heroSlides.filter((s) => s.audience === 'female');
+    const shared = heroSlides.filter((s) => s.audience === 'all');
+    return [...femaleFirst, ...shared];
   }
   if (pref === 1) {
-    const maleFirst = [...heroSlides].filter((s) => s.audience === 'male');
+    const maleFirst = heroSlides.filter((s) => s.audience === 'male');
     const shared = heroSlides.filter((s) => s.audience === 'all');
     return [...maleFirst, ...shared];
   }
@@ -382,9 +506,13 @@ export function getFilteredHeroSlides(pref: StoryPreference): HeroSlide[] {
 
 const ALL_HOME_SHELVES: HomeShelf[] = [...homeShelvesTop, ...homeShelvesBody];
 
-function orderByIds(ids: string[], pool: HomeShelf[]): HomeShelf[] {
+function orderByIds(ids: string[], pool: HomeShelf[], pref: StoryPreference): HomeShelf[] {
   const map = new Map(pool.map((s) => [s.id, s]));
-  return ids.map((id) => map.get(id)).filter((s): s is HomeShelf => Boolean(s));
+  return ids
+    .map((id) => map.get(id))
+    .filter((s): s is HomeShelf => Boolean(s))
+    .map((shelf) => ({ ...shelf, stories: filterStoriesByPreference(shelf.stories, pref) }))
+    .filter((shelf) => shelf.stories.length > 0);
 }
 
 export function getFilteredHomeShelves(pref: StoryPreference): { top: HomeShelf[]; body: HomeShelf[] } {
@@ -402,8 +530,8 @@ export function getFilteredHomeShelves(pref: StoryPreference): { top: HomeShelf[
       'cinematic',
     ];
     return {
-      top: orderByIds(topIds, allowed),
-      body: orderByIds(bodyIds, allowed),
+      top: orderByIds(topIds, allowed, pref),
+      body: orderByIds(bodyIds, allowed, pref),
     };
   }
   if (pref === 1) {
@@ -421,8 +549,8 @@ export function getFilteredHomeShelves(pref: StoryPreference): { top: HomeShelf[
       'feel-the-same',
     ];
     return {
-      top: orderByIds(topIds, allowed),
-      body: orderByIds(bodyIds, allowed),
+      top: orderByIds(topIds, allowed, pref),
+      body: orderByIds(bodyIds, allowed, pref),
     };
   }
   return { top: homeShelvesTop, body: homeShelvesBody };
