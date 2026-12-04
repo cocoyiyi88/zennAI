@@ -489,6 +489,11 @@ const UI_STRINGS = {
     attitudeFlirty: 'Teasing',
     attitudeHostile: 'Hostile',
     characterSecretPlaceholder: 'Hidden secret or motivation (auto-seeded to Memory Vault)...',
+    freshAiReleasesTitle: 'Fresh Original Releases',
+    releaseNewStoriesBtn: 'Generate 2 New Catalog Stories',
+    releasingStoriesBtn: 'Generating New Stories...',
+    releasedStoriesNotice: 'Added new original AI stories to Home without removing existing ones!',
+    releaseStoriesErrorNotice: 'Could not generate new catalog stories right now.',
   },
   id: {
     home: 'Beranda',
@@ -896,6 +901,11 @@ const UI_STRINGS = {
     attitudeFlirty: 'Menggoda',
     attitudeHostile: 'Bermusuhan',
     characterSecretPlaceholder: 'Motivasi atau rahasia tersembunyi (otomatis masuk Memory Vault)...',
+    freshAiReleasesTitle: 'Rilis Cerita Baru (AI Orisinal)',
+    releaseNewStoriesBtn: 'Rilis 2 Cerita Baru (AI)',
+    releasingStoriesBtn: 'Membuat Cerita Baru...',
+    releasedStoriesNotice: 'Cerita baru orisinal berhasil ditambahkan ke Beranda tanpa menghapus cerita lama!',
+    releaseStoriesErrorNotice: 'Gagal membuat rilis cerita baru saat ini.',
   },
 } as const;
 

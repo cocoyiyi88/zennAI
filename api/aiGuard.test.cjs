@@ -1,6 +1,12 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { isSameOrigin, validateAiPayload, validateImagePayload, takeRateLimitToken } = require('./aiGuard.cjs');
+const {
+  isSameOrigin,
+  validateAiPayload,
+  validateImagePayload,
+  validateCatalogGeneratePayload,
+  takeRateLimitToken,
+} = require('./aiGuard.cjs');
 
 test('same-origin policy allows same host and rejects foreign or malformed origins', () => {
   assert.equal(isSameOrigin('https://app.example', 'app.example'), true);
@@ -155,4 +161,91 @@ test('image handler enforces origin, payload validation, adult guard, and rate l
     if (prevAcct !== undefined) process.env.CLOUDFLARE_ACCOUNT_ID = prevAcct;
     if (prevTok !== undefined) process.env.CLOUDFLARE_API_TOKEN = prevTok;
   }
+});
+
+test('catalog generate payload validates count bounds and existingTitles type', () => {
+  assert.equal(validateCatalogGeneratePayload(undefined).ok, true);
+  assert.equal(validateCatalogGeneratePayload({ count: 1, existingTitles: ['Story A'] }).ok, true);
+  assert.equal(validateCatalogGeneratePayload({ count: 2 }).ok, true);
+  assert.equal(validateCatalogGeneratePayload({ count: 5 }).ok, false);
+  assert.equal(validateCatalogGeneratePayload({ existingTitles: 'Story A' }).ok, false);
+  assert.equal(validateCatalogGeneratePayload([]).ok, false);
+});
+
+test('catalog handler enforces public GET fallback, cron secret, admin guard, and rate limits', async () => {
+  const { default: handler } = await import('./catalog.js');
+  const invoke = async (req) => {
+    const result = { headers: {}, code: 200, body: undefined, ended: false };
+    const res = {
+      setHeader(name, value) { result.headers[name] = value; return this; },
+      status(code) { result.code = code; return this; },
+      json(body) { result.body = body; return this; },
+      end() { result.ended = true; return this; },
+    };
+    await handler(req, res);
+    return result;
+  };
+
+  const publicFeed = await invoke({
+    method: 'GET',
+    headers: { host: 'app.example' },
+    query: {},
+  });
+  assert.equal(publicFeed.code, 200);
+  assert.equal(Array.isArray(publicFeed.body.stories), true);
+
+  const prevCronSecret = process.env.CRON_SECRET;
+  const prevServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  delete process.env.CRON_SECRET;
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  try {
+    const cronSkipped = await invoke({
+      method: 'GET',
+      headers: { host: 'app.example' },
+      query: { cron: '1' },
+    });
+    assert.equal(cronSkipped.code, 200);
+    assert.equal(cronSkipped.body.skipped, true);
+
+    process.env.CRON_SECRET = 'secret-cron-token';
+    const cronDenied = await invoke({
+      method: 'GET',
+      headers: { host: 'app.example', authorization: 'Bearer wrong' },
+      query: { cron: '1' },
+    });
+    assert.equal(cronDenied.code, 401);
+  } finally {
+    if (prevCronSecret !== undefined) process.env.CRON_SECRET = prevCronSecret;
+    else delete process.env.CRON_SECRET;
+    if (prevServiceKey !== undefined) process.env.SUPABASE_SERVICE_ROLE_KEY = prevServiceKey;
+    else delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  }
+
+  const foreignPost = await invoke({
+    method: 'POST',
+    headers: { origin: 'https://evil.example', host: 'app.example' },
+    body: { count: 2 },
+  });
+  assert.equal(foreignPost.code, 403);
+
+  const badCount = await invoke({
+    method: 'POST',
+    headers: { origin: 'https://app.example', host: 'app.example' },
+    body: { count: 9 },
+  });
+  assert.equal(badCount.code, 400);
+
+  let hit429 = false;
+  let saw403 = false;
+  for (let i = 0; i < 8; i += 1) {
+    const r = await invoke({
+      method: 'POST',
+      headers: { origin: 'https://app.example', host: 'app.example', 'x-real-ip': 'catalog-burst-ip' },
+      body: { count: 2 },
+    });
+    if (r.code === 403) saw403 = true;
+    if (r.code === 429) hit429 = true;
+  }
+  assert.equal(saw403, true);
+  assert.equal(hit429, true);
 });

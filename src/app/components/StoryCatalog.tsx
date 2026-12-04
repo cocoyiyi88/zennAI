@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { featuredRankingImage, homeCoverImages, homeHeroImages, rankingCoverImages } from './storyAssets';
 import type { StoryPreference } from '../lib/storyEngine';
-import { localizeShelfTitle, localizeStoryDescription, useAppLanguage } from '../lib/i18n';
+import { isIndonesian, localizeShelfTitle, localizeStoryDescription, useAppLanguage } from '../lib/i18n';
+import type { DynamicCatalogRow } from '../lib/catalogSync';
 
 import badBoyCard1 from '../assets/bad-boy-1.png';
 import badBoyCard2 from '../assets/bad-boy-2.png';
@@ -433,6 +434,26 @@ export function openStoryPreview(story: Story): void {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent<Story>(STORY_PREVIEW_EVENT, { detail: story }));
   }
+}
+
+export function toDynamicStories(
+  rows: DynamicCatalogRow[],
+  lang: string,
+  pref: StoryPreference = 2,
+): Story[] {
+  const idMode = isIndonesian(lang);
+  return rows
+    .filter((row) => {
+      if (pref === 0) return row.audience === 'female' || row.audience === 'all';
+      if (pref === 1) return row.audience === 'male' || row.audience === 'all';
+      return true;
+    })
+    .map((row) => ({
+      title: idMode && row.title_id ? row.title_id : row.title,
+      description: idMode && row.description_id ? row.description_id : row.description,
+      image: row.cover_image,
+      tags: row.tags && row.tags.length > 0 ? row.tags : ['AI Original'],
+    }));
 }
 
 export const allStories: Story[] = [

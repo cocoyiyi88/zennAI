@@ -3,12 +3,20 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import {
+  allStories,
   getFilteredHeroSlides,
   getFilteredHomeShelves,
   openStoryPreview,
   StorySection,
+  toDynamicStories,
 } from './components/StoryCatalog';
 import { DiscoveryBar, MobileHeader } from './components/SiteShell';
+import {
+  checkIsCatalogAdmin,
+  fetchDynamicCatalogStories,
+  generateAndPublishCatalogStories,
+  useDynamicCatalogStories,
+} from './lib/catalogSync';
 import {
   DEFAULT_AI_SETTINGS,
   loadAiSettings,
@@ -35,12 +43,16 @@ export default function HomePage() {
   const [storyPreference, setStoryPreference] = useState<StoryPreference>(() =>
     isAppHydrated() ? loadAiSettings().storyPreference : DEFAULT_AI_SETTINGS.storyPreference,
   );
+  const dynamicCatalogRows = useDynamicCatalogStories();
+  const [isCatalogAdmin, setIsCatalogAdmin] = useState(false);
+  const [releasingCatalog, setReleasingCatalog] = useState(false);
 
   const heroPage = heroState.pref === storyPreference ? heroState.page : 1;
   const effectiveSafeMode = safeMode || !adultVerified;
 
   const activeSlides = getFilteredHeroSlides(storyPreference);
   const totalHeroes = activeSlides.length;
+  const dynamicStories = toDynamicStories(dynamicCatalogRows, lang, storyPreference);
   const { top: topShelves, body: bodyShelves } = getFilteredHomeShelves(storyPreference);
 
   useEffect(() => {
@@ -49,20 +61,40 @@ export default function HomePage() {
       setSafeMode(s.safeMode);
       setStoryPreference(s.storyPreference);
     };
-    const syncAdult = () => {
+    const syncAdultAndAdmin = () => {
       void hasVerifiedAdultAccess().then((ok) => setAdultVerified(ok));
+      void checkIsCatalogAdmin().then((ok) => setIsCatalogAdmin(ok));
     };
     void Promise.resolve().then(() => {
       syncSettings();
-      syncAdult();
+      syncAdultAndAdmin();
+      void fetchDynamicCatalogStories();
     });
     window.addEventListener(SETTINGS_EVENT, syncSettings);
-    window.addEventListener(AUTH_EVENT, syncAdult);
+    window.addEventListener(AUTH_EVENT, syncAdultAndAdmin);
     return () => {
       window.removeEventListener(SETTINGS_EVENT, syncSettings);
-      window.removeEventListener(AUTH_EVENT, syncAdult);
+      window.removeEventListener(AUTH_EVENT, syncAdultAndAdmin);
     };
   }, []);
+
+  const handleReleaseCatalogStories = async () => {
+    if (releasingCatalog) return;
+    setReleasingCatalog(true);
+    try {
+      const res = await generateAndPublishCatalogStories(allStories.map((s) => s.title));
+      window.dispatchEvent(
+        new CustomEvent('site-notice', {
+          detail:
+            res.added > 0
+              ? ui(lang, 'releasedStoriesNotice')
+              : `${ui(lang, 'releaseStoriesErrorNotice')}${res.error ? ` (${res.error})` : ''}`,
+        }),
+      );
+    } finally {
+      setReleasingCatalog(false);
+    }
+  };
 
   useEffect(() => {
     if (heroPaused || totalHeroes <= 1) return;
@@ -210,6 +242,15 @@ export default function HomePage() {
           <h1 className="visually-hidden">zennAI - Watch Your Story Unfold</h1>
           <p className="visually-hidden">Imagination unfolding before your eyes — start with zennAI</p>
 
+          {dynamicStories.length > 0 && (
+            <StorySection
+              key="fresh-ai-releases"
+              title={ui(lang, 'freshAiReleasesTitle')}
+              stories={dynamicStories}
+              gridClass={styles.storyGrid}
+            />
+          )}
+
           {topShelves.map((shelf) => (
             <StorySection
               key={shelf.id}
@@ -248,6 +289,18 @@ export default function HomePage() {
               <strong>{ui(lang, 'feed')}: {ui(lang, (['prefFemaleTitle', 'prefMaleTitle', 'prefAllTitle'] as const)[storyPreference])}</strong>
               <span className={styles.safeArrow} aria-hidden="true">{ui(lang, 'edit')} ›</span>
             </button>
+            {isCatalogAdmin && (
+              <button
+                type="button"
+                className="safe"
+                style={{ flex: '0 1 auto', marginTop: 0, textAlign: 'left', gap: 8, borderColor: 'rgba(103,81,255,0.55)' }}
+                disabled={releasingCatalog}
+                onClick={() => void handleReleaseCatalogStories()}
+              >
+                <span aria-hidden="true">✨</span>
+                <strong>{releasingCatalog ? ui(lang, 'releasingStoriesBtn') : ui(lang, 'releaseNewStoriesBtn')}</strong>
+              </button>
+            )}
           </div>
 
           {bodyShelves.map((shelf) => (

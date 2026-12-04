@@ -1,18 +1,32 @@
 'use client';
 
-import { Suspense } from 'react';
+import { Suspense, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { allStories, StoryCard } from '../components/StoryCatalog';
+import { allStories, StoryCard, toDynamicStories } from '../components/StoryCatalog';
+import { fetchDynamicCatalogStories, useDynamicCatalogStories } from '../lib/catalogSync';
 import { localizeStoryDescription, ui, useAppLanguage } from '../lib/i18n';
 import styles from './Search.module.css';
 
 function SearchResults() {
   const lang = useAppLanguage();
   const params = useSearchParams();
+  const dynamicRows = useDynamicCatalogStories();
+
+  useEffect(() => {
+    void fetchDynamicCatalogStories();
+  }, []);
+
+  const combinedStories = useMemo(() => {
+    const dyn = toDynamicStories(dynamicRows, lang);
+    if (dyn.length === 0) return allStories;
+    const seen = new Set(dyn.map((d) => d.title));
+    return [...dyn, ...allStories.filter((s) => !seen.has(s.title))];
+  }, [dynamicRows, lang]);
+
   const query = params.get('q')?.trim() ?? '';
   const normalized = query.toLocaleLowerCase();
   const results = normalized
-    ? allStories.filter((story) => {
+    ? combinedStories.filter((story) => {
         const desc = localizeStoryDescription(story.title, story.description, lang);
         return `${story.title} ${desc} ${(story.tags ?? []).join(' ')}`.toLocaleLowerCase().includes(normalized);
       })

@@ -54,6 +54,41 @@ async function verifyAdultAccessToken(req, createClient, supabaseUrl, supabaseAn
   }
 }
 
+async function verifyCatalogAdminToken(req, createClient, supabaseUrl, supabaseAnonKey) {
+  const authorization = String(req?.headers?.authorization || '');
+  const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
+  if (!token || !supabaseUrl || !supabaseAnonKey) {
+    return { ok: false, status: 403, error: 'catalog admin sign-in required' };
+  }
+  try {
+    const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      global: { headers: { Authorization: `Bearer ${token}` } },
+    });
+    const { data, error } = await supabase.rpc('is_catalog_admin');
+    if (error || data !== true) {
+      return { ok: false, status: 403, error: 'catalog admin access required' };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, status: 503, error: 'catalog admin check unavailable' };
+  }
+}
+
+function validateCatalogGeneratePayload(body) {
+  if (body !== undefined && body !== null && (typeof body !== 'object' || Array.isArray(body))) {
+    return { ok: false, error: 'invalid request body' };
+  }
+  const count = body?.count === undefined ? 2 : Number(body.count);
+  if (!Number.isInteger(count) || count < 1 || count > 2) {
+    return { ok: false, error: 'count must be 1 or 2' };
+  }
+  if (body?.existingTitles !== undefined && !Array.isArray(body.existingTitles)) {
+    return { ok: false, error: 'existingTitles must be an array' };
+  }
+  return { ok: true };
+}
+
 function validateImagePayload(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     return { ok: false, error: 'invalid request body' };
@@ -137,7 +172,9 @@ module.exports = {
   isSameOrigin,
   getClientIp,
   verifyAdultAccessToken,
+  verifyCatalogAdminToken,
   validateAiPayload,
   validateImagePayload,
+  validateCatalogGeneratePayload,
   takeRateLimitToken,
 };

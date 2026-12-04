@@ -277,7 +277,7 @@ export function buildStoryChatHref(story: { title: string; description: string; 
   return `/story-sessions/?${params.toString()}`;
 }
 
-async function compressImageDataUrl(
+export async function compressImageDataUrl(
   dataUrl: string,
   targetWidth = 400,
   targetHeight = 600,

@@ -3,5 +3,8 @@
   "outputDirectory": "out",
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api/:path*" }
+  ],
+  "crons": [
+    { "path": "/api/catalog?cron=1", "schedule": "0 2 * * *" }
   ]
 }

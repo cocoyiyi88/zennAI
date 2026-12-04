@@ -7,8 +7,10 @@ import {
   allStories,
   openStoryPreview,
   STORY_PREVIEW_EVENT,
+  toDynamicStories,
   type Story,
 } from './StoryCatalog';
+import { fetchDynamicCatalogStories, useDynamicCatalogStories } from '../lib/catalogSync';
 import {
   formatRelativeTime,
   loadAiSettings,
@@ -99,9 +101,21 @@ const TRENDING_SEARCHES = [
 
 function Search({ lang }: { lang: string }) {
   const router = useRouter();
+  const dynamicRows = useDynamicCatalogStories();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    void fetchDynamicCatalogStories();
+  }, []);
+
+  const mergedCatalog = useMemo(() => {
+    const dyn = toDynamicStories(dynamicRows, lang);
+    if (dyn.length === 0) return allStories;
+    const seen = new Set(dyn.map((d) => d.title));
+    return [...dyn, ...allStories.filter((s) => !seen.has(s.title))];
+  }, [dynamicRows, lang]);
 
   useEffect(() => {
     const onPointerDown = (e: MouseEvent) => {
@@ -122,14 +136,14 @@ function Search({ lang }: { lang: string }) {
 
   const trimmed = query.trim().toLowerCase();
   const matchedStories = useMemo(() => {
-    if (!trimmed) return allStories.slice(0, 3);
-    return allStories
+    if (!trimmed) return mergedCatalog.slice(0, 3);
+    return mergedCatalog
       .filter((s) => {
         const localizedDescription = localizeStoryDescription(s.title, s.description, lang);
         return `${s.title} ${localizedDescription} ${(s.tags ?? []).join(' ')}`.toLowerCase().includes(trimmed);
       })
       .slice(0, 6);
-  }, [trimmed, lang]);
+  }, [trimmed, lang, mergedCatalog]);
 
   return (
     <div className="search-wrap" ref={wrapRef}>
