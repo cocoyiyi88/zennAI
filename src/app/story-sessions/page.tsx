@@ -1234,7 +1234,7 @@ export default function StorySessionsPage() {
                       <button
                         type="button"
                         onClick={() => setSuggestOpen(false)}
-                        style={{ background: 'transparent', border: 0, color: '#a1a1b5', fontSize: 13 }}
+                        style={{ background: 'transparent', border: 0, color: 'var(--muted)', fontSize: 13 }}
                       >
                         ✕
                       </button>
@@ -1247,7 +1247,7 @@ export default function StorySessionsPage() {
                         className={styles.suggestChoice}
                         onClick={() => void handleSend(opt)}
                       >
-                        <strong style={{ color: '#a5b4fc' }}>{String.fromCharCode(65 + idx)}.</strong>
+                        <strong style={{ color: 'var(--lav)' }}>{String.fromCharCode(65 + idx)}.</strong>
                         <span>{opt}</span>
                       </button>
                     ))}
@@ -1608,11 +1608,11 @@ export default function StorySessionsPage() {
                   </p>
                 )}
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4, fontSize: 12 }}>
-                  <span style={{ color: '#a5b4fc' }}>{ui(lang, 'turnLabel')} {activeSession.turns}</span>
+                  <span style={{ color: 'var(--lav)' }}>{ui(lang, 'turnLabel')} {activeSession.turns}</span>
                   <span>·</span>
-                  <span style={{ color: '#f9a8d4' }}>{ui(lang, 'affection')} {activeSession.affection}%</span>
+                  <span style={{ color: 'var(--pink)' }}>{ui(lang, 'affection')} {activeSession.affection}%</span>
                   <span>·</span>
-                  <span style={{ color: authUser ? '#86efac' : '#a1a1b5' }}>
+                  <span style={{ color: authUser ? 'var(--success)' : 'var(--muted)' }}>
                     {authUser ? `${ui(lang, 'cloudSyncOn')} (${authUser.displayName})` : ui(lang, 'guestLocalStorage')}
                   </span>
                 </div>

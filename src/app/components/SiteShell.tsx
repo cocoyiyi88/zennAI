@@ -51,7 +51,7 @@ function normalizePath(path: string) {
 }
 
 function Brand() {
-  return <Link className="brand" href="/" aria-label="zennAI home"><img className="brand-mark" src="/zennai-logo.svg" alt="" width="26" height="26" /><span className="brand-name" style={{ color: '#fff' }}>zennAI</span></Link>;
+  return <Link className="brand" href="/" aria-label="zennAI home"><img className="brand-mark" src="/zennai-logo.svg" alt="" width="26" height="26" /><span className="brand-name">zennAI</span></Link>;
 }
 function Links({ compact = false, lang }: { compact?: boolean; lang: string }) {
   const path = normalizePath(usePathname());
@@ -299,7 +299,7 @@ export function MobileHeader() {
     window.addEventListener(AUTH_EVENT, refresh);
     return () => window.removeEventListener(AUTH_EVENT, refresh);
   }, []);
-  return <header className="mobile-head"><Brand /><div style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: 'auto' }}>{hydrated ? (authUser ? <Link href="/profile/" aria-label={ui(lang, 'accountProfile')} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, background: '#202024', border: '1px solid #ffffff1a', fontSize: 12, color: '#fff' }}><img src={authUser.avatarUrl || '/zennai-avatar.svg'} alt="" width="18" height="18" style={{ borderRadius: '50%', objectFit: 'cover' }} /><span>{authUser.displayName}</span></Link> : <Link href="/login/" style={{ padding: '5px 10px', borderRadius: 999, background: '#4b36e6', color: '#fff', fontSize: 12, fontWeight: 600 }}>{ui(lang, 'signIn')}</Link>) : null}<Link className="search-trigger" style={{ marginLeft: 0 }} href="/search/" aria-label={ui(lang, 'searchPlaceholder')}>⌕<span className="search-label">{ui(lang, 'searchLabel')}</span></Link></div></header>;
+  return <header className="mobile-head"><Brand /><div style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: 'auto' }}>{hydrated ? (authUser ? <Link href="/profile/" aria-label={ui(lang, 'accountProfile')} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, background: 'var(--panel)', border: '1px solid var(--line)', fontSize: 12, color: 'var(--text)' }}><img src={authUser.avatarUrl || '/zennai-avatar.svg'} alt="" width="18" height="18" style={{ borderRadius: '50%', objectFit: 'cover' }} /><span>{authUser.displayName}</span></Link> : <Link href="/login/" style={{ padding: '5px 10px', borderRadius: 999, background: '#4b36e6', color: '#fff', fontSize: 12, fontWeight: 600 }}>{ui(lang, 'signIn')}</Link>) : null}<Link className="search-trigger" style={{ marginLeft: 0 }} href="/search/" aria-label={ui(lang, 'searchPlaceholder')}>⌕<span className="search-label">{ui(lang, 'searchLabel')}</span></Link></div></header>;
 }
 
 export default function SiteShell({ children }: { children: ReactNode }) {

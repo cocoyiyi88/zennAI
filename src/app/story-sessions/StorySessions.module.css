@@ -1530,24 +1530,24 @@
 
 :root[data-theme="light"] .sidebarCard,
 :root[data-theme="light"] .deleteCardBtn {
-  background: #ffffff;
-  border-color: rgba(0, 0, 0, 0.1);
+  background: var(--panel);
+  border-color: var(--line);
 }
 
 :root[data-theme="light"] .favoriteRow,
 :root[data-theme="light"] .sidebarMenuRow {
-  color: #14141a;
-  border-top-color: rgba(0, 0, 0, 0.08);
+  color: var(--text);
+  border-top-color: var(--line);
 }
 
 :root[data-theme="light"] .sidebarSubText,
 :root[data-theme="light"] .sidebarCount,
 :root[data-theme="light"] .sidebarChevron {
-  color: #5a5a68;
+  color: var(--muted);
 }
 
 :root[data-theme="light"] .ambientScrim {
-  background: linear-gradient(180deg, rgba(246, 246, 249, 0.68), rgba(246, 246, 249, 0.9));
+  background: linear-gradient(180deg, rgba(242, 244, 248, 0.72), rgba(242, 244, 248, 0.92));
 }
 
 :root[data-theme="light"] .narrationCard,
@@ -1560,27 +1560,27 @@
 :root[data-theme="light"] .titlePill,
 :root[data-theme="light"] .headerIconBtn,
 :root[data-theme="light"] .chatSearchInner {
-  background: rgba(255, 255, 255, 0.9);
-  border-color: rgba(0, 0, 0, 0.12);
-  color: #14141a;
+  background: rgba(250, 251, 254, 0.94);
+  border-color: var(--line);
+  color: var(--text);
 }
 
 :root[data-theme="light"] .chatSearchInput {
-  color: #14141a;
+  color: var(--text);
 }
 
 :root[data-theme="light"] .chatSearchClose {
-  color: #5a5a68;
+  color: var(--muted);
 }
 
 :root[data-theme="light"] .speakerName,
 :root[data-theme="light"] .statusCharHeader,
 :root[data-theme="light"] .composerTextarea {
-  color: #14141a;
+  color: var(--text);
 }
 
 :root[data-theme="light"] .narrationItalic {
-  color: #2f2f3c;
+  color: #363b4e;
 }
 
 :root[data-theme="light"] .dialogueLineTone0,
@@ -1591,24 +1591,24 @@
 
 :root[data-theme="light"] .statusLine,
 :root[data-theme="light"] .statusEnv {
-  color: #3f3f4e;
+  color: #474d62;
 }
 
 :root[data-theme="light"] .composerTextarea::placeholder,
 :root[data-theme="light"] .msgTime {
-  color: #6b6b78;
+  color: var(--muted);
 }
 
 :root[data-theme="light"] .modalCard {
-  background: #ffffff;
-  color: #14141a;
-  border-color: rgba(0, 0, 0, 0.12);
+  background: var(--panel);
+  color: var(--text);
+  border-color: var(--line);
 }
 
 :root[data-theme="light"] .fieldInput {
-  background: #f5f5f8;
-  color: #14141a;
-  border-color: rgba(0, 0, 0, 0.14);
+  background: var(--bg);
+  color: var(--text);
+  border-color: rgba(30, 34, 53, 0.16);
 }
 
 :root[data-theme="light"] .creatorSub,

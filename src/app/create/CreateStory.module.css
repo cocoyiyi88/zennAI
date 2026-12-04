@@ -1028,7 +1028,7 @@
 :root[data-theme="light"] .previewSub,
 :root[data-theme="light"] .modeDesc,
 :root[data-theme="light"] .charCardTop {
-  color: #5a5a68;
+  color: var(--muted);
 }
 
 :root[data-theme="light"] .headerGhostBtn,
@@ -1037,30 +1037,30 @@
 :root[data-theme="light"] .sectionCard,
 :root[data-theme="light"] .previewShell,
 :root[data-theme="light"] .checklistCard {
-  background: #ffffff;
-  border-color: rgba(0, 0, 0, 0.1);
-  color: #14141a;
+  background: var(--panel);
+  border-color: var(--line);
+  color: var(--text);
 }
 
 :root[data-theme="light"] .sectionLegend,
 :root[data-theme="light"] .fieldLabel,
 :root[data-theme="light"] .checklistTitle {
-  color: #14141a;
+  color: var(--text);
 }
 
 :root[data-theme="light"] .input,
 :root[data-theme="light"] .textarea {
-  background: #f5f5f9;
-  border-color: rgba(0, 0, 0, 0.14);
-  color: #14141a;
+  background: var(--bg);
+  border-color: rgba(30, 34, 53, 0.16);
+  color: var(--text);
 }
 
 :root[data-theme="light"] .coverPresetBtn,
 :root[data-theme="light"] .charCard,
 :root[data-theme="light"] .contentModeCard {
-  background: #f8f8fc;
-  border-color: rgba(0, 0, 0, 0.11);
-  color: #14141a;
+  background: var(--bg);
+  border-color: var(--line);
+  color: var(--text);
 }
 
 :root[data-theme="light"] .contentModeSafeActive {

@@ -463,9 +463,9 @@ export default function ProfilePage() {
                       type="button"
                       className={styles.smallBtn}
                       style={{
-                        borderColor: 'rgba(103, 81, 255, 0.65)',
-                        background: 'rgba(103, 81, 255, 0.2)',
-                        color: '#e0d7ff',
+                        borderColor: 'rgba(103, 81, 255, 0.5)',
+                        background: 'rgba(103, 81, 255, 0.14)',
+                        color: 'var(--lav)',
                       }}
                       disabled={releasingCatalog}
                       onClick={() => void handleReleaseCatalogFromProfile()}
@@ -717,7 +717,7 @@ export default function ProfilePage() {
                                   setShowGenderField(false);
                                   setEditingProfile({ ...editingProfile, gender: '' });
                                 }}
-                                style={{ background: 'none', border: 0, color: '#a5b4fc', fontSize: 12, cursor: 'pointer' }}
+                                style={{ background: 'none', border: 0, color: 'var(--lav)', fontSize: 12, cursor: 'pointer' }}
                               >
                                 {ui(lang, 'removeGenderField')}
                               </button>
@@ -759,7 +759,7 @@ export default function ProfilePage() {
                                     setVisibleExtraFields((prev) => prev.filter((k) => k !== fieldKey));
                                     setEditingProfile({ ...editingProfile, [fieldKey]: '' });
                                   }}
-                                  style={{ background: 'none', border: 0, color: '#a5b4fc', fontSize: 12, cursor: 'pointer' }}
+                                  style={{ background: 'none', border: 0, color: 'var(--lav)', fontSize: 12, cursor: 'pointer' }}
                                 >
                                   {ui(lang, 'removeBtn')}
                                 </button>
@@ -994,7 +994,7 @@ export default function ProfilePage() {
                         </div>
                       ) : (
                         <div style={{ display: 'grid', gap: 4 }}>
-                          <strong style={{ fontSize: 12, color: '#a5b4fc' }}>Doyoung Woo</strong>
+                          <strong style={{ fontSize: 12, color: 'var(--lav)' }}>Doyoung Woo</strong>
                           <div className={styles.previewNovelBubble}>
                             &ldquo;Akhirnya kamu datang juga. Sudah kuduga kamu bakal memilih jalan ini.&rdquo;
                           </div>
@@ -1442,7 +1442,7 @@ export default function ProfilePage() {
                       {ui(lang, 'sendMessageBtn')}
                     </button>
                     {contactSent && (
-                      <div style={{ fontSize: 12.5, color: '#22c55e' }}>
+                      <div style={{ fontSize: 12.5, color: 'var(--success)' }}>
                         ✓ Pesan kamu sudah diterima. Tim akan menindaklanjuti ke {contactEmail}.
                       </div>
                     )}
@@ -1543,7 +1543,7 @@ export default function ProfilePage() {
                       <input type="checkbox" checked={adultAttestation} onChange={(e) => setAdultAttestation(e.target.checked)} />
                       <span>{ui(lang, 'adultCheckboxText')}</span>
                     </label>
-                    {safeVerifyError && <p role="alert" className="muted" style={{ margin: 0, color: '#ef4444', fontSize: 12 }}>{safeVerifyError}</p>}
+                    {safeVerifyError && <p role="alert" className="muted" style={{ margin: 0, color: 'var(--danger)', fontSize: 12 }}>{safeVerifyError}</p>}
                     <button type="button" className="primary" disabled={!adultAttestation || adultVerifyBusy} onClick={() => void handleConfirmAdultAccess()}>
                       {adultVerifyBusy ? ui(lang, 'saving') : ui(lang, 'confirmDisableSafeBtn')}
                     </button>

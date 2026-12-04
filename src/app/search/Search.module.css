@@ -5,9 +5,9 @@
 
 .searchPage h1 { margin: 0 0 8px; font-size: 24px; }
 .searchForm { display: flex; max-width: 560px; gap: 8px; margin: 18px 0; }
-.searchForm input { width: 100%; min-width: 0; border: 1px solid #ffffff24; border-radius: 999px; background: #202024; padding: 0 16px; }
+.searchForm input { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--text); padding: 0 16px; }
 .searchForm button { flex: none; }
-.resultLabel, .empty { color: #ffffff9e; }
+.resultLabel, .empty { color: var(--muted); }
 .results { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 24px 12px; margin-top: 24px; }
 
 @media (min-width:768px) and (max-width:1279px) {

@@ -107,7 +107,7 @@
   padding: 3px 8px;
   border-radius: 999px;
   background: #22c55e24;
-  color: #22c55e;
+  color: var(--success);
   font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
@@ -145,7 +145,7 @@
 .smallDangerBtn {
   border: 1px solid #ef444444;
   background: #ef444418;
-  color: #ef4444;
+  color: var(--danger);
 }
 
 .group {
@@ -235,6 +235,10 @@
   padding: 3px;
   flex-shrink: 0;
   transition: background 0.15s ease;
+}
+
+:global(:root[data-theme="light"]) .toggle {
+  background: #c7cbda;
 }
 
 .toggle::after {
@@ -583,7 +587,7 @@
 }
 
 .listCard:hover {
-  border-color: #ffffff36;
+  border-color: var(--lav);
 }
 
 @media (max-width: 900px) {

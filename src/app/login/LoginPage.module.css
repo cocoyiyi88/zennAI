@@ -403,3 +403,91 @@
     padding: 28px 20px;
   }
 }
+
+:global(:root[data-theme="light"]) .splitShell {
+  background: var(--bg);
+}
+
+:global(:root[data-theme="light"]) .masonryVignette {
+  background:
+    radial-gradient(circle at 45% 50%, rgba(242, 244, 248, 0.16) 0%, rgba(242, 244, 248, 0.72) 85%),
+    linear-gradient(90deg, transparent 70%, rgba(242, 244, 248, 0.96) 100%);
+}
+
+:global(:root[data-theme="light"]) .authPanel {
+  background: var(--panel);
+  border-left-color: var(--line);
+}
+
+:global(:root[data-theme="light"]) .brandText,
+:global(:root[data-theme="light"]) .authTitle,
+:global(:root[data-theme="light"]) .tabActive {
+  color: var(--text);
+}
+
+:global(:root[data-theme="light"]) .authSub,
+:global(:root[data-theme="light"]) .tabBtn,
+:global(:root[data-theme="light"]) .field {
+  color: var(--muted);
+}
+
+:global(:root[data-theme="light"]) .promoBanner {
+  background: rgba(75, 54, 230, 0.08);
+  border-color: rgba(75, 54, 230, 0.25);
+  color: #3730a3;
+}
+
+:global(:root[data-theme="light"]) .googleBtn {
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+
+:global(:root[data-theme="light"]) .moreOptionsBtn,
+:global(:root[data-theme="light"]) .ghostBtn {
+  border-color: var(--line);
+  background: var(--soft);
+  color: var(--text);
+}
+
+:global(:root[data-theme="light"]) .emailDrawer,
+:global(:root[data-theme="light"]) .accountTop {
+  background: var(--bg);
+  border-color: var(--line);
+}
+
+:global(:root[data-theme="light"]) .tabs {
+  background: var(--panel);
+  border-color: var(--line);
+}
+
+:global(:root[data-theme="light"]) .tabActive {
+  background: rgba(75, 54, 230, 0.12);
+  color: var(--lav);
+}
+
+:global(:root[data-theme="light"]) .input {
+  background: var(--panel);
+  border-color: var(--line);
+  color: var(--text);
+}
+
+:global(:root[data-theme="light"]) .alertError {
+  color: #b91c1c;
+}
+
+:global(:root[data-theme="light"]) .alertSuccess,
+:global(:root[data-theme="light"]) .badge {
+  color: #15803d;
+}
+
+:global(:root[data-theme="light"]) .alertInfo {
+  color: #92400e;
+}
+
+:global(:root[data-theme="light"]) .footerLinks {
+  border-top-color: var(--line);
+}
+
+:global(:root[data-theme="light"]) .guestLink {
+  color: var(--lav);
+}

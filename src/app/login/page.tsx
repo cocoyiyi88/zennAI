@@ -219,8 +219,8 @@ export default function LoginPage() {
                   alt={user.displayName}
                 />
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontWeight: 700, fontSize: 15, color: '#fff' }}>{user.displayName}</div>
-                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.62)', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--text)' }}>{user.displayName}</div>
+                  <div style={{ fontSize: 12, color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {user.email}
                   </div>
                   <span className={styles.badge}>{ui(lang, 'cloudSyncOn')} · {user.provider}</span>
