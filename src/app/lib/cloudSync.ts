@@ -11,10 +11,13 @@ import {
   saveOcLibraryLocalOnly,
   saveSessionsLocalOnly,
   type AiSettings,
+  type ChatDisplaySettings,
   type ChatMessage,
+  type ChatProfile,
   type OcCharacter,
   type StoryCharacterSpec,
   type StorySession,
+  type ThemePreference,
 } from './storyEngine';
 import {
   getSupabaseClient,
@@ -319,6 +322,38 @@ export async function deleteOcFromCloud(ocId: string): Promise<void> {
   }
 }
 
+function extractUserMetadataPrefs(meta: Record<string, unknown> | undefined): {
+  language?: string;
+  theme?: ThemePreference;
+  chatDisplay?: Partial<ChatDisplaySettings>;
+  chatProfiles?: ChatProfile[];
+  activeProfileId?: string;
+  updatedAt?: number;
+} {
+  if (!meta || typeof meta !== 'object') return {};
+  const language = typeof meta.zenn_language === 'string' && meta.zenn_language.trim()
+    ? meta.zenn_language.trim()
+    : undefined;
+  const theme: ThemePreference | undefined =
+    meta.zenn_theme === 'light' || meta.zenn_theme === 'system' || meta.zenn_theme === 'dark'
+      ? meta.zenn_theme
+      : undefined;
+  const chatDisplay =
+    meta.zenn_chat_display && typeof meta.zenn_chat_display === 'object' && !Array.isArray(meta.zenn_chat_display)
+      ? (meta.zenn_chat_display as Partial<ChatDisplaySettings>)
+      : undefined;
+  const chatProfiles = Array.isArray(meta.zenn_chat_profiles)
+    ? (meta.zenn_chat_profiles as ChatProfile[]).slice(0, 10)
+    : undefined;
+  const activeProfileId =
+    typeof meta.zenn_active_profile_id === 'string' ? meta.zenn_active_profile_id : undefined;
+  const updatedAt =
+    typeof meta.zenn_prefs_updated_at === 'number' && Number.isFinite(meta.zenn_prefs_updated_at)
+      ? meta.zenn_prefs_updated_at
+      : undefined;
+  return { language, theme, chatDisplay, chatProfiles, activeProfileId, updatedAt };
+}
+
 export async function pushSettingsToCloud(settings: AiSettings): Promise<void> {
   const client = getSupabaseClient();
   const uid = await getSignedInUid();
@@ -342,6 +377,35 @@ export async function pushSettingsToCloud(settings: AiSettings): Promise<void> {
       );
     if (error) {
       console.warn('pushSettingsToCloud:', error.message);
+    }
+
+    if (typeof client.auth?.updateUser === 'function') {
+      const { data: sessionData } = await client.auth.getSession();
+      const existingMeta = (sessionData.session?.user?.user_metadata || {}) as Record<string, unknown>;
+      const compactProfiles = Array.isArray(settings.chatProfiles) ? settings.chatProfiles.slice(0, 10) : [];
+      const nextDisplay = settings.chatDisplay;
+      const changed =
+        existingMeta.zenn_language !== settings.language ||
+        existingMeta.zenn_theme !== settings.theme ||
+        existingMeta.zenn_active_profile_id !== (settings.activeProfileId || '') ||
+        JSON.stringify(existingMeta.zenn_chat_display || null) !== JSON.stringify(nextDisplay || null) ||
+        JSON.stringify(existingMeta.zenn_chat_profiles || null) !== JSON.stringify(compactProfiles);
+
+      if (changed) {
+        const { error: metaErr } = await client.auth.updateUser({
+          data: {
+            zenn_language: settings.language || 'system',
+            zenn_theme: settings.theme || 'dark',
+            zenn_chat_display: nextDisplay,
+            zenn_active_profile_id: settings.activeProfileId || '',
+            zenn_chat_profiles: compactProfiles,
+            zenn_prefs_updated_at: settings.updatedAt || Date.now(),
+          },
+        });
+        if (metaErr) {
+          console.warn('pushSettingsToCloud metadata:', metaErr.message);
+        }
+      }
     }
   } catch (err) {
     console.warn('pushSettingsToCloud error:', err);
@@ -391,9 +455,11 @@ async function runSyncCloudOnLogin(): Promise<{
     }
 
     const localSettings = loadAiSettings();
+    const metaPrefs = extractUserMetadataPrefs(authUser.user_metadata as Record<string, unknown> | undefined);
     if (!profileErr && profileRow) {
       const row = profileRow as ProfileRow;
-      const cloudUpdatedMs = row.updated_at ? Date.parse(row.updated_at) || 0 : 0;
+      const profileUpdatedMs = row.updated_at ? Date.parse(row.updated_at) || 0 : 0;
+      const cloudUpdatedMs = Math.max(profileUpdatedMs, metaPrefs.updatedAt || 0);
       const localUpdatedMs = localSettings.updatedAt || 0;
 
       if (localUpdatedMs > cloudUpdatedMs) {
@@ -419,6 +485,13 @@ async function runSyncCloudOnLogin(): Promise<{
           imageGen: typeof row.image_gen === 'boolean' ? row.image_gen : localSettings.imageGen,
           model: isLegacyModel ? DEFAULT_AI_SETTINGS.model : rawModel,
           storyPreference: cloudPref,
+          language: metaPrefs.language || localSettings.language,
+          theme: metaPrefs.theme || localSettings.theme,
+          chatDisplay: metaPrefs.chatDisplay
+            ? { ...localSettings.chatDisplay, ...metaPrefs.chatDisplay }
+            : localSettings.chatDisplay,
+          chatProfiles: metaPrefs.chatProfiles ?? localSettings.chatProfiles,
+          activeProfileId: metaPrefs.activeProfileId ?? localSettings.activeProfileId,
           updatedAt: cloudUpdatedMs || localUpdatedMs || Date.now(),
         };
         saveAiSettingsLocalOnly(mergedSettings, true);
@@ -429,6 +502,8 @@ async function runSyncCloudOnLogin(): Promise<{
     } else if (!profileErr) {
       await pushSettingsToCloud({
         ...localSettings,
+        language: metaPrefs.language || localSettings.language,
+        theme: metaPrefs.theme || localSettings.theme,
         personaName:
           localSettings.personaName === DEFAULT_AI_SETTINGS.personaName && summary?.displayName
             ? summary.displayName

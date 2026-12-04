@@ -3,7 +3,54 @@
 import { useSyncExternalStore } from 'react';
 
 const SETTINGS_EVENT_NAME = 'zenn-settings-updated';
+const UI_PREFS_COOKIE_KEY = 'zenn_ui_prefs';
 let inMemoryPreferredLanguage = 'system';
+let languageCookieChecked = false;
+
+export type UiPrefsCookie = {
+  language?: string;
+  theme?: 'system' | 'light' | 'dark';
+  chatDisplay?: Record<string, unknown>;
+  updatedAt?: number;
+};
+
+export function readUiPrefsCookie(): UiPrefsCookie {
+  if (typeof document === 'undefined' || !document.cookie) return {};
+  try {
+    const prefix = `${UI_PREFS_COOKIE_KEY}=`;
+    const part = document.cookie
+      .split(';')
+      .map((item) => item.trim())
+      .find((item) => item.startsWith(prefix));
+    if (!part) return {};
+    const parsed = JSON.parse(decodeURIComponent(part.slice(prefix.length))) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    return parsed as UiPrefsCookie;
+  } catch {
+    return {};
+  }
+}
+
+export function writeUiPrefsCookie(prefs: UiPrefsCookie | null): void {
+  if (typeof document === 'undefined') return;
+  try {
+    if (!prefs) {
+      document.cookie = `${UI_PREFS_COOKIE_KEY}=; path=/; max-age=0; SameSite=Lax`;
+      return;
+    }
+    const payload = encodeURIComponent(
+      JSON.stringify({
+        language: typeof prefs.language === 'string' && prefs.language.trim() ? prefs.language.trim() : 'system',
+        theme: prefs.theme === 'light' || prefs.theme === 'system' || prefs.theme === 'dark' ? prefs.theme : 'dark',
+        ...(prefs.chatDisplay && typeof prefs.chatDisplay === 'object' ? { chatDisplay: prefs.chatDisplay } : {}),
+        ...(typeof prefs.updatedAt === 'number' && Number.isFinite(prefs.updatedAt) ? { updatedAt: prefs.updatedAt } : {}),
+      }),
+    );
+    document.cookie = `${UI_PREFS_COOKIE_KEY}=${payload}; path=/; max-age=31536000; SameSite=Lax`;
+  } catch {
+    // ignore cookie errors in restricted contexts
+  }
+}
 
 export function resolveLanguage(code?: string): string {
   if (!code || code === 'system') {
@@ -54,10 +101,18 @@ export function getSpeechRecognitionLocale(code?: string): string {
 }
 
 export function setPreferredLanguage(code?: string): void {
+  languageCookieChecked = true;
   inMemoryPreferredLanguage = code && code.trim() ? code.trim() : 'system';
 }
 
 export function readStoredLanguage(): string {
+  if (!languageCookieChecked && typeof document !== 'undefined') {
+    languageCookieChecked = true;
+    const cookiePrefs = readUiPrefsCookie();
+    if (typeof cookiePrefs.language === 'string' && cookiePrefs.language.trim()) {
+      inMemoryPreferredLanguage = cookiePrefs.language.trim();
+    }
+  }
   return inMemoryPreferredLanguage;
 }
 

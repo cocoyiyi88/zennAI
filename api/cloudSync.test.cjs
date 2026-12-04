@@ -942,3 +942,108 @@ test('AI turn prompt forbids player godmodding and filters player dialogues on g
     cleanup();
   }
 });
+
+test('language, theme, and UI preferences persist across refresh via cookie and Supabase user_metadata with zero localStorage', async () => {
+  const savedMetadata = { full_name: 'Kanna' };
+  const fakeDoc = { cookie: '' };
+  const prevDoc = globalThis.document;
+  globalThis.document = fakeDoc;
+
+  const makeMockClient = () => ({
+    auth: {
+      async getSession() {
+        return {
+          data: {
+            session: {
+              user: { id: 'user-lang', email: 'kanna@example.com', user_metadata: { ...savedMetadata }, app_metadata: {} },
+            },
+          },
+        };
+      },
+      async updateUser({ data }) {
+        Object.assign(savedMetadata, data);
+        return { data: { user: { id: 'user-lang', user_metadata: { ...savedMetadata } } }, error: null };
+      },
+    },
+    from(table) {
+      if (table === 'profiles') {
+        return {
+          select() {
+            return {
+              eq() {
+                return {
+                  async maybeSingle() {
+                    return {
+                      data: {
+                        persona_name: 'Kanna',
+                        persona_bio: 'Detektif',
+                        safe_mode: true,
+                        image_gen: true,
+                        model: 'gemini-3-flash-preview',
+                        story_preference: 2,
+                        updated_at: '2026-12-05T00:00:00.000Z',
+                      },
+                      error: null,
+                    };
+                  },
+                };
+              },
+            };
+          },
+          async upsert() {
+            return { error: null };
+          },
+        };
+      }
+      return {
+        select() {
+          return {
+            async eq() {
+              return { data: [], error: null };
+            },
+          };
+        },
+        async upsert() {
+          return { error: null };
+        },
+      };
+    },
+  });
+
+  const first = createHarness(makeMockClient());
+  try {
+    await first.storyEngine.saveAiSettings({
+      ...first.storyEngine.DEFAULT_AI_SETTINGS,
+      language: 'id',
+      theme: 'light',
+    });
+    assert.equal(savedMetadata.zenn_language, 'id');
+    assert.equal(savedMetadata.zenn_theme, 'light');
+    assert.match(fakeDoc.cookie, /zenn_ui_prefs=/);
+    assert.equal(first.storage.setCalls, 0);
+  } finally {
+    first.cleanup();
+  }
+
+  // Simulate full browser reload (fresh module instances, in-memory state cleared, cookie + cloud metadata preserved)
+  const reloaded = createHarness(makeMockClient());
+  try {
+    const preSync = reloaded.storyEngine.loadAiSettings();
+    assert.equal(preSync.language, 'id');
+    assert.equal(preSync.theme, 'light');
+
+    await reloaded.cloudSync.syncCloudOnLogin();
+    const postSync = reloaded.storyEngine.loadAiSettings();
+    assert.equal(postSync.language, 'id');
+    assert.equal(postSync.theme, 'light');
+
+    // Explicit sign-out clears UI cookie so account A never leaks into account B
+    reloaded.storyEngine.resetInMemoryUserState();
+    assert.equal(reloaded.storyEngine.loadAiSettings().language, 'system');
+    assert.equal(reloaded.storage.setCalls, 0);
+    assert.equal(reloaded.storage.getCalls, 0);
+  } finally {
+    reloaded.cleanup();
+    globalThis.document = prevDoc;
+  }
+});

@@ -1,5 +1,11 @@
 import { useSyncExternalStore } from 'react';
-import { isIndonesian, resolveLanguage, setPreferredLanguage } from './i18n';
+import {
+  isIndonesian,
+  readUiPrefsCookie,
+  resolveLanguage,
+  setPreferredLanguage,
+  writeUiPrefsCookie,
+} from './i18n';
 import { localizeStoryAsset } from '../components/storyAssetMap';
 import { getSupabaseClient, hasVerifiedAdultAccess } from './supabaseClient';
 
@@ -429,6 +435,37 @@ function clearLegacyAppKeysOnce(): void {
   } catch {
     // ignore storage errors
   }
+
+  const cookiePrefs = readUiPrefsCookie();
+  if (
+    typeof cookiePrefs.language === 'string' ||
+    cookiePrefs.theme === 'light' ||
+    cookiePrefs.theme === 'system' ||
+    cookiePrefs.theme === 'dark' ||
+    (cookiePrefs.chatDisplay && typeof cookiePrefs.chatDisplay === 'object')
+  ) {
+    memorySettings = normalizeSettings({
+      ...memorySettings,
+      ...(typeof cookiePrefs.language === 'string' && cookiePrefs.language.trim()
+        ? { language: cookiePrefs.language.trim() }
+        : {}),
+      ...(cookiePrefs.theme === 'light' || cookiePrefs.theme === 'system' || cookiePrefs.theme === 'dark'
+        ? { theme: cookiePrefs.theme }
+        : {}),
+      ...(cookiePrefs.chatDisplay && typeof cookiePrefs.chatDisplay === 'object'
+        ? {
+            chatDisplay: {
+              ...memorySettings.chatDisplay,
+              ...(cookiePrefs.chatDisplay as Partial<ChatDisplaySettings>),
+            },
+          }
+        : {}),
+      ...(typeof cookiePrefs.updatedAt === 'number' && Number.isFinite(cookiePrefs.updatedAt)
+        ? { updatedAt: cookiePrefs.updatedAt }
+        : {}),
+    });
+    setPreferredLanguage(memorySettings.language);
+  }
 }
 
 function clampMeter(val: unknown, fallback = 15): number {
@@ -698,6 +735,12 @@ export function saveAiSettingsLocalOnly(settings: AiSettings, preserveTimestamp 
   });
   memorySettings = stamped;
   setPreferredLanguage(stamped.language);
+  writeUiPrefsCookie({
+    language: stamped.language,
+    theme: stamped.theme,
+    chatDisplay: stamped.chatDisplay,
+    updatedAt: stamped.updatedAt,
+  });
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(SETTINGS_EVENT));
   }
@@ -808,6 +851,7 @@ export function resetInMemoryUserState(): void {
   memoryOcLibrary = EMPTY_OC_LIST;
   memorySettings = DEFAULT_AI_SETTINGS;
   setPreferredLanguage(DEFAULT_AI_SETTINGS.language);
+  writeUiPrefsCookie(null);
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(SESSIONS_EVENT));
     window.dispatchEvent(new CustomEvent(OC_LIBRARY_EVENT));
