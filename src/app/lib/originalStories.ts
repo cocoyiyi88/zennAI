@@ -1,17 +1,19 @@
 import storyData from './originalStoryData.json';
-import type { StoryCharacterSpec } from './storyEngine';
+import { normalizeArtStyleId, type ArtStyleId, type StoryCharacterSpec } from './storyEngine';
 
 type OriginalAudience = 'female' | 'male' | 'all';
 
-type OriginalStoryEntry = (typeof storyData)[number] & {
+type OriginalStoryEntry = Omit<(typeof storyData)[number], 'artStyle'> & {
   audience: OriginalAudience;
   tags: string[];
+  artStyle?: ArtStyleId;
 };
 
 export const originalStories: OriginalStoryEntry[] = storyData.map((story) => ({
   ...story,
   audience: (story.audience === 'female' || story.audience === 'male' ? story.audience : 'all') as OriginalAudience,
   tags: Array.isArray(story.tags) && story.tags.length > 0 ? story.tags : [story.genre],
+  artStyle: normalizeArtStyleId((story as { artStyle?: string }).artStyle),
 }));
 
 const originalsByTitle = new Map(originalStories.map((story) => [story.title, story]));

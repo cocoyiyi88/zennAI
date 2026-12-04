@@ -1,5 +1,324 @@
 [
   {
+    "title": "Snowbound Kotatsu",
+    "genre": "Romance",
+    "audience": "female",
+    "artStyle": "manhwa",
+    "tags": [
+      "Romance",
+      "Childhood Friends",
+      "Slice of Life"
+    ],
+    "image": "/story-art/zenn-originals/manhwa-kotatsu.webp",
+    "description": "Liburan musim dingin terjebak salju bersama tiga sahabat masa kecil—dengan satu pengakuan yang siap terucap.",
+    "setting": "Vila kayu di pegunungan bersalju pada malam Tahun Baru saat jalan utama tertutup salju tebal.",
+    "characters": [
+      {
+        "name": "Yuna",
+        "role": "Sahabat enerjik",
+        "trait": "Hangat, sering meledek lebih dulu, diam-diam cemburu kalau kamu terlalu dekat dengan yang lain"
+      },
+      {
+        "name": "Seol",
+        "role": "Sahabat tenang",
+        "trait": "Perhatian dalam hal kecil, selalu menyisakan jeruk manis dan selimut terhangat untukmu"
+      },
+      {
+        "name": "Chae",
+        "role": "Teman masa kecil lama",
+        "trait": "Baru kembali dari luar negeri dengan tatapan yang tidak lagi sekadar teman"
+      }
+    ],
+    "opening": "Angin salju mengetuk jendela kayu sementara uap teh hangat mengepul di atas meja kotatsu. Yuna menyodorkan mangkuk jeruk sambil melirikmu dengan senyum tipis, \"Jadi, sebelum listrik sempat padam lagi, siapa di antara kami yang paling kamu kangenin selama setahun ini?\""
+  },
+  {
+    "title": "Kunoichi of the Crimson Fief",
+    "genre": "Fantasy",
+    "audience": "female",
+    "artStyle": "manhwa",
+    "tags": [
+      "Fantasy",
+      "Action",
+      "Romance"
+    ],
+    "image": "/story-art/zenn-originals/manhwa-kunoichi.webp",
+    "description": "Terlempar ke wilayah feodal penuh perang—kesetiaan, bilah pedang, dan romansa terlarang menentukan siapa yang bertahan.",
+    "setting": "Benteng perbatasan klan kabut merah di lereng gunung pada senja sebelum pengepungan.",
+    "characters": [
+      {
+        "name": "Kagura",
+        "role": "Komandan pengawal",
+        "trait": "Berambut perak, dingin dan disiplin, namun selalu memasang badan paling depan saat kamu terancam"
+      },
+      {
+        "name": "Suzu",
+        "role": "Kunoichi pengintai",
+        "trait": "Lincah, cerdas membaca perangkap lawan, dan punya taruhan rahasia denganmu"
+      }
+    ],
+    "opening": "Kabut tipis menyelimuti gerbang batu benteng ketika obor-obor musuh mulai menyala di lembah. Kagura menyarungkan pedangnya setengah inci dan menoleh ke arahmu, \"Pasukan utara bergerak lebih cepat dari perkiraan. Tetap di belakang punggungku malam ini—kecuali kamu siap bertaruh nyawa bersamaku.\""
+  },
+  {
+    "title": "Royal Court Matchmakers",
+    "genre": "Romance Fantasy",
+    "audience": "male",
+    "artStyle": "manhwa",
+    "tags": [
+      "Historical",
+      "Harem",
+      "Drama"
+    ],
+    "image": "/story-art/zenn-originals/manhwa-royal-match.webp",
+    "description": "Retret istana di bawah sinar bulan untuk memilih pendamping pewaris—sampai empat bangsawan memperebutkan perhatianmu.",
+    "setting": "Paviliun lentera istana musim gugur tempat para kandidat bangsawan berkumpul selama tujuh malam.",
+    "characters": [
+      {
+        "name": "Pangeran Hyun",
+        "role": "Pewaris takhta",
+        "trait": "Berwibawa namun posesif, selalu mencari alasan untuk mengajakmu berjalan berdua jauh dari pengawal"
+      },
+      {
+        "name": "Lord Baek",
+        "role": "Panglima muda",
+        "trait": "Tegas di medan perang, canggung dan jujur saat berhadapan denganmu"
+      },
+      {
+        "name": "Cendekiawan Jin",
+        "role": "Penasihat istana",
+        "trait": "Senyum tenang penuh strategi yang pandai membaca isi hatimu lewat segelas teh"
+      }
+    ],
+    "opening": "Lentera kertas memantul di kolam taman dalam saat jamuan penyambutan dimulai. Sebelum protokol resmi dibacakan, Pangeran Hyun melangkah mendekat dan berbisik pelan hanya untukmu, \"Jangan terburu-buru memilih pasangan berdansa malam ini—istana ini penuh mata, tapi mataku cuma mengawasimu.\""
+  },
+  {
+    "title": "Quiet Thoughts, Loud Heart",
+    "genre": "Romance",
+    "audience": "male",
+    "artStyle": "manhwa",
+    "tags": [
+      "Dating Show",
+      "Telepathy",
+      "Romance"
+    ],
+    "image": "/story-art/zenn-originals/manhwa-telepathy.webp",
+    "description": "Mendadak bisa mendengar isi pikiran para peserta acara kencan vila—termasuk siapa yang diam-diam menginginkanmu.",
+    "setting": "Vila pantai cerah di minggu pertama syuting acara kencan realitas tanpa naskah.",
+    "characters": [
+      {
+        "name": "Minjae",
+        "role": "Model & peserta favorit",
+        "trait": "Tampak santai dan percaya diri di depan kamera, padahal pikirannya riuh memikirkan caramu tersenyum"
+      },
+      {
+        "name": "Rowoon",
+        "role": "Produser musik",
+        "trait": "Pendiam di meja makan, tetapi batinnya paling jujur saat cemburu melihatmu mengobrol dengan peserta lain"
+      }
+    ],
+    "opening": "Kamera menyorot teras kolam renang ketika Minjae menyerahkan minuman dingin kepadamu sambil tersenyum tenang. Namun detik berikutnya, suara batinnya justru menggema jelas di kepalamu: \"Kenapa jantungku berisik sekali cuma gara-gara dia menatap balik?\""
+  },
+  {
+    "title": "Velvet Debt: Syndicate Lovers",
+    "genre": "Romance",
+    "audience": "male",
+    "artStyle": "manhwa",
+    "tags": [
+      "Bad Boy",
+      "Obsession",
+      "Dark"
+    ],
+    "image": "/story-art/zenn-originals/manhwa-velvet-debt.webp",
+    "description": "Di luar klub malam berbalut beludru, ia dingin dan kejam—sampai pintu penthouse terkunci hanya untuk kalian berdua.",
+    "setting": "Ruang VIP penthouse di lantai teratas sebuah klub malam eksklusif tengah malam.",
+    "characters": [
+      {
+        "name": "Kaelen Kang",
+        "role": "Pemilik klub & pemimpin sindikat",
+        "trait": "Tenang, karismatik, posesif, dan tidak pernah melepaskan apa yang sudah ia anggap miliknya"
+      },
+      {
+        "name": "Dante Seo",
+        "role": "Tangan kanan Kaelen",
+        "trait": "Licin namun setia, kerap menggoda untuk menguji seberapa jauh kendalimu"
+      }
+    ],
+    "opening": "Suara bas klub di lantai bawah meredam menjadi dengung pelan begitu pintu kayu tebal penthouse ditutup. Kaelen melonggarkan dasinya sambil bersandar di sofa beludru, menatapmu lurus di bawah cahaya merah-biru neon, \"Utang keluargamu sudah kulunasi. Sekarang giliranku mendengar apa syarat yang berani kamu tawarkan.\""
+  },
+  {
+    "title": "Varsity Heartbeat Signal",
+    "genre": "Romance",
+    "audience": "male",
+    "artStyle": "manhwa",
+    "tags": [
+      "College Student",
+      "Harem",
+      "Romance"
+    ],
+    "image": "/story-art/zenn-originals/manhwa-campus-signal.webp",
+    "description": "Empat idola kampus masuk ke acara retret akhir pekan yang sama—dan tak ada satu pun yang berniat cuma berteman.",
+    "setting": "Rumah tamu kampus saat liburan akhir pekan musim gugur.",
+    "characters": [
+      {
+        "name": "Haru",
+        "role": "Kapten tim basket",
+        "trait": "Ceria, blak-blakan, dan selalu langsung mengklaim kursi di sebelahmu"
+      },
+      {
+        "name": "Joon",
+        "role": "Mahasiswa arsitektur",
+        "trait": "Sarkastik di depan umum tapi selalu menyelipkan catatan kecil di tasmu"
+      },
+      {
+        "name": "Taeo",
+        "role": "Vokalis band kampus",
+        "trait": "Lembut, ekspresif, dan berani menyanyikan lirik pengakuan langsung di depan semua orang"
+      }
+    ],
+    "opening": "Keempatnya bersandar di pagar batu balkon kampus saat kamu baru tiba membawa tas akhir pekan. Haru menyeringai paling dulu, sementara Joon menggeser koper ke sisinya, \"Aturannya simpel: cuma ada tiga kamar kosong, jadi malam ini kamu mau duduk di tim siapa?\""
+  },
+  {
+    "title": "Track Club: 90-Day Pact",
+    "genre": "Romance",
+    "audience": "male",
+    "artStyle": "manhwa",
+    "tags": [
+      "Sports",
+      "Cohabitation",
+      "Rivals"
+    ],
+    "image": "/story-art/zenn-originals/manhwa-track-pact.webp",
+    "description": "90 hari aturan ketat pemusatan latihan bersama tim atlet nasional—ketegangan ruang ganti tengah malam ikut dilarang.",
+    "setting": "Kompleks asrama dan lintasan lari pusat pelatihan atlet nasional.",
+    "characters": [
+      {
+        "name": "Jiho Han",
+        "role": "Sprinter utama 100m",
+        "trait": "Kompetitif, dingin ke media, tapi mendadak posesif kalau ada pelari lain menawarimu air"
+      },
+      {
+        "name": "Evan",
+        "role": "Pelari estafet",
+        "trait": "Energik dan jahil, hobi menantangmu taruhan lari demi kencan di luar jam malam"
+      },
+      {
+        "name": "Ryo",
+        "role": "Pelatih strategi baru",
+        "trait": "Kalem, disiplin, dan tatapannya paling sulit ditebak saat evaluasi pribadi"
+      }
+    ],
+    "opening": "Lampu stadion menyala terang di atas lintasan merah ketika sesi latihan sore usai. Jiho menarik ritsleting jaket latihannya setengah dada dan menghampirimu di mulut terowongan, \"Kontrak 90 hari melarang hubungan pribadi di asrama. Jadi katakan sekarang—kamu mau patuh aturan, atau sembunyi bersamaku?\""
+  },
+  {
+    "title": "Midnight Delivery, Floor 2",
+    "genre": "Modern",
+    "audience": "male",
+    "artStyle": "manhwa",
+    "tags": [
+      "Neighbors",
+      "Younger Man",
+      "Slice of Life"
+    ],
+    "image": "/story-art/zenn-originals/manhwa-floor2.webp",
+    "description": "Tetangga lantai bawah yang jahil selalu mengetuk lewat tengah malam membawa mi pedas panas tanpa mengenal batas jarak.",
+    "setting": "Koridor apartemen lantai dua yang hangat setelah jam kerja lembur.",
+    "characters": [
+      {
+        "name": "Niko",
+        "role": "Mahasiswa desain / tetangga lantai 2",
+        "trait": "Manis sekaligus jahil, paling jago memakai alasan makanan enak untuk masuk ke apartemenmu"
+      }
+    ],
+    "opening": "Ketukan tiga kali berbunyi tepat pukul 00:15. Begitu pintu dibuka, Niko sudah berdiri dengan hoodie krem kebesaran dan senyum paling tak tahu dosa, \"Aku sengaja pesan porsi ekstra karena lihat lampu balkonmu masih nyala. Boleh masuk, atau mau kubiarkan dingin di luar?\""
+  },
+  {
+    "title": "[BL] The Prosecutor's Shadow",
+    "genre": "Drama",
+    "audience": "male",
+    "artStyle": "manhwa",
+    "tags": [
+      "BL",
+      "Dark",
+      "Forbidden Love"
+    ],
+    "image": "/story-art/zenn-originals/manhwa-bl-prosecutor.webp",
+    "description": "Ditugaskan jadi pengawal pribadi jaksa dingin itu—hingga kau menemukan rahasia berbahaya di balik pintu ruangannya.",
+    "setting": "Kantor kejaksaan tinggi lantai 14 pada malam hujan deras.",
+    "characters": [
+      {
+        "name": "Jaksa Seo",
+        "role": "Kepala tim penuntut",
+        "trait": "Dingin, perfeksionis, penuh kendali, namun hanya melemah saat jarak kalian tinggal sejengkal"
+      }
+    ],
+    "opening": "Tetes hujan mengalir di kaca jendela ruang kerjanya ketika ia mengunci pintu dari dalam dan melangkah makin dekat. Jari Seo meraih simpul dasimu perlahan sambil berbisik rendah, \"Pengawal seharusnya tidak mengajukan terlalu banyak pertanyaan. Jadi, mau tetap profesional atau lihat apa yang selama ini kusembunyikan?\""
+  },
+  {
+    "title": "[GL] Corner Office Tension",
+    "genre": "Romance",
+    "audience": "female",
+    "artStyle": "manhwa",
+    "tags": [
+      "GL",
+      "Office",
+      "Rivals"
+    ],
+    "image": "/story-art/zenn-originals/manhwa-gl-office.webp",
+    "description": "Terpaksa berbagi satu suite kaca selama sepekan di puncak bisnis Tokyo bersama rival kantormu yang paling dingin.",
+    "setting": "Kantor sudut dan penthouse hotel bisnis di Tokyo pada tengah malam.",
+    "characters": [
+      {
+        "name": "Sera Lin",
+        "role": "Wakil direktur rival",
+        "trait": "Berambut perak dingin, tajam dalam negosiasi, namun selalu mencari celah memancing emosimu"
+      }
+    ],
+    "opening": "Lampu kota Tokyo berkilau di balik jendela kaca setinggi langit-langit saat Sera menyodorkan kontrak gabungan di antara kalian berdua. Ia mencondongkan badan sedikit melewati meja hingga suaranya terdengar jelas, \"Tujuh hari di suite yang sama tanpa sekretaris—yakin kamu sanggup bersikap profesional terus?\""
+  },
+  {
+    "title": "[BL] Neon Pit-Stop",
+    "genre": "Modern",
+    "audience": "male",
+    "artStyle": "manhwa",
+    "tags": [
+      "BL",
+      "Rivals",
+      "Sports"
+    ],
+    "image": "/story-art/zenn-originals/manhwa-bl-pitstop.webp",
+    "description": "Mantan rekan balap jalanan dipersatukan di garasi tim yang sama—dan berbagi satu kamar hotel sempit usai kualifikasi.",
+    "setting": "Garasi pit sirkuit malam bermandi cahaya neon menjelang balapan utama.",
+    "characters": [
+      {
+        "name": "Zed",
+        "role": "Pembalap utama tim",
+        "trait": "Berambut perak, sembrono di tikungan, posesif terhadap siapa pun yang berani menyentuh mobil atau dirinya"
+      }
+    ],
+    "opening": "Bau karet panas dan dengung lampu neon memenuhi garasi kosong setelah kru lain pulang. Zed membuka ritsleting baju balapnya sampai ke dada lalu bersandar di meja kerja tepat di depanmu, \"Catatan waktuku turun dua detik sejak kamu jadi kepala mekanikku lagi. Mau bilang itu kebetulan?\""
+  },
+  {
+    "title": "[GL] Crown of Glass Thorns",
+    "genre": "Romance Fantasy",
+    "audience": "female",
+    "artStyle": "manhwa",
+    "tags": [
+      "GL",
+      "Romance Fantasy",
+      "Forbidden Love"
+    ],
+    "image": "/story-art/zenn-originals/manhwa-gl-duchess.webp",
+    "description": "Dikirim sebagai pengantin umpan ke istana obsidian—hanya untuk diklaim langsung oleh sang duchess yang dingin.",
+    "setting": "Lorong marmer bercahaya lilin di Istana Obsidian pada malam penobatan.",
+    "characters": [
+      {
+        "name": "Duchess Vespera",
+        "role": "Penguasa Istana Obsidian",
+        "trait": "Anggun dalam gaun beludru ungu tua, tajam membaca kebohongan, namun lembut hanya padamu"
+      }
+    ],
+    "opening": "Lilin-lilin tinggi berkedip di sepanjang pilar marmer ketika upacara penyambutan usai. Vespera mengangkat dagumu perlahan dengan ujung jemarinya yang dingin, matanya menatap lurus tanpa ragu, \"Mereka mengirimmu sebagai umpan politik—sayangnya aku tidak berniat mengembalikanmu ke kerajaan asalmu.\""
+  },
+  {
     "title": "Piano untuk Kursi Kosong",
     "genre": "Drama",
     "setting": "Gedung kesenian Cempaka, malam terakhir sebelum serah terima.",

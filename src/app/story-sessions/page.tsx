@@ -316,7 +316,7 @@ export default function StorySessionsPage() {
             title: titleParam,
             description: original?.description ?? descParam,
             coverImage: original?.image ?? imageParam,
-            ...(styleParam ? { artStyle: styleParam } : {}),
+            ...(styleParam || original?.artStyle ? { artStyle: styleParam || original?.artStyle } : {}),
             ownerId: loadCachedUser()?.id,
             ...(original && {
               storySetting: original.setting,
