@@ -476,7 +476,8 @@ img { max-width: 100%; }
   .rail, .tablet-rail { display: none; }
   .sidebar-toggle { display: none; }
   .main { margin: 0; padding: 0 0 76px; }
-  .main.main-chat { padding-bottom: 0; }
+  .shell:has(.main-chat) { min-height: 0; height: 100vh; height: 100dvh; overflow: hidden; }
+  .main.main-chat { min-height: 0; height: calc(100vh - 52px); height: calc(100dvh - 52px); padding-bottom: 0; overflow: hidden; }
   .mobile-head { position: sticky; top: 0; z-index: 24; display: flex; width: 100%; max-width: 1368px; height: 52px; align-items: center; gap: 10px; margin-inline: auto; border-bottom: 1px solid #ffffff12; background: #0b0b0cf5; backdrop-filter: blur(12px); padding: 0 16px; }
   .mobile-head .brand { height: 52px; padding: 0; }
   .mobile-head-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; min-width: 0; }
