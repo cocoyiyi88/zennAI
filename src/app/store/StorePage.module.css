@@ -84,8 +84,6 @@
   .storePage :global(.store-footer) { width: auto; margin-right: 16px; margin-left: 16px; }
   .storeHeader { display: none; }
   .storeContent { margin-top: 0; }
-  :global(.shell:has(.store-view) > .mobile-head) { width: 100%; max-width: 1368px; margin-inline: auto; padding: 0; }
-  :global(.shell:has(.store-view) > .mobile-head .brand) { margin-left: 16px; }
   .storeContent { padding: 0 0 88px; }
   .storeContent :global(.balance-panel) { width: auto; max-width: none; padding: 0; border: 0; background: transparent; }
   .storeContent :global(.balance-panel h2) { font-size: 13px; }

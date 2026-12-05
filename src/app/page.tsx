@@ -10,7 +10,6 @@ import {
   StorySection,
   toDynamicStories,
 } from './components/StoryCatalog';
-import { DiscoveryBar, MobileHeader } from './components/SiteShell';
 import {
   checkIsCatalogAdmin,
   fetchDynamicCatalogStories,
@@ -267,11 +266,6 @@ export default function HomePage() {
               gridClass={shelf.variant === 'features' ? styles.featureGrid : styles.storyGrid}
             />
           ))}
-
-          <div className={styles.mobileNav}>
-            <MobileHeader />
-            <DiscoveryBar />
-          </div>
 
           <div className={styles.safetyRow} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 28, alignItems: 'center' }}>
             <button

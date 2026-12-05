@@ -23,8 +23,7 @@
   padding: 0 4px;
 }
 
-.homePage > .safe,
-.homePage > .mobileNav {
+.homePage > .safe {
   width: 100%;
 }
 
@@ -69,6 +68,8 @@
   margin-left: auto;
   color: var(--muted);
   font-size: 13px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .homeFooter {
@@ -136,6 +137,7 @@
     min-width: 0;
     max-width: 100%;
     flex: 1 1 100%;
+    padding: 10px 14px;
   }
 
   .homePage .storyGrid {
@@ -151,17 +153,8 @@
     font-size: 16px;
   }
 
-  .mobileNav {
-    display: block;
-    padding: 0 16px;
-  }
-
   .homeFooter {
     margin-inline: 16px;
     margin-top: 36px;
-  }
-
-  :global(.shell:has(.home-page) > .main > .topbar) {
-    display: none;
   }
 }

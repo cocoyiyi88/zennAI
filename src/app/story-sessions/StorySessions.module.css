@@ -1735,13 +1735,42 @@
     height: calc(100dvh - 52px);
   }
   .floatingHeader {
-    padding: 10px 14px;
+    padding: 8px 12px;
+  }
+  .backCircle,
+  .headerIconBtn {
+    width: 40px;
+    height: 40px;
+  }
+  .titlePill {
+    height: 40px;
+    max-width: min(195px, 46vw);
+  }
+  .msgMenuBtn {
+    width: 34px;
+    height: 34px;
+  }
+  .suggestBtn {
+    min-height: 36px;
+    padding: 0 12px;
+  }
+  .toolCircleBtn {
+    width: 36px;
+    height: 36px;
+  }
+  .sendBtn {
+    width: 38px;
+    height: 38px;
+  }
+  .editTitleBtn {
+    width: 36px;
+    height: 36px;
   }
   .messagesScroll {
-    padding: 54px 12px 14px;
+    padding: 58px 12px 14px;
   }
   .composerDock {
-    padding: 4px 12px 68px;
+    padding: 4px 12px max(68px, calc(env(safe-area-inset-bottom) + 60px));
   }
   .composerTextarea,
   .fieldInput {
